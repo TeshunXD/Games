@@ -1,0 +1,11 @@
+{
+  "name": "grand-seas-tests",
+  "private": true,
+  "description": "Headless + renderer test harness for the Grand Seas .sb3 (scratch-vm)",
+  "dependencies": {
+    "scratch-vm": "5.0.300",
+    "scratch-render": "2.2.84",
+    "scratch-storage": "4.1.27",
+    "scratch-svg-renderer": "3.0.114"
+  }
+}

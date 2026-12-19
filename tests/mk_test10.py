@@ -1,0 +1,15 @@
+t=open('test9.js').read()
+def R(a,b,n=1):
+    global t
+    assert t.count(a)==n,(a[:90],t.count(a)); t=t.replace(a,b)
+R("counts.NPC===33&&counts.Enemy===28&&counts.Avatar===6","counts.NPC===38&&counts.Enemy===28&&counts.Avatar===7")
+R("check(f[0]==='SC5' && f.length===49","check(f[0]==='SC6' && f.length===51")
+R("code.startsWith('SC5|Teshun|') && code.split('|').length===49","code.startsWith('SC6|Teshun|') && code.split('|').length===51")
+R("const SHOP={8:[1,3],9:[2,2],10:[3,4]};","const SHOP={8:[1,4],9:[2,2],10:[3,4]};")
+R("check(cn(clones('Avatar').find(t=>lv(t,'Layer')==3))==='g_4','creator gear shows Swordsman cutlass');","check(cn(clones('Avatar').find(t=>lv(t,'Layer')==3))==='w1_i','creator gear shows Swordsman cutlass');")
+R("await pclick(pPart('opt',1)); await waitFor(()=>g('DialogId')==='sera',1500); check(g('DialogId')==='sera','Back returns to Sera\\'s menu');","await pclick(pPart('opt',2)); await waitFor(()=>g('DialogId')==='sera',1500); check(g('DialogId')==='sera','Back returns to Sera\\'s menu');")
+R("clones('Panel').length===14,'E at the stand opens the Blade Stall","clones('Panel').length===18,'E at the stand opens the Blade Stall")
+R("==='srow_4,srow_8,srow_5','rows: Rusty, Sailor\\'s Cutlass, Steel Saber'","==='srow_4,srow_8,srow_5,srow_11','rows: Rusty, Sailor\\'s Cutlass, Steel Saber, Shusui'")
+R("L('Owned').join(',')==='1,0,0,1,1,1,0,0,0,0' && L('Equip')","L('Owned').join(',')==='1,0,0,1,1,1,0,0,0,0,0' && L('Equip')")
+R("L('Owned').join(',')==='1,0,0,1,0,0,1,1,0,0' && L('Equip').join(',')==='1,4,7'","L('Owned').join(',')==='1,0,0,1,0,0,1,1,0,0,0' && L('Equip').join(',')==='1,4,7'")
+open('test10.js','w').write(t)

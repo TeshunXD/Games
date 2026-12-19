@@ -1,0 +1,22 @@
+<!doctype html><html><body style="margin:0;background:#000">
+<canvas id="c" width="640" height="480" style="width:640px;height:480px"></canvas>
+<script src="node_modules/scratch-vm/dist/web/scratch-vm.js"></script>
+<script src="node_modules/scratch-render/dist/web/scratch-render.js"></script>
+<script src="node_modules/scratch-storage/dist/web/scratch-storage.js"></script>
+<script src="node_modules/scratch-svg-renderer/dist/web/scratch-svg-renderer.js"></script>
+<script>
+window.boot = async (b64) => {
+  const vm = new VirtualMachine(); window.vm = vm;
+  const SR=ScratchRender.default||ScratchRender; const renderer = new SR(document.getElementById('c'));
+  renderer.setStageSize(-320,320,-240,240);
+  vm.attachRenderer(renderer);
+  const SS=ScratchStorage.ScratchStorage||ScratchStorage.default||ScratchStorage; vm.attachStorage(new SS());
+  vm.attachV2BitmapAdapter(new ScratchSVGRenderer.BitmapAdapter());
+  vm.setCompatibilityMode(true);
+  const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  await vm.loadProject(bin.buffer); Object.defineProperty(vm.runtime.constructor,"MAX_CLONES",{get:()=>400});
+  vm.start(); vm.greenFlag();
+  window.V = n => Object.values(vm.runtime.getTargetForStage().variables).find(v=>v.name===n);
+  return 'ok';
+};
+</script></body></html>
