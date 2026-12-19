@@ -6,7 +6,7 @@ A 2D top-down pirate adventure for TurboWarp (640x480, 30 FPS), generated from P
 
 - `gen/`: the Python generator that writes the whole `.sb3`
 - `tools/audit.py`: checks a build for orphan blocks, unused variables, dead broadcasts and similar leftovers
-- `tests/`: headless scratch-vm tests and screenshot scripts
+- `tests/`: TurboWarp-runtime test harness (`gs.js`: jump to any point in the game, screenshots), plus the older suites
 - `builds/`: built `.sb3` files
 - `screenshots/`: reference screenshots and the Driftwood Cay map
 - `docs/PROJECT_NOTES.md`: rules, architecture, systems, save format and Scratch gotchas
@@ -14,7 +14,7 @@ A 2D top-down pirate adventure for TurboWarp (640x480, 30 FPS), generated from P
 
 ## Setup
 
-You'll need Python 3 for building, plus Node 18+ and Playwright if you want to run the tests and screenshots.
+You'll need Python 3 for building, plus Node 18+ for the tests (and Playwright with Chromium for screenshots).
 
 ```bash
 cd gen
@@ -23,15 +23,13 @@ python3 ../tools/audit.py ../builds/out.sb3   # should print CLEAN
 
 cd ../tests
 npm install
-node sword_test.js ../builds/out.sb3
+node gs.js list                      # jump points
+node gs.js jump chief --shot chief.png
+node gs.js code shusui-seal          # save code to paste into LOAD GAME
 ```
 
 To play, open the `.sb3` at https://turbowarp.org.
 
 ## Using this with Claude Code
 
-Open this folder in Claude Code. To have Claude load the project notes in every session, add this line to `CLAUDE.md`:
-
-```
-@docs/PROJECT_NOTES.md
-```
+Open this folder in Claude Code. `CLAUDE.md` loads `docs/PROJECT_NOTES.md` in every session.

@@ -1,11 +1,9 @@
 {
   "name": "grand-seas-tests",
   "private": true,
-  "description": "Headless + renderer test harness for the Grand Seas .sb3 (scratch-vm)",
+  "description": "Grand Seas test harness: TurboWarp VM (headless, frame-stepped) + TurboWarp player (screenshots)",
   "dependencies": {
-    "scratch-vm": "5.0.300",
-    "scratch-render": "2.2.84",
-    "scratch-storage": "4.1.27",
-    "scratch-svg-renderer": "3.0.114"
+    "scratch-vm": "github:TurboWarp/scratch-vm#80d86f92d00ef59106954cc1af068a83594acd7c",
+    "@turbowarp/packager": "3.14.0"
   }
 }
