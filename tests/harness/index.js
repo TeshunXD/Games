@@ -41,34 +41,43 @@ async function nodeBackend(buf) {
     return { call: async (m, args) => core[m](...args), close: async () => {}, vm, core };
 }
 
+// stage size from the project's TurboWarp config comment (falls back to Scratch's 480x360)
+async function stageSize(buf) {
+    const JSZip = require('@turbowarp/jszip');
+    const json = await (await JSZip.loadAsync(buf)).file('project.json').async('string');
+    const m = json.match(/\\"width\\":(\d+),\\"height\\":(\d+)/) || json.match(/"width":(\d+),"height":(\d+)/);
+    return m ? [Number(m[1]), Number(m[2])] : [480, 360];
+}
+
 async function browserBackend(buf) {
     const { chromium } = require('playwright');
+    const [W, H] = await stageSize(buf);
     const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
-    const page = await browser.newPage({ viewport: { width: 640, height: 480 } });
+    const page = await browser.newPage({ viewport: { width: W, height: H } });
     page.on('pageerror', e => console.error('[page]', e.message));
-    await page.setContent('<!doctype html><html><body style="margin:0;background:#000"><div id="project" style="width:640px;height:480px"></div></body></html>');
+    await page.setContent('<!doctype html><html><body style="margin:0;background:#000"><div id="project" style="width:' + W + 'px;height:' + H + 'px"></div></body></html>');
     await page.addScriptTag({ path: require.resolve('@turbowarp/packager/dist/scaffolding/scaffolding-min.js') });
     await page.addScriptTag({ path: CORE_FILE });
-    await page.evaluate(async b64 => {
+    await page.evaluate(async ([b64, W, H]) => {
         const s = new Scaffolding.Scaffolding();
-        s.width = 640; s.height = 480; s.resizeMode = 'stretch';
+        s.width = W; s.height = H; s.resizeMode = 'stretch';
         s.setup(); s.appendTo(document.getElementById('project'));
         const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
         await s.loadProject(bin.buffer);
         window.scaffolding = s; window.vm = s.vm; window.gs = GSCore(s.vm);
-    }, buf.toString('base64'));
+    }, [buf.toString('base64'), W, H]);
     return {
         call: (m, args) => page.evaluate(([m, args]) => window.gs[m](...args), [m, args]),
         close: () => browser.close(),
         page,
-        shot: async file => { await page.evaluate(() => window.vm.renderer.draw()); return page.screenshot({ path: file, clip: { x: 0, y: 0, width: 640, height: 480 } }); },
+        shot: async file => { await page.evaluate(() => window.vm.renderer.draw()); return page.screenshot({ path: file, clip: { x: 0, y: 0, width: W, height: H } }); },
     };
 }
 
 // ---------------- game session ----------------
 const CORE_METHODS = ['step', 'seconds', 'until', 'get', 'set', 'item', 'setItem', 'vars', 'allVars', 'sprites', 'spriteSet',
     'cloneCount', 'clickSprite', 'keyDown', 'keyUp', 'press', 'hold', 'mouse', 'answer', 'broadcast', 'status', 'errors',
-    'ready', 'frame', 'time', 'reset'];
+    'ready', 'frame', 'time', 'reset', 'size'];
 
 async function open(opts = {}) {
     const sb3 = path.resolve(opts.sb3 || latestBuild());

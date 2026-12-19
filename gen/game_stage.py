@@ -206,7 +206,7 @@ st.lst("MoveCD",[0]*4); st.lst("MoveLen",[1]*4)
 for n in ("EKb","EHX","EHY","EStun","EBurn","EBurnD","EFear","EStunT","EBurnT"): st.lst(n,[0]*ECOUNT)
 for n in ("FxK","FxX","FxY","FxV","FxD"): st.lst(n,[])
 st.lst("SaveF",[]); st.lst("SaveCode",[])
-st.costume("Sea",svg(640,480,'<rect width="640" height="480" fill="#1d6fb8"/>'),320,240)
+st.costume("Sea",svg(SCR_W,SCR_H,'<rect width="%d" height="%d" fill="#1d6fb8"/>'%(SCR_W,SCR_H)),SCR_HW,SCR_HH)
 
 def fxpush(kind,x,y,v=0,d=90):
     return [addl("FxK",kind),addl("FxX",x),addl("FxY",y),addl("FxV",v),addl("FxD",d)]
@@ -630,8 +630,8 @@ define(st,"game tick",[],[
     setv("gI",1), repeat(len(ITEMS),[if_(and_(eq(item("ItemStock",V("gI")),0),gt(timer(),item("RestockT",V("gI")))),
         [replace("ItemStock",V("gI"),item("StockMax",V("gI")))]), chv("gI",1)]),
     # camera (clamped to the 1600x1200 map) + optional shake
-    setv("CamX",V("PX")), if_(gt(V("CamX"),M.HW-320),[setv("CamX",M.HW-320)]), if_(lt(V("CamX"),320-M.HW),[setv("CamX",320-M.HW)]),
-    setv("CamY",V("PY")), if_(gt(V("CamY"),M.HH-240),[setv("CamY",M.HH-240)]), if_(lt(V("CamY"),240-M.HH),[setv("CamY",240-M.HH)]),
+    setv("CamX",V("PX")), if_(gt(V("CamX"),M.HW-SCR_HW),[setv("CamX",M.HW-SCR_HW)]), if_(lt(V("CamX"),SCR_HW-M.HW),[setv("CamX",SCR_HW-M.HW)]),
+    setv("CamY",V("PY")), if_(gt(V("CamY"),M.HH-SCR_HH),[setv("CamY",M.HH-SCR_HH)]), if_(lt(V("CamY"),SCR_HH-M.HH),[setv("CamY",SCR_HH-M.HH)]),
     # zone banner: the last matching zone in the list wins, so specific zones override the big village circle (zone 1)
     setv("ZoneNow",0), setv("gI",1), repeat(len(M.ZONES),[
         if_(lt(add(sq(sub(item("ZX",V("gI")),V("PX"))),sq(sub(item("ZY",V("gI")),V("PY")))),sq(item("ZR",V("gI")))),[setv("ZoneNow",V("gI"))]), chv("gI",1)]),

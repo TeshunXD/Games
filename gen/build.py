@@ -1,4 +1,4 @@
-# Sunken Crown — TurboWarp project generator.  usage: python3 build.py out.sb3
+# Grand Seas (in-game: Sunken Crown until the rename build) — TurboWarp project generator.  usage: python3 build.py out.sb3
 import sys, json, zipfile
 from lib import *
 import art_menu as A
@@ -133,7 +133,7 @@ st.script([flag(), forever(read_keys+[
                     if_(k("up"),[wrap_up("OptSel",5)]), if_(k("down"),[wrap_down("OptSel",5)]),
                     if_(k("enter"),[bcast("Menu Confirm")]), if_(k("back"),[setv("MenuSel",4),bcast("Open Menu")])],
                 options_page_keys)])])])])])
-cfg={"framerate":30,"runtimeOptions":{"maxClones":400,"miscLimits":True,"fencing":False},"interpolation":False,"turbo":False,"hq":False,"width":640,"height":480}
+cfg={"framerate":30,"runtimeOptions":{"maxClones":400,"miscLimits":True,"fencing":False},"interpolation":True,"turbo":False,"hq":False,"width":SCR_W,"height":SCR_H}
 st.comments["twconfig"]={"blockId":None,"x":0,"y":0,"width":350,"height":170,"minimized":False,
     "text":"Configuration for https://turbowarp.org/\nYou can move, resize, and minimize this comment, but don't edit it by hand. This comment can be deleted to remove the stored settings.\n"+json.dumps(cfg,separators=(',',':'))+" // _twconfig_"}
 

@@ -65,6 +65,7 @@ function GSCore(vm) {
     }
     const api = {
         FPS,
+        size: () => [rt.stageWidth, rt.stageHeight],
         frame: () => frame,
         time: () => frame / FPS,
         // ---- stepping
@@ -117,8 +118,9 @@ function GSCore(vm) {
         keyUp(key) { vm.postIOData('keyboard', { key, isDown: false }); },
         async press(key, holdFrames = 3, afterFrames = 3) { api.keyDown(key); await api.step(holdFrames); api.keyUp(key); await api.step(afterFrames); },
         async hold(key, seconds) { api.keyDown(key); await api.seconds(seconds); api.keyUp(key); },
-        mouse(x, y, down) { // stage coords
-            vm.postIOData('mouse', { x: x + 320, y: 240 - y, canvasWidth: 640, canvasHeight: 480, isDown: down === undefined ? undefined : !!down });
+        mouse(x, y, down) { // stage coords (origin at the centre)
+            const W = rt.stageWidth, H = rt.stageHeight;
+            vm.postIOData('mouse', { x: x + W / 2, y: H / 2 - y, canvasWidth: W, canvasHeight: H, isDown: down === undefined ? undefined : !!down });
         },
         answer(text) { answers.push(String(text)); },
         broadcast(name) { rt.startHats('event_whenbroadcastreceived', { BROADCAST_OPTION: name }); },

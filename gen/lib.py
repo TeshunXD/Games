@@ -1,5 +1,9 @@
 import json, hashlib, zipfile, math, sys
 
+# ---------------- screen (stage) size: v0.13 widescreen. Every screen-space layout derives from these. ----------------
+SCR_W, SCR_H = 960, 540          # TurboWarp custom stage size (16:9); vectors re-rasterize at display size, so fullscreen stays sharp
+SCR_HW, SCR_HH = SCR_W//2, SCR_H//2
+
 # ---------------- block DSL ----------------
 class B:
     def __init__(s, op, inputs=None, fields=None, shadow=False, boolean=False, mutation=None):
