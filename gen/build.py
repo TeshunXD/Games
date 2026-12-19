@@ -29,10 +29,26 @@ MENU_ITEMS=[("STORY MODE","The legend of the Sunken Crown. Coming soon!"),("OPEN
             ("LOAD GAME","Paste a save code to continue."),("OPTIONS","Volume, controls and display."),("CREDITS","The crew behind the game.")]
 OPT_ITEMS=[(p[0],p[1]) for p in OPT_PAGES]+[("BACK","Return to the main menu.")]
 
-# Layout (stage coords)
-RIB_X=-172; RIB_Y0=82; RIB_DY=62          # menu ribbons
-LAB_X=-165; BAND_X=105                    # options rows
-ROW_Y0=92; ROW_DY=42; BTN_Y0=-122; BTN_DY=38
+# Layout (stage coords, x -SCR_HW..SCR_HW, y -SCR_HH..SCR_HH). Menu art is drawn at 640x480-era sizes and scaled by K_*.
+MARGIN=40; BAR_Y=-SCR_HH+34                # side margin; baseline row for the description caption + controls scroll
+K_LOGO=1.2; LOGO_X=-SCR_HW+MARGIN+190; LOGO_Y=SCR_HH-18-70*K_LOGO
+K_RIB=1.15; RIB_W=300*K_RIB                # menu ribbons
+RIB_X=-SCR_HW+MARGIN+RIB_W/2; RIB_Y0=56; RIB_DY=58
+K_ROW=1.1; LAB_W=210*K_ROW; BAND_W=340*K_ROW; ROW_GAP=18   # options rows: label plate | value band
+PANEL_W=700; PANEL_H=302; PANEL_X=SCR_HW-MARGIN-PANEL_W/2; PANEL_Y=-57   # parchment sheet, right of the logo's crossed swords
+ROW_X0=PANEL_X-(LAB_W+ROW_GAP+BAND_W)/2; LAB_X=ROW_X0+LAB_W/2; BAND_X=ROW_X0+LAB_W+ROW_GAP+BAND_W/2
+ROW_Y0=PANEL_Y+PANEL_H/2-34; ROW_DY=38; BTN_Y0=ROW_Y0-198; BTN_DY=38
+K_SC=1.1                                   # controls scroll (bottom right)
+TOAST_X=(RIB_X+RIB_W/2+SCR_HW)/2; TOAST_Y=-20    # toasts/credits centre on the open chart, right of the ribbons
+
+# Character creator: preview circle on the left (the Avatar draws the spinning preview at CRE_PX,CRE_PY), choices
+# column on the right (rows at CRE_ROWS), one row of buttons along the bottom.
+CRE_PX=-165; CRE_PY=35; CRE_PR=132          # preview centre + ring radius
+CRE_CW=290; CRE_CX=SCR_HW-MARGIN-CRE_CW/2   # choices column width + centre x
+CRE_VK=1.2; CRE_AX=96                       # value box scale; arrows sit CRE_AX either side of the value
+CRE_ROW0=145; CRE_RDY=58                     # value-box centre y of the first choice row, row pitch
+CRE_ROWS=[CRE_ROW0-CRE_RDY*r for r in range(6)]
+CRE_BY=-SCR_HH+52                           # bottom button row
 
 # ---------------- stage ----------------
 for n,v in [("GameState","boot"),("Busy",1),("Mode","none"),("PlayerName","Rookie"),("PX",0),("PY",0),("PDir",90),("Spin",90),
@@ -43,8 +59,8 @@ for n,v in [("GameState","boot"),("Busy",1),("Mode","none"),("PlayerName","Rooki
 st.lst("Look",[1,1,2,1,1,1]); st.lst("LookMax",[4,6,5,3,6,3])
 st.lst("Settings",list(SET_DEFAULT)); st.lst("SetDefault",SET_DEFAULT); st.lst("SetMax",SET_MAX)
 st.lst("PageRows",PAGE_ROWS); st.lst("PageCount",PAGE_COUNT)
-st.costume("Menu",svg(640,480,'<rect width="640" height="480" fill="#c8cdae"/>'),320,240)
-st.costume("Creator",creator_bd(),320,240)
+st.costume("Menu",svg(SCR_W,SCR_H,'<rect width="%d" height="%d" fill="#c8cdae"/>'%(SCR_W,SCR_H)),SCR_HW,SCR_HH)
+st.costume("Creator",creator_bd(prev=(CRE_PX,CRE_PY,CRE_PR),col=(CRE_CX,CRE_CW),rows=CRE_ROWS,vh=28*CRE_VK),SCR_HW,SCR_HH)
 
 st.script([flag(), setv("Busy",1), setv("GameState","boot"), setv("PlayerName","Rookie"), setv("Mode","none"),
     clearl("Look")]+[addl("Look",v) for v in (1,1,2,1,1,1)]+
@@ -144,36 +160,36 @@ def sprite(name,visible=False):
 # ---------------- MainMenu: one sprite, clones for every piece (main menu + options) ----------------
 mm=sprite("MainMenu")
 for n,v in (("IsClone",0),("Part",""),("Idx",1),("Pre",""),("Sel",1),("Rows",0),("SI",0),("TY",0),("S",0),("LX",0)): mm.var(n,v)
-mm.costume("bg",A.map_bg(),320,240)
-mm.costume("cloud",A.bigcloud(),150,75)
-mm.costume("banner",A.banner(),320,240)
-mm.costume("logo",A.logo(),170,70)
-mm.costume("ologo0",A.options_logo(""),170,70)
-for p,(_,_,subt,_) in enumerate(OPT_PAGES): mm.costume("ologo%d"%(p+1),A.options_logo(subt),170,70)
+mm.costume("bg",A.map_bg(),SCR_HW,SCR_HH)
+mm.costume("cloud",A.bigcloud(1.2),150*1.2,75*1.2)
+mm.costume("banner",A.banner(SCR_HW+LOGO_X+120,SCR_HH-LOGO_Y+6),SCR_HW,SCR_HH)
+mm.costume("logo",A.logo(K_LOGO),170*K_LOGO,70*K_LOGO)
+mm.costume("ologo0",A.options_logo("",K_LOGO),170*K_LOGO,70*K_LOGO)
+for p,(_,_,subt,_) in enumerate(OPT_PAGES): mm.costume("ologo%d"%(p+1),A.options_logo(subt,K_LOGO),170*K_LOGO,70*K_LOGO)
 for pre,items,fs in (("rib",MENU_ITEMS,22),("orib",OPT_ITEMS,19)):
     for i,(l,_) in enumerate(items):
-        mm.costume("%s%d_off"%(pre,i+1),A.ribbon(l,False,size=fs),150,24)
-        mm.costume("%s%d_on"%(pre,i+1),A.ribbon(l,True,size=fs),150,24)
+        mm.costume("%s%d_off"%(pre,i+1),A.ribbon(l,False,size=fs,k=K_RIB),150*K_RIB,24*K_RIB)
+        mm.costume("%s%d_on"%(pre,i+1),A.ribbon(l,True,size=fs,k=K_RIB),150*K_RIB,24*K_RIB)
 for pre,items in (("desc",MENU_ITEMS),("odesc",OPT_ITEMS)):
-    for i,(_,d) in enumerate(items): mm.costume("%s%d"%(pre,i+1),A.desc(d),130,12)
-mm.costume("marker",A.marker(),20,20)
-mm.costume("scroll",A.scroll([("↕","Select"),("↵","Confirm")]),152,22)
-mm.costume("scroll_opt",A.scroll([("↕","Select"),("↵","Confirm"),("M","Back")]),152,22)
-mm.costume("scroll_page",A.scroll([("↕","Select"),("↔","Change"),("M","Back")]),152,22)
-mm.costume("toast_soon",A.toast("STORY MODE: COMING SOON!",320),160,25)
-mm.costume("toast_bad",A.toast("INVALID SAVE CODE",260),130,25)
-mm.costume("toast_credits",A.credits(),170,90)
-mm.costume("panel",A.panel(),303,158)
+    for i,(_,d) in enumerate(items): mm.costume("%s%d"%(pre,i+1),A.desc(d),0,A.DESC_H/2)
+mm.costume("marker",A.marker(1.1),22,22)
+mm.costume("scroll",A.scroll([("↕","Select"),("↵","Confirm")],K_SC),152*K_SC,22*K_SC)
+mm.costume("scroll_opt",A.scroll([("↕","Select"),("↵","Confirm"),("M","Back")],K_SC),152*K_SC,22*K_SC)
+mm.costume("scroll_page",A.scroll([("↕","Select"),("↔","Change"),("M","Back")],K_SC),152*K_SC,22*K_SC)
+mm.costume("toast_soon",A.toast("STORY MODE: COMING SOON!",320,1.15),160*1.15,25*1.15)
+mm.costume("toast_bad",A.toast("INVALID SAVE CODE",260,1.15),130*1.15,25*1.15)
+mm.costume("toast_credits",A.credits(1.2),170*1.2,90*1.2)
+mm.costume("panel",A.panel(PANEL_W,PANEL_H),PANEL_W/2+3,PANEL_H/2+3)
 for _,_,_,rows in OPT_PAGES:
     for si,lab,ch in rows:
         for s in (0,1):
-            mm.costume("olab_%d_%d"%(si,s),A.row_label(lab,s==1),105,17)
+            mm.costume("olab_%d_%d"%(si,s),A.row_label(lab,s==1,k=K_ROW),LAB_W/2,17*K_ROW)
             if ch:
-                for v in range(1,len(ch)+1): mm.costume("ch_%d_%d_%d"%(si,v,s),A.choice_band(ch,v,s==1),170,16)
+                for v in range(1,len(ch)+1): mm.costume("ch_%d_%d_%d"%(si,v,s),A.choice_band(ch,v,s==1,K_ROW),BAND_W/2,16*K_ROW)
 for s in (0,1):
-    for v in range(0,A.BAR_SEGS+1): mm.costume("bar_%d_%d"%(v,s),A.bar_band(v,s==1),170,16)
-    mm.costume("odef_%d"%s,A.row_label("Return to Default",s==1,230),115,17)
-    mm.costume("ofin_%d"%s,A.row_label("Finish Setup",s==1,230),115,17)
+    for v in range(0,A.BAR_SEGS+1): mm.costume("bar_%d_%d"%(v,s),A.bar_band(v,s==1,K_ROW),BAND_W/2,16*K_ROW)
+    mm.costume("odef_%d"%s,A.row_label("Return to Default",s==1,230,K_ROW),LAB_W/2,17*K_ROW)   # left edge lines up with the row labels
+    mm.costume("ofin_%d"%s,A.row_label("Finish Setup",s==1,230,K_ROW),LAB_W/2,17*K_ROW)
 
 def mk(part,extra=[]): return [setv("Part",part)]+extra+[clone()]
 def isP(p): return eq(V("Part"),p)
@@ -198,17 +214,17 @@ mm.script([recv("Show Screen"), if_(eq(V("IsClone"),1),[delclone()]), hide(),
 
 mm.script([clone_start(), setv("IsClone",1), front(), setsize(100), point(90),
     if_(or_(isP("bg"),isP("banner")),[costume(V("Part")), gotoxy(0,0), show()]),
-    if_(isP("cloud"),[costume("cloud"), gotoxy(sub(460,mul(V("Idx"),340)),sub(-110,mul(V("Idx"),60))), seteff("GHOST",15), show(),
-        forever([changex(-0.25), if_(lt(xpos(),-470),[setx(470)])])]),
-    if_(isP("logo"),[ifelse(gs("menu"),[costume("logo")],[costume(join("ologo",V("OptPage")))]), gotoxy(-150,176), show()]),
-    if_(isP("panel"),[costume("panel"), gotoxy(5,-31), show()]),
+    if_(isP("cloud"),[costume("cloud"), gotoxy(sub(SCR_HW-20,mul(V("Idx"),SCR_W*0.36)),sub(-SCR_HH+130,mul(V("Idx"),60))), seteff("GHOST",15), show(),
+        forever([changex(-0.25), if_(lt(xpos(),-SCR_HW-190),[setx(SCR_HW+190)])])]),
+    if_(isP("logo"),[ifelse(gs("menu"),[costume("logo")],[costume(join("ologo",V("OptPage")))]), gotoxy(LOGO_X,LOGO_Y), show()]),
+    if_(isP("panel"),[costume("panel"), gotoxy(PANEL_X+2,PANEL_Y-2), show()]),
     if_(isP("rib"),[gotoxy(RIB_X,ribY(V("Idx"))), show(),
         forever([sync_sel,
             ifelse(eq(V("Idx"),V("Sel")),[costume(join(join(V("Pre"),V("Idx")),"_on"))],[costume(join(join(V("Pre"),V("Idx")),"_off"))]),
             chsize(div(sub(100,size()),3)),
             if_(and_(and_(eq(V("MouseMoved"),1),eq(V("Busy"),0)),touchmouse()),
                 [ifelse(gs("menu"),[setv("MenuSel",V("Idx"))],[setv("OptSel",V("Idx"))])])])]),
-    if_(isP("desc"),[show(), forever([sync_sel, costume(join(V("Pre"),V("Sel"))), gotoxy(-178,sub(ribY(V("Sel")),31))])]),
+    if_(isP("desc"),[gotoxy(-SCR_HW+MARGIN,BAR_Y), show(), forever([sync_sel, costume(join(V("Pre"),V("Sel")))])]),
     if_(or_(isP("olab"),isP("oband")),[setv("Rows",item("PageCount",V("OptPage"))), setv("SI",pagerow(V("Idx"))), calc_row_y(V("Idx")),
         ifelse(isP("olab"),[gotoxy(LAB_X,V("TY"))],[gotoxy(BAND_X,V("TY"))]), show(),
         forever([
@@ -222,12 +238,12 @@ mm.script([clone_start(), setv("IsClone",1), front(), setsize(100), point(90),
                 [costume(join(join(join("ch_",V("SI")),join("_",item("Settings",V("SI")))),join("_",V("S"))))])]),
             if_(and_(and_(eq(V("MouseMoved"),1),eq(V("Busy"),0)),touchmouse()),[setv("RowSel",V("Idx"))])])]),
     if_(isP("marker"),[costume("marker"), show(), setv("Rows",item("PageCount",V("OptPage"))),
-        forever([ifelse(in_sub(),[calc_row_y(V("RowSel")), gotoxy(-272,V("TY"))],[sync_sel, gotoxy(-300,ribY(V("Sel")))])])]),
+        forever([ifelse(in_sub(),[calc_row_y(V("RowSel")), gotoxy(ROW_X0-6,V("TY"))],[sync_sel, gotoxy(RIB_X-RIB_W/2+20,ribY(V("Sel")))])])]),
     if_(isP("scroll"),[ifelse(gs("menu"),[costume("scroll")],[ifelse(in_sub(),[costume("scroll_page")],[costume("scroll_opt")])]),
-        gotoxy(170,-212), show()]),
-    if_(isP("toast"),[gotoxy(150,-110), hide()]),
+        gotoxy(SCR_HW-MARGIN-148*K_SC,BAR_Y), show()]),
+    if_(isP("toast"),[gotoxy(TOAST_X,TOAST_Y), hide()]),
 ])
-mm.script([recv("Menu Toast"), if_(isP("toast"),[costume(join("toast_",V("MenuToast"))), front(), show(),
+mm.script([recv("Menu Toast"), if_(and_(isP("toast"),eq(V("IsClone"),1)),[costume(join("toast_",V("MenuToast"))), front(), show(),
     ifelse(eq(V("MenuToast"),"credits"),[wait(4)],[wait(1.4)]), hide()])])
 mm.script([recv("Menu Confirm"), if_(and_(isP("rib"),eq(V("Idx"),V("Sel"))),[setsize(108)])])
 mm.script([clicked(), if_(eq(V("Busy"),0),[
@@ -235,7 +251,7 @@ mm.script([clicked(), if_(eq(V("Busy"),0),[
     if_(isP("olab"),[setv("RowSel",V("Idx")),
         if_(eq(V("Idx"),add(V("Rows"),1)),[bcast("Options Reset")]),
         if_(eq(V("Idx"),add(V("Rows"),2)),[bcast("Options Back")])]),
-    if_(isP("oband"),[setv("RowSel",V("Idx")), setv("SetSI",V("SI")), setv("LX",sub(mousex(),BAND_X-170)),
+    if_(isP("oband"),[setv("RowSel",V("Idx")), setv("SetSI",V("SI")), setv("LX",div(sub(mousex(),BAND_X-BAND_W/2),K_ROW)),   # band-local x in unscaled art units (0..340)
         ifelse(eq(item("SetMax",V("SI")),16),[
             ifelse(lt(V("LX"),30),[setv("SetVal",sub(item("Settings",V("SI")),1))],[
             ifelse(gt(V("LX"),306),[setv("SetVal",add(item("Settings",V("SI")),1))],[
@@ -246,7 +262,7 @@ mm.script([clicked(), if_(eq(V("Busy"),0),[
 # ---------------- Creator UI ----------------
 nt=sprite("NameTag")
 nt.costume("tag",svg(4,4,'<circle cx="2" cy="2" r="2" fill="#fff" opacity="0.01"/>'),2,2)
-nt.script([recv("Show Screen"), ifelse(gs("creator"),[gotoxy(-250,150), show(), say(join("Name: ",V("PlayerName")))],[say(""),hide()])])
+nt.script([recv("Show Screen"), ifelse(gs("creator"),[gotoxy(CRE_PX-CRE_PR+10,CRE_PY+CRE_PR-14), show(), say(join("Name: ",V("PlayerName")))],[say(""),hide()])])
 nt.script([recv("Update Look"), if_(gs("creator"),[say(join("Name: ",V("PlayerName")))])])
 nt.script([flag(), say(""), hide()])
 
@@ -259,8 +275,8 @@ for r in range(1,7):
 vexpr=lambda: join(join("r",V("Row")),join("_",item("Look",V("Row"))))
 va.script([flag(), setv("IsClone",0), hide()])
 va.script([recv("Show Screen"), if_(eq(V("IsClone"),1),[delclone()]), hide(),
-    if_(gs("creator"),[setv("Row",1), repeat(6,[gotoxy(225,sub(SEL[0],mul(55,sub(V("Row"),1)))), clone(), chv("Row",1)])])])
-va.script([clone_start(), setv("IsClone",1), costume(vexpr()), show()])
+    if_(gs("creator"),[setv("Row",1), repeat(6,[gotoxy(CRE_CX,sub(CRE_ROW0,mul(CRE_RDY,sub(V("Row"),1)))), clone(), chv("Row",1)])])])
+va.script([clone_start(), setv("IsClone",1), costume(vexpr()), setsize(CRE_VK*100), show()])
 va.script([recv("Update Look"), if_(eq(V("IsClone"),1),[costume(vexpr())])])
 
 ar=sprite("OptionArrow")
@@ -269,8 +285,8 @@ ar.costume("left",arrow_svg(True),15,15); ar.costume("right",arrow_svg(False),15
 ar.script([flag(), setv("IsClone",0), hide()])
 ar.script([recv("Show Screen"), if_(eq(V("IsClone"),1),[delclone()]), hide(),
     if_(gs("creator"),[setv("Row",1), repeat(6,[
-        costume("left"), gotoxy(150,sub(SEL[0],mul(55,sub(V("Row"),1)))), clone(),
-        costume("right"), gotoxy(300,sub(SEL[0],mul(55,sub(V("Row"),1)))), clone(), chv("Row",1)])])])
+        costume("left"), gotoxy(CRE_CX-CRE_AX,sub(CRE_ROW0,mul(CRE_RDY,sub(V("Row"),1)))), clone(),
+        costume("right"), gotoxy(CRE_CX+CRE_AX,sub(CRE_ROW0,mul(CRE_RDY,sub(V("Row"),1)))), clone(), chv("Row",1)])])])
 ar.script([clone_start(), setv("IsClone",1), show(), setsize(100), forever([
     ifelse(touchmouse(),[chsize(div(sub(120,size()),3))],[chsize(div(sub(100,size()),3))])])])
 ar.script([clicked(), if_(and_(eq(V("IsClone"),1),eq(V("Busy"),0)),[
@@ -280,14 +296,13 @@ ar.script([clicked(), if_(and_(eq(V("IsClone"),1),eq(V("Busy"),0)),[
 
 bt=sprite("Button")
 bt.var("IsClone",0); bt.var("I",1)
-bt.costume("name",plate(160,42,"#8fb8ff","EDIT NAME",18,"#0b2148"),80,21)
-bt.costume("random",plate(160,42,"#c79bff","RANDOMIZE",18,"#2a0d4a"),80,21)
-bt.costume("back",plate(130,46,"#b9c0cc","BACK",20,"#1f242c"),65,23)
-bt.costume("sail",plate(170,50,"#7be08a","SET SAIL!",24,"#0d3a17"),85,25)
+BTN_H=52   # creator buttons: one row along the bottom, EDIT NAME + RANDOMIZE under the preview, BACK + SET SAIL under the choices
+BTNS=[("name",176,"#8fb8ff","EDIT NAME",21,"#0b2148",CRE_PX-96),("random",176,"#c79bff","RANDOMIZE",21,"#2a0d4a",CRE_PX+96),
+      ("back",112,"#b9c0cc","BACK",21,"#1f242c",CRE_CX-CRE_CW/2+56),("sail",166,"#7be08a","SET SAIL!",24,"#0d3a17",CRE_CX+CRE_CW/2-83)]
+for n,w,f,l,fs,tf,_ in BTNS: bt.costume(n,plate(w,BTN_H,f,l,fs,tf),w/2,BTN_H/2)
 bt.script([flag(), setv("IsClone",0), hide()])
 bt.script([recv("Show Screen"), if_(eq(V("IsClone"),1),[delclone()]), hide(),
-    if_(gs("creator"),[costume("name"),gotoxy(-165,-118),clone(), costume("random"),gotoxy(-165,-170),clone(),
-                      costume("back"),gotoxy(62,-198),clone(), costume("sail"),gotoxy(222,-198),clone()])])
+    if_(gs("creator"),sum([[costume(n),gotoxy(x,CRE_BY),clone()] for n,_,_,_,_,_,x in BTNS],[]))])
 bt.script([clone_start(), setv("IsClone",1), setsize(100), show(), forever([
     ifelse(touchmouse(),[chsize(div(sub(108,size()),3))],[chsize(div(sub(100,size()),3))])])])
 bt.script([clicked(), if_(and_(eq(V("IsClone"),1),eq(V("Busy"),0)),[
@@ -306,7 +321,7 @@ exec(open("game_panel.py").read())
 
 # ---------------- Fader (always top) ----------------
 fd=sprite("Fader",visible=True)
-fd.costume("black",svg(720,560,'<rect width="720" height="560" fill="#000"/>'),360,280)
+fd.costume("black",svg(SCR_W+80,SCR_H+80,'<rect width="%d" height="%d" fill="#000"/>'%(SCR_W+80,SCR_H+80)),SCR_HW+40,SCR_HH+40)
 fd.script([flag(), gotoxy(0,0), seteff("GHOST",0), show(), front()])
 fd.script([recv("Fade Out"), show(), front(), repeat(8,[cheff("GHOST",-12.5)])])
 fd.script([recv("Fader Front"), front()])
@@ -331,7 +346,7 @@ targets=[target_json(st,0)]+[target_json(t,i+1) for i,t in enumerate(sprites)]
 targets[0]["broadcasts"]={"b_"+m.replace(' ','_'):m for m in sorted(BROADCASTS)}
 save_list_id=st.lists["SaveCode"][0]
 monitors=[{"id":save_list_id,"mode":"list","opcode":"data_listcontents","params":{"LIST":"SaveCode"},"spriteName":None,"value":[],
-           "width":520,"height":64,"x":60,"y":214,"visible":False}]
+           "width":SAVE_MON[2],"height":SAVE_MON[3],"x":SAVE_MON[0],"y":SAVE_MON[1],"visible":False}]
 proj={"targets":targets,"monitors":monitors,"extensions":[],"meta":{"semver":"3.0.0","vm":"0.2.0","agent":"Claude"}}
 with zipfile.ZipFile(sys.argv[1],"w",zipfile.ZIP_DEFLATED) as z:
     z.writestr("project.json",json.dumps(proj))

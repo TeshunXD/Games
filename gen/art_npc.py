@@ -1,6 +1,6 @@
 # ================= SUNKEN CROWN v0.8: NPCs, portraits, shop stands, dialog + shop interface art =================
 import math
-from lib import svg, txt, shade
+from lib import svg, txt, shade, SCR_W, SCR_H, SCR_HW, SCR_HH
 from art_world import person, parchment, coin, ICONS, btn, wrap
 
 # ---------------------------------------------------------------- top-down NPC sprites (64x64, facing right)
@@ -160,32 +160,41 @@ def quest_mark(kind):
 def sail_mark():
     return svg(32,42,'<circle cx="16" cy="18" r="15" fill="#1d6fb8" stroke="#ffffff" stroke-width="2.5"/><path d="M16 8 V27 M18 10 Q26 18 18 25 Z" stroke="#fff" fill="#fff" stroke-width="2"/><path d="M8 26 Q16 31 24 26" stroke="#fff" stroke-width="2" fill="none"/><path d="M11 32 L16 40 L21 32 Z" fill="#1d6fb8"/>')
 
-# ---------------------------------------------------------------- dialog window (620x190): portrait, name + title ribbon, text; option buttons are separate clones
+# ---------------------------------------------------------------- dialog window: portrait, name + title ribbon, text, option column
+# Bottom of the screen, nearly full width. Option buttons are separate clones (DLG_OPT_X, DLG_OPT_Y0 - DLG_OPT_DY*(k-1)).
+DLG_W,DLG_H=SCR_W-80,220; DLG_CY=-SCR_HH+14+DLG_H//2          # card size and its centre y on the stage
+DLG_COL=DLG_W-276                                               # x of the divider; the option column is right of it
+DLG_OPT_X=-DLG_W//2+(DLG_COL+DLG_W)//2                          # stage x of the option buttons
+DLG_OPT_Y0=DLG_CY+DLG_H//2-60; DLG_OPT_DY=42                    # stage y of option 1, step between options
+DLG_TX=200                                                      # left edge of the name / title / text column
+DLG_PROG=(-DLG_W//2+DLG_TX+84,DLG_CY+DLG_H//2-181)              # stage x,y of the live progress counter (left-aligned Glyph text)
+OPT_BW,OPT_BH=250,38
 def dialog_card(name,title,portrait_svg,text,progress=False):
     import re
-    w,h=620,190
+    w,h=DLG_W,DLG_H; tx=DLG_TX
     b=parchment(w,h,len(text)+len(name))
     inner=re.sub(r'^<svg[^>]*>','',portrait_svg); inner=re.sub(r'</svg>$','',inner)
     defs=re.findall(r'<defs>.*?</defs>',portrait_svg)
     inner=re.sub(r'<defs>.*?</defs>','',inner)
-    b+='<g transform="translate(18 34) scale(1.1)">%s<circle cx="50" cy="50" r="48" fill="none" stroke="#f2c14e" stroke-width="3.5"/></g>'%inner
-    b+='<polygon points="134,14 %d,14 %d,32 %d,50 134,50" fill="#c8571f" stroke="#5a1408" stroke-width="2"/>'%(150+len(name)*13,162+len(name)*13,150+len(name)*13)
-    b+=txt(146,40,name,20,"#ffffff",font="Marker",anchor="start",stroke="#5a1408",sw=4)
-    b+=txt(146,68,title.upper(),11,"#8a4a1a",anchor="start",extra='font-weight="bold" letter-spacing="1"')
-    for i,l in enumerate(wrap(text,35)): b+=txt(146,92+i*19,l,14.5,"#2b2210",anchor="start")
-    if progress: b+=txt(146,174,"PROGRESS",11,"#6b5a3a",anchor="start",extra='font-weight="bold"')
-    b+='<path d="M398 22 V168" stroke="#d8ccaa" stroke-width="2"/>'
-    b+=txt(510,30,"WHAT DO YOU DO?",10.5,"#8a7a52",extra='font-weight="bold" letter-spacing="1"')
+    b+='<g transform="translate(24 36) scale(1.5)">%s<circle cx="50" cy="50" r="48" fill="none" stroke="#f2c14e" stroke-width="3"/></g>'%inner
+    rw=tx+28+len(name)*15
+    b+='<polygon points="%d,18 %d,18 %d,37 %d,56 %d,56" fill="#c8571f" stroke="#5a1408" stroke-width="2"/>'%(tx-8,rw,rw+14,rw,tx-8)
+    b+=txt(tx+6,47,name,24,"#ffffff",font="Marker",anchor="start",stroke="#5a1408",sw=4.5)
+    b+=txt(tx,80,title.upper(),12.5,"#8a4a1a",anchor="start",extra='font-weight="bold" letter-spacing="1"')
+    for i,l in enumerate(wrap(text,42)): b+=txt(tx,108+i*23,l,16.5,"#2b2210",anchor="start")
+    if progress: b+=txt(tx,186,"PROGRESS",12.5,"#6b5a3a",anchor="start",extra='font-weight="bold" letter-spacing="1"')
+    b+='<path d="M%d 24 V%d" stroke="#d8ccaa" stroke-width="2"/>'%(DLG_COL,h-24)
+    b+=txt((DLG_COL+w)/2,32,"WHAT DO YOU DO?",12,"#8a7a52",extra='font-weight="bold" letter-spacing="1.5"')
     return svg(w,h,b,''.join(d[6:-7] for d in defs))
 def option_btn(label,kind,sel):
-    """200x34 dialog option; kind sets the colour: accept/collect green, shop/sail/service blue, talk tan, leave red"""
+    """OPT_BW x OPT_BH dialog option; kind sets the colour: accept/collect green, shop/sail/service blue, talk tan, leave red"""
     base={"go":"#58a84a","svc":"#3f8fd2","talk":"#b8963a","leave":"#b8473a"}[kind]
-    fill=base if sel else shade(base,0.72)
-    g='<rect x="2" y="4" width="196" height="28" rx="8" fill="#000" opacity="0.25"/>'
-    g+='<rect x="2" y="2" width="196" height="28" rx="8" fill="%s" stroke="%s" stroke-width="%s"/>'%(fill,"#ffd34d" if sel else shade(base,0.45),3 if sel else 2)
-    g+=txt(18 if sel else 14,21,"▸" if sel else "",13,"#ffd34d")
-    g+=txt(104,21,label,13.5,"#ffffff",font="Marker")
-    return svg(200,34,g)
+    fill=base if sel else shade(base,0.72); w,h=OPT_BW,OPT_BH
+    g='<rect x="2" y="5" width="%d" height="%d" rx="9" fill="#000" opacity="0.25"/>'%(w-4,h-7)
+    g+='<rect x="2" y="2" width="%d" height="%d" rx="9" fill="%s" stroke="%s" stroke-width="%s"/>'%(w-4,h-7,fill,"#ffd34d" if sel else shade(base,0.45),3 if sel else 2)
+    if sel: g+=txt(20,h/2+4,"▸",15,"#ffd34d")
+    g+=txt(w/2,h/2+4.5,label,16,"#ffffff",font="Marker")
+    return svg(w,h,g)
 
 # ---------------------------------------------------------------- shop interface pieces
 def shop_bg(title,keeper,portrait_svg,sub):

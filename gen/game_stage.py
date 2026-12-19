@@ -629,9 +629,11 @@ define(st,"game tick",[],[
     # sold-out fruits come back after a while
     setv("gI",1), repeat(len(ITEMS),[if_(and_(eq(item("ItemStock",V("gI")),0),gt(timer(),item("RestockT",V("gI")))),
         [replace("ItemStock",V("gI"),item("StockMax",V("gI")))]), chv("gI",1)]),
-    # camera (clamped to the 1600x1200 map) + optional shake
+    # camera: clamped to the map; inside Kade's house it locks on the room (the room fits the screen, and the
+    # house sits near the world edge, where the clamp would push it off centre)
+    ifelse(eq(V("InDoor"),1),[setv("CamX",RCX), setv("CamY",RCY)],[
     setv("CamX",V("PX")), if_(gt(V("CamX"),M.HW-SCR_HW),[setv("CamX",M.HW-SCR_HW)]), if_(lt(V("CamX"),SCR_HW-M.HW),[setv("CamX",SCR_HW-M.HW)]),
-    setv("CamY",V("PY")), if_(gt(V("CamY"),M.HH-SCR_HH),[setv("CamY",M.HH-SCR_HH)]), if_(lt(V("CamY"),SCR_HH-M.HH),[setv("CamY",SCR_HH-M.HH)]),
+    setv("CamY",V("PY")), if_(gt(V("CamY"),M.HH-SCR_HH),[setv("CamY",M.HH-SCR_HH)]), if_(lt(V("CamY"),SCR_HH-M.HH),[setv("CamY",SCR_HH-M.HH)])]),
     # zone banner: the last matching zone in the list wins, so specific zones override the big village circle (zone 1)
     setv("ZoneNow",0), setv("gI",1), repeat(len(M.ZONES),[
         if_(lt(add(sq(sub(item("ZX",V("gI")),V("PX"))),sq(sub(item("ZY",V("gI")),V("PY")))),sq(item("ZR",V("gI")))),[setv("ZoneNow",V("gI"))]), chv("gI",1)]),

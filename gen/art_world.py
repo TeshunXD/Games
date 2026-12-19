@@ -1,6 +1,6 @@
 # Art for Open Seas: Driftwood Cay map, NPCs, enemies, fx, HUD, panels, glyph font. All original vector art.
-import math, random
-from lib import svg, txt, esc, shade
+import math, random, re
+from lib import svg, txt, esc, shade, SCR_W, SCR_H
 
 # ---------- characters (64x64 facing right, like the player) ----------
 def person(body,dark,skin,head="",hands="",item="",scale=1.0,shoulders=None):
@@ -164,14 +164,33 @@ def btn(label,fill,txtcol="#ffffff",w=110,h=32):
 def plus_btn(on):
     return svg(30,30,'<circle cx="15" cy="15" r="13" fill="%s" stroke="#1d4a14" stroke-width="2"/><path d="M15 8 v14 M8 15 h14" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>'%("#58c04a" if on else "#8a9a86"))
 def sail_scene():
-    b='<rect width="640" height="480" fill="#1d6fb8"/>'
-    for i in range(16):
-        y=20+i*30; off=(i%2)*40
-        b+='<path d="M%d %d %s" fill="none" stroke="#5fb0e6" stroke-width="2" opacity="0.35"/>'%(-40+off,y," q20 -6 40 0 t40 0"*10)
-    b+='<rect x="70" y="60" width="500" height="300" rx="16" fill="#14110c" opacity="0.78" stroke="#c99a3e" stroke-width="3"/>'
-    b+=txt(320,118,"SETTING SAIL...",34,"#ffd34d",font="Marker",stroke="#3a1d0a",sw=7)
-    b+=txt(320,170,"Next stop: CORAL FANG REEF",20,"#ffffff",font="Marker")
-    b+=txt(320,200,"Recommended level 15+",15,"#9fc3ff")
-    b+=txt(320,248,"The next island arrives in a future update.",15,"#ffffff")
-    b+=txt(320,272,"Keep training on Driftwood Cay until then!",15,"#ffffff")
-    return svg(640,480,b)
+    """full-screen (SCR_W x SCR_H) open-sea card shown when sailing from the harbor"""
+    W,H=SCR_W,SCR_H; cx=W/2
+    b='<rect width="%d" height="%d" fill="#1d6fb8"/>'%(W,H)
+    for i in range(H//30+1):
+        y=14+i*30; off=(i%2)*40
+        b+='<path d="M%d %d %s" fill="none" stroke="#5fb0e6" stroke-width="2" opacity="0.35"/>'%(-40+off,y," q20 -6 40 0 t40 0"*(W//80+2))
+    cw,ch=600,300; x0,y0=cx-cw/2,H/2-ch/2-24
+    b+='<rect x="%g" y="%g" width="%d" height="%d" rx="18" fill="#14110c" opacity="0.8" stroke="#c99a3e" stroke-width="3"/>'%(x0,y0,cw,ch)
+    b+=txt(cx,y0+70,"SETTING SAIL...",40,"#ffd34d",font="Marker",stroke="#3a1d0a",sw=8)
+    b+='<path d="M%g %g H%g" stroke="#c99a3e" stroke-width="2" opacity="0.6"/>'%(cx-150,y0+96,cx+150)
+    b+=txt(cx,y0+138,"Next stop: CORAL FANG REEF",24,"#ffffff",font="Marker")
+    b+=txt(cx,y0+170,"Recommended level 15+",17,"#9fc3ff")
+    b+=txt(cx,y0+222,"The next island arrives in a future update.",17,"#ffffff")
+    b+=txt(cx,y0+250,"Keep training on Driftwood Cay until then!",17,"#ffffff")
+    return svg(W,H,b)
+
+# ---------- panel layout helpers (v0.13 960x540 stage) ----------
+PK=1.15   # panel scale: Panel costumes, clone positions and the panel Glyph text are all drawn PK x their 640x480 design size
+def pk(*v): return tuple(round(a*PK,1) for a in v) if len(v)>1 else round(v[0]*PK,1)
+_HEAD=re.compile(r'<svg[^>]*?width="([\d.]+)" height="([\d.]+)"[^>]*>')
+def svg_parts(s):
+    m=_HEAD.match(s); return float(m[1]),float(m[2]),s[m.end():-len('</svg>')]
+def scaled(s,k=PK):
+    """the same costume drawn k times bigger (vector, so it stays sharp)"""
+    w,h,b=svg_parts(s)
+    return svg(round(w*k,2),round(h*k,2),'<g transform="scale(%g)">%s</g>'%(k,b))
+def on_dim(s):
+    """a panel centred on a full-screen dim; the costume's rotation centre is the screen centre"""
+    w,h,b=svg_parts(s)
+    return svg(SCR_W,SCR_H,'<rect width="%d" height="%d" fill="#05070c" opacity="0.5"/><g transform="translate(%g %g)">%s</g>'%(SCR_W,SCR_H,(SCR_W-w)/2,(SCR_H-h)/2,b))

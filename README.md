@@ -1,6 +1,6 @@
 # Grand Seas
 
-A 2D top-down pirate adventure for TurboWarp (640x480, 30 FPS), generated from Python. Latest build: v0.12 (`builds/Sunken_Crown_v0_12.sb3`; the in-game name is still Sunken Crown until the rename build).
+A 2D top-down pirate adventure for TurboWarp (960x540 widescreen, 30 FPS with smooth interpolation), generated from Python. Latest build: v0.13 (`builds/Grand_Seas_v0_13.sb3`, plus `builds/Grand_Seas_v0_13.html`, a standalone page: open it in a browser to play fullscreen. The in-game name is still Sunken Crown until the rename build).
 
 ## Folders
 

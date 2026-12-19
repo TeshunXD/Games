@@ -1,6 +1,6 @@
 # Grand Seas: technical notes
 
-Grand Seas is a 2D top-down vector adventure game for TurboWarp (640x480, 30 FPS), in the spirit of One Piece, Blox Fruits and Rell Seas. The legendary treasure is the **Grand Tide**. The project was called **Sunken Crown** until v0.12, and the in-game title, logo and file names still say Sunken Crown because no rename build has been made yet.
+Grand Seas is a 2D top-down vector adventure game for TurboWarp (960x540 widescreen since v0.13, 30 FPS logic with TurboWarp interpolation for smooth motion), in the spirit of One Piece, Blox Fruits and Rell Seas. The legendary treasure is the **Grand Tide**. The project was called **Sunken Crown** until v0.12, and the in-game title, logo and file names still say Sunken Crown because no rename build has been made yet.
 
 The game is not edited in the Scratch editor. A Python generator in `gen/` writes the whole `.sb3` (sprites, scripts, vector costumes).
 
@@ -24,6 +24,15 @@ The game is not edited in the Scratch editor. A Python generator in `gen/` write
 cd gen
 python3 build.py ../builds/Grand_Seas_v0_13.sb3   # prints "ok <assets> assets <blocks> blocks"
 python3 ../tools/audit.py ../builds/Grand_Seas_v0_13.sb3   # must print CLEAN
+```
+
+Screen size lives in one place: `SCR_W, SCR_H` (960x540) and `SCR_HW, SCR_HH` at the top of `gen/lib.py`. Every screen-space layout (HUD anchors, panels, menus, full-screen art, culling margins, camera clamp) derives from them, so never write bare 640/480/960/540 literals. The TurboWarp config comment (`cfg` in build.py) carries the stage size, 30 FPS, maxClones 400 and interpolation.
+
+Package a build as a standalone game page (autoplays, fills the window, fullscreen button, no TurboWarp UI):
+
+```bash
+cd tests && node package.js ../builds/Grand_Seas_v0_13.sb3     # writes builds/Grand_Seas_v0_13.html
+node tour.js out/tour                                            # screenshots of every screen + out/tour/contact.png
 ```
 
 Block IDs are random on each build, so two builds of the same source won't be byte-identical. The block and costume counts per sprite do match.

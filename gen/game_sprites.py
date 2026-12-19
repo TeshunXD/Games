@@ -1,6 +1,8 @@
 # ================= OPEN SEAS: sprites (exec'd inside build.py) =================
 def scr(x,y): return gotoxy(sub(x,V("CamX")),sub(y,V("CamY")))
-def onscreen(x,y,mx=360,my=290): return and_(lt(mathop("abs",sub(x,V("CamX"))),mx),lt(mathop("abs",sub(y,V("CamY"))),my))
+# world culling: a sprite is drawn while its anchor is within the view plus a margin that covers its art (no pop-in at the edges)
+CULL=60
+def onscreen(x,y,mx=SCR_HW+CULL,my=SCR_HH+CULL): return and_(lt(mathop("abs",sub(x,V("CamX"))),mx),lt(mathop("abs",sub(y,V("CamY"))),my))
 def face(dx,dy,out):  # Scratch direction (0 = up, 90 = right) from a vector
     return ifelse(eq(dx,0),[ifelse(gt(dy,0),[setv(out,0)],[setv(out,180)])],
                   [setv(out,sub(90,mathop("atan",div(dy,dx)))), if_(lt(dx,0),[chv(out,180)])])
@@ -16,7 +18,7 @@ clear_on_screen_change(mp)
 mp.script([recv("Build Map"), if_(eq(V("IsClone"),0),[setv("Idx",1), repeat(len(MAP_TILES),[clone(), chv("Idx",1)])])])
 mp.script([clone_start(), setv("IsClone",1), costume(join("tile",V("Idx"))), back(),
     setv("CX",item("TileX",V("Idx"))), setv("CY",item("TileY",V("Idx"))),
-    forever([ifelse(onscreen(V("CX"),V("CY"),720,640),[scr(V("CX"),V("CY")), show()],[hide()])])])
+    forever([ifelse(and_(onscreen(V("CX"),V("CY"),SCR_HW+400,SCR_HH+400),eq(V("InDoor"),0)),[scr(V("CX"),V("CY")), show()],[hide()])])])
 
 # ---------- Ambient: island life that never needs logic beyond "animate while on screen" ----------
 import art_life as L
@@ -48,17 +50,17 @@ hop=[setv("Cyc",V("Cy")),
      if_(lt(V("CamX"),0),[setv("A",sub(180,V("A")))]), chv("A",rnd(-25,25)), setv("K",div(rnd(105,115),100)),
      if_(eq(V("Part"),"wave"),[chv("K",0.05)]),
      setv("AX",mul(mul(M.ISLAND_RX,V("K")),mathop("cos",V("A")))), setv("AY",mul(mul(M.ISLAND_RY,V("K")),mathop("sin",V("A"))))]
-static_=lambda cos: [costume(cos), forever([ifelse(onscreen(V("AX"),V("AY"),380,300),[scr(V("AX"),V("AY")), show()],[hide()])])]
+static_=lambda cos: [costume(cos), forever([ifelse(onscreen(V("AX"),V("AY")),[scr(V("AX"),V("AY")), show()],[hide()])])]
 am.script([clone_start(), setv("IsClone",1), setv("Ph",rnd(0,20)),
-    ifelse(eq(V("Part"),"gull"),[front(), setv("AX",add(V("CamX"),mul(V("Idx"),-260))), setv("AY",add(V("CamY"),rnd(-160,160))), setsize(add(80,mul(V("Idx"),12))),
+    ifelse(eq(V("Part"),"gull"),[front(), setv("AX",add(V("CamX"),mul(V("Idx"),-260))), setv("AY",add(V("CamY"),rnd(-(SCR_HH-80),SCR_HH-80))), setsize(add(80,mul(V("Idx"),12))),
         # gulls drift across the view: re-enter on the left once they leave on the right
         forever([chv("AX",add(1.4,mul(0.3,V("Idx")))), chv("AY",mul(0.6,mathop("sin",add(mul(timer(),90),mul(V("Ph"),18))))),
-            if_(gt(sub(V("AX"),V("CamX")),400),[setv("AX",sub(V("CamX"),400)), setv("AY",add(V("CamY"),rnd(-190,190)))]),
-            if_(gt(mathop("abs",sub(V("AY"),V("CamY"))),300),[setv("AY",add(V("CamY"),rnd(-150,150)))]),
+            if_(gt(sub(V("AX"),V("CamX")),SCR_HW+40),[setv("AX",sub(V("CamX"),SCR_HW+40)), setv("AY",add(V("CamY"),rnd(-(SCR_HH-50),SCR_HH-50)))]),
+            if_(gt(mathop("abs",sub(V("AY"),V("CamY"))),SCR_HH+CULL),[setv("AY",add(V("CamY"),rnd(-(SCR_HH-90),SCR_HH-90)))]),
             costume(join("gull_",add(1,mod(mathop("floor",add(mul(timer(),7),V("Ph"))),3)))), scr(V("AX"),V("AY")), ifelse(eq(V("InDoor"),1),[hide()],[show()])])],[
     setv("AX",item("AmbX",V("Idx"))), setv("AY",item("AmbY",V("Idx"))),
     if_(eq(V("Part"),"telescope"),static_("telescope")), if_(eq(V("Part"),"shrine"),static_("shrine")), if_(eq(V("Part"),"crates"),static_("crates")),
-    forever([ifelse(onscreen(V("AX"),V("AY"),420,340),[
+    forever([ifelse(onscreen(V("AX"),V("AY"),SCR_HW+110,SCR_HH+110),[
         if_(eq(V("Part"),"fire"),[costume(join("fire_",add(1,mod(mathop("floor",mul(timer(),8)),4))))]),
         if_(eq(V("Part"),"fount"),[costume(join("fount_",add(1,mod(mathop("floor",mul(timer(),5)),4))))]),
         if_(eq(V("Part"),"beacon"),[costume(join("beacon_",add(1,mod(mathop("floor",mul(timer(),5)),8))))]),
@@ -84,7 +86,12 @@ NAME_COL={"rook":"#ffd34d","mara":"#8ab4ff","brin":"#ff9a7a","venn":"#c8a8ff","s
 for i,a_ in enumerate(ACTORS[:NPC_COUNT]): c_=N.nameplate(a_[1],a_[2],NAME_COL[a_[0]]); npc.costume("name%d"%(i+1),c_,int(c_.split('width="')[1].split('"')[0])/2,16)
 for k_ in ("new","busy","ready"): npc.costume("mk_"+k_,N.quest_mark(k_),16,40)
 npc.costume("mk_sail",N.sail_mark(),16,40)
-npc.costume("room",SW.room(),450,350); npc.costume("kade",SW.kade(),32,32); npc.costume("door_0",SW.door_glint(False),13,38); npc.costume("door_1",SW.door_glint(True),13,38)
+# the room art's 900x700 dark surround sits in a stage-sized one: the camera follows the player inside the room
+# (and stops at the world edge), so the room can be up to ~150 px off centre and the view must stay covered
+_rm=SW.room(); _rw,_rh=SCR_W+320,SCR_H+240
+npc.costume("room",svg(_rw,_rh,'<rect width="%d" height="%d" fill="#0c0a08"/><g transform="translate(%d %d)">'%(_rw,_rh,(_rw-900)//2,(_rh-700)//2)+
+    _rm[_rm.index('>')+1:_rm.rindex('</svg>')]+'</g>'),_rw/2,_rh/2)
+npc.costume("kade",SW.kade(),32,32); npc.costume("door_0",SW.door_glint(False),13,38); npc.costume("door_1",SW.door_glint(True),13,38)
 npc.costume("mat",SW.exit_mat(),23,9); npc.costume("seal_1",SW.seal(1),20,20); npc.costume("seal_2",SW.seal(2),20,20)
 # v0.11: chest + bounty board props, villagers (2-frame walk) and their greeting bubbles
 npc.costume("chest_0",L.chest(False),32,40); npc.costume("chest_1",L.chest(True),32,40); npc.costume("board",L.bounty_board(),50,70)
@@ -115,9 +122,9 @@ vil_logic=[if_(eq(V("Paused"),0),[setv("VD",add(sq(sub(V("PX"),V("VX"))),sq(sub(
                 face(sub(V("TX"),V("VX")),sub(V("TY"),V("VY")),"Dir")])])]),
     ifelse(eq(V("Near"),1),[replace("VilG",V("Idx"),V("G"))],[replace("VilG",V("Idx"),0)]),
     replace("VilX",V("Idx"),V("VX")), replace("VilY",V("Idx"),V("VY"))]),
-    ifelse(onscreen(V("VX"),V("VY"),380,300),[ifelse(eq(V("Mv"),1),[costume(join("vil",join(V("Idx"),join("_",mod(mathop("floor",mul(timer(),5)),2)))))],
+    ifelse(onscreen(V("VX"),V("VY")),[ifelse(eq(V("Mv"),1),[costume(join("vil",join(V("Idx"),join("_",mod(mathop("floor",mul(timer(),5)),2)))))],
         [costume(join("vil",join(V("Idx"),"_0")))]), point(V("Dir")), scr(V("VX"),V("VY")), show()],[hide()])]
-bub_logic=[ifelse(and_(and_(gt(item("VilG",V("Idx")),0),eq(V("UIMode"),"")),onscreen(item("VilX",V("Idx")),item("VilY",V("Idx")),360,260)),[
+bub_logic=[ifelse(and_(and_(gt(item("VilG",V("Idx")),0),eq(V("UIMode"),"")),onscreen(item("VilX",V("Idx")),item("VilY",V("Idx")),SCR_HW+90,SCR_HH+CULL)),[
     costume(join("bub_",item("VilG",V("Idx")))), scr(item("VilX",V("Idx")),add(item("VilY",V("Idx")),28)), show()],[hide()])]
 # Sera strolls by the fountain while nobody is near her or talking (moves her click point + E point with her)
 sera_walk=[if_(and_(and_(eq(V("Paused"),0),eq(V("UIMode"),"")),and_(not_(eq(V("NameI"),5)),gt(timer(),V("PT")))),[
@@ -135,7 +142,7 @@ npc.script([clone_start(), setv("IsClone",1), front(), setv("WP",1), setv("PT",0
     if_(eq(V("Part"),"room"),[costume("room"), forever([ifelse(eq(V("InDoor"),1),[scr(RCX,RCY), show()],[hide()])])]),
     forever([
     if_(and_(eq(V("Part"),"npc"),eq(V("Idx"),5)),sera_walk),
-    ifelse(onscreen(AX_(),AY_(),380,300),[
+    ifelse(onscreen(AX_(),AY_(),SCR_HW+120,SCR_HH+100),[
         # hover = mouse over this actor while the game is running: highlight + nameplate, and the stage skips the mouse attack
         ifelse(and_(and_(eq(V("UIMode"),""),eq(V("Busy"),0)),touchmouse()),[setv("Hov",1), setv("HoverT",timer()), setv("HoverI",V("Idx"))],[setv("Hov",0)]),
         if_(eq(V("Part"),"npc"),[
@@ -350,7 +357,7 @@ av.script([clone_start(), setv("IsClone",1), front(), rotstyle("all around"), sh
     if_(eq(V("Layer"),6),[ifelse(lt(timer(),V("CastEnd")),[costume(join("ca_",join(V("CastF"),join("_",add(1,mathop("floor",mul(sub(timer(),V("CastStart")),19)))))))],[
         ifelse(lt(timer(),V("ConqEnd")),[costume(join("cq_",add(mod(mathop("floor",mul(timer(),12)),4),1)))],[
         ifelse(eq(V("ObsOn"),1),[costume(join("ob_",add(mod(mathop("floor",mul(timer(),8)),4),1)))],[costume("au_0")])])])]),
-    ifelse(gs("creator"),[gotoxy(-165,add(35,mul(4,mathop("sin",mul(timer(),120))))), point(V("Spin")), setsize(300)],[
+    ifelse(gs("creator"),[gotoxy(CRE_PX,add(CRE_PY,mul(4,mathop("sin",mul(timer(),120))))), point(V("Spin")), setsize(380)],[
         gotoxy(sub(V("PX"),V("CamX")),sub(V("PY"),V("CamY"))),
         ifelse(lt(timer(),V("RollEnd")),[point(add(V("PDir"),mul(div(sub(V("RollEnd"),timer()),0.22),-360))), setsize(88)],[point(add(V("PDir"),V("SwSpin"))),
             # Moonfall leap: the body rises (scales up) and comes back down
@@ -398,7 +405,7 @@ fx.costume("swarn",L.swipe_warn(),0,40)
 for i in range(1,7): fx.costume("poof_%d"%i,L.poof(i),45,45); fx.costume("coin_%d"%i,L.coin_pop(i),13,13)
 for i in range(1,5): fx.costume("ddust_%d"%i,L.dodge_dust(i),25,20)
 FRAMES["ddust"]=(L.dodge_dust,4,(25,20))
-fx.costume("dodge",FX.dodge_txt(),55,17); fx.costume("resist",FX.resist_txt(),65,17); fx.costume("cqflash",FX.conq_flash(),320,240)
+fx.costume("dodge",FX.dodge_txt(),55,17); fx.costume("resist",FX.resist_txt(),65,17); fx.costume("cqflash",FX.conq_flash(),SCR_HW,SCR_HH)
 # hit profile per kind: radius, pierce, knockback scale, stun s, burn s, fear
 HITS={"p6":(14,0,0.6,0.2,0,0),"p7":(18,0,1.3,0,0,0),"p9":(15,0,0.8,0,1.5,0),"p10":(16,0,2.0,0,0,0),
  "gz":(22,1,1.6,0,0,0),"gdash":(34,1,2.2,0,0,0),"gcyc":(62,1,-1.0,0,0,0),"gtemp":(160,1,3.0,0,0,0),
@@ -648,8 +655,15 @@ hud.costume("parrow",L.player_arrow(),8,8)
 st.lst("MMKind",MM_KIND)
 MM_POS=[(-372,-212),(-885,402),(120,-406),ACTORS[0][5:7],(-5,-300),(680,-990),ACTORS[BOARD_I-1][5:7]]+[(d_[1],d_[2]) for d_ in DISCOVERIES]
 hud.costume("qbtn_0",QA.quests_btn(False),54,16); hud.costume("qbtn_1",QA.quests_btn(True),54,16)
-for n_,v_ in (("NS",0),("NA",0),("NLast",0),("NHold",0),("NPr",0),("NX",600),("NY",172),("Fq",0)): hud.var(n_,v_)
-NOTE_R=316; NOTE_OFF=540; TRK_Y=184; NOTE_Y=(175,122)   # (tracker hidden, tracker pinned)        # on-screen right edge / off-screen start
+# ---- HUD layout (v0.13 widescreen). Every group was laid out on the old 640x480 screen (4 px margin, corner at +-316,+-236);
+# anchor() moves an old position to the matching corner of the real screen (HUD_M margin) and grows it by HUD_G around that corner.
+# sx/sy: -1 left/bottom, 1 right/top, 0 centred on that axis. Sizes grow by the same HUD_G.
+HUD_G=1.2; HUD_M=8; HUD_X=SCR_HW-HUD_M; HUD_Y=SCR_HH-HUD_M
+def anchor(x,y,sx,sy): return (round(sx*HUD_X+(x-sx*316)*HUD_G,1), round(sy*HUD_Y+(y-sy*236)*HUD_G,1))
+S_TL=0.78; S_TR=0.8; S_BL=0.8; S_MAP=0.75; S_TRK=0.82   # v0.10 design scale of each group (before HUD_G)
+# notification cards / tracker: right edge = rotation x; they slide in from fully past the right screen edge
+NOTE_R=HUD_X; NOTE_OFF=SCR_HW+round(260*S_TRK*HUD_G)+HUD_M; TRK_Y=anchor(0,184,1,1)[1]; NOTE_Y=(anchor(0,175,1,1)[1],anchor(0,122,1,1)[1])   # (tracker hidden, tracker pinned)
+for n_,v_ in (("NS",0),("NA",0),("NLast",0),("NHold",0),("NPr",0),("NX",NOTE_OFF),("NY",NOTE_Y[0]),("Fq",0)): hud.var(n_,v_)
 ease_out=lambda f: sub(1,mul(mul(sub(1,f),sub(1,f)),sub(1,f)))
 ICON_OF={0:"none"}; ICON_OF.update({i[0]:i[5] for i in ITEMS})
 for slot,items_ in ((1,(1,2,3)),(2,(0,4,5,8)),(3,(0,6,7,9,10))):
@@ -689,27 +703,27 @@ for i,(zn,_,_,_) in enumerate(M.ZONES):
     zc=svg(300,44,'<path d="M20 4 H280 L296 22 L280 40 H20 L4 22 Z" fill="#14110c" opacity="0.8" stroke="#c99a3e" stroke-width="2"/>'+
            txt(150,30,zn.upper(),20,"#ffd34d",font="Marker",stroke="#3a1d0a",sw=4))
     hud.costume("z_%d"%(i+1),zc,150,22)
-# ---- v0.10 compact HUD: every group is scaled down around its own screen corner (4 px margin) ----
-S_TL=0.78; S_TR=0.8; S_BL=0.8; S_MAP=0.75; S_TRK=0.82
-def tl(x,y,s=S_TL): return (round(-316+(x+320)*s,1), round(236+(y-240)*s,1))   # top-left group (status frame)
-def tr(x,y,s=S_TR): return (round(316+(x-320)*s,1), round(236+(y-240)*s,1))    # top-right group (gold, quests)
-def bl(x,y,s=S_BL): return (round(-316+(x+320)*s,1), round(-236+(y+240)*s,1))  # bottom-left group (slots, skills)
-MAP_C=(316-80*S_MAP,-236+60*S_MAP); MINI=0.05*S_MAP   # minimap center + world->minimap scale
-SLOT0=bl(-292,-212); SLOT_DX=54*S_BL
+# ---- compact HUD: each corner group keeps its v0.10 proportions (design scale S_*), anchored to its own screen corner ----
+def tl(x,y,s=S_TL): return anchor(-316+(x+320)*s, 236+(y-240)*s,-1,1)   # top-left group (status frame)
+def tr(x,y,s=S_TR): return anchor(316+(x-320)*s, 236+(y-240)*s,1,1)     # top-right group (gold, quests)
+def bl(x,y,s=S_BL): return anchor(-316+(x+320)*s, -236+(y+240)*s,-1,-1) # bottom-left group (slots, skills)
+MAP_C=anchor(316-80*S_MAP,-236+60*S_MAP,1,-1); MINI=0.05*S_MAP*HUD_G   # minimap center + world->minimap scale
+SLOT0=bl(-292,-212); SLOT_DX=54*S_BL*HUD_G
 parts=[("frame",*tl(-195,205),S_TL),("hp",*tl(-185,202),S_TL),("xp",*tl(-185,182),S_TL),("en",*tl(-185,162),S_TL),
-       ("gold",*tr(240,220),S_TR),("qbtn",146,220,S_TR),("track",0,0,S_TRK),("note",0,0,S_TRK),("slot",0,0,S_BL),("slot",0,0,S_BL),("slot",0,0,S_BL),
-       ("skill",*bl(-125,-222),S_BL),("boss",0,213,0.66),("prompt",0,0,0.85),("toast",0,-128,0.85),("lvlup",0,-52,0.8),("pts",-316,-178,S_BL),
-       ("minimap",*MAP_C,S_MAP),("mm",0,0,S_MAP),("star",0,0,S_MAP),("dot",0,0,S_MAP),("zone",0,72,0.85),("combo",-250,95,0.8)]
-HAKI_X=(-301,-275,-249); HAKI_Y=150; S_HK=0.85
+       ("gold",*tr(240,220),S_TR),("qbtn",*anchor(146,220,1,1),S_TR),("track",0,0,S_TRK),("note",0,0,S_TRK),("slot",0,0,S_BL),("slot",0,0,S_BL),("slot",0,0,S_BL),
+       ("skill",*bl(-125,-222),S_BL),("boss",0,round(HUD_Y-22*0.8*HUD_G,1),0.8),("prompt",0,0,0.85),("toast",*anchor(0,-128,0,0),0.85),("lvlup",*anchor(0,-52,0,0),0.8),
+       ("pts",*anchor(-316,-178,-1,-1),S_BL),("minimap",*MAP_C,S_MAP),("mm",0,0,S_MAP),("star",0,0,S_MAP),("dot",0,0,S_MAP),("zone",*anchor(0,72,0,0),0.85),
+       ("combo",*anchor(-250,95,-1,1),0.8)]
+HAKI=[anchor(x_,150,-1,1) for x_ in (-301,-275,-249)]; S_HK=0.85
 MOVE_X=[bl(x_,-212)[0] for x_ in (-60,-8,44,96)]; MOVE_Y=bl(0,-212)[1]
 build=[]
 for p_,x_,y_,sc_ in parts:
     if p_=="mm":   # minimap markers: shops, NPCs, dock, bounty board, then discoveries (hidden until found)
-        for k_,(wx_,wy_) in enumerate(MM_POS): build+=[setv("Part","mm"), setv("Idx",k_+1), setv("Sc",sc_*100), gotoxy(round(MAP_C[0]+MINI*wx_,1),round(MAP_C[1]+MINI*wy_,1)), clone()]
+        for k_,(wx_,wy_) in enumerate(MM_POS): build+=[setv("Part","mm"), setv("Idx",k_+1), setv("Sc",round(sc_*HUD_G*100,1)), gotoxy(round(MAP_C[0]+MINI*wx_,1),round(MAP_C[1]+MINI*wy_,1)), clone()]
         build+=[setv("Idx",0)]; continue
-    build+=[setv("Part",p_), setv("Sc",sc_*100), gotoxy(x_,y_)]+([chv("Idx",1)] if p_=="slot" else [])+[clone()]
-for i_,x_ in enumerate(HAKI_X): build+=[setv("Idx",i_+1), setv("Sc",S_HK*100)]+sum([[setv("Part",p_), gotoxy(x_,HAKI_Y), clone()] for p_ in ("hk","hkc")],[])
-for i_,x_ in enumerate(MOVE_X): build+=[setv("Idx",i_+1), setv("Sc",S_BL*100)]+sum([[setv("Part",p_), gotoxy(x_,MOVE_Y), clone()] for p_ in ("mv","mvc")],[])
+    build+=[setv("Part",p_), setv("Sc",round(sc_*HUD_G*100,1)), gotoxy(x_,y_)]+([chv("Idx",1)] if p_=="slot" else [])+[clone()]
+for i_,(x_,y_) in enumerate(HAKI): build+=[setv("Idx",i_+1), setv("Sc",round(S_HK*HUD_G*100,1))]+sum([[setv("Part",p_), gotoxy(x_,y_), clone()] for p_ in ("hk","hkc")],[])
+for i_,x_ in enumerate(MOVE_X): build+=[setv("Idx",i_+1), setv("Sc",round(S_BL*HUD_G*100,1))]+sum([[setv("Part",p_), gotoxy(x_,MOVE_Y), clone()] for p_ in ("mv","mvc")],[])
 hud.script([recv("Build HUD"), if_(eq(V("IsClone"),0),[setv("Idx",0)]+build)])
 hud.script([clicked(), if_(and_(eq(V("Part"),"qbtn"),eq(V("IsClone"),1)),[setv("OpenJ",1)])])
 hud.script([clone_start(), setv("IsClone",1), front(), setsize(V("Sc")),
@@ -800,15 +814,17 @@ define(gl,"text",["slot","x","y","len","align","size","group"],[setv("Slot",Arg(
 gl.script([flag(), setv("IsClone",0), hide()])
 clear_on_screen_change(gl)
 # only the original builds text; clones receive these broadcasts too
-gl.script([recv("Build Text"), if_(eq(V("IsClone"),0),[call("text",1,*tl(-306,225),16,0,84,"hud"), call("text",2,*tl(-82,225),6,1,84,"hud"),
-    call("text",3,*tl(-185,202),11,2,66,"hud"), call("text",4,*tl(-185,182),18,2,64,"hud"), call("text",15,*tl(-185,162),9,2,66,"hud"),
-    call("text",5,*tr(306,220),9,1,100*S_TR,"hud"), call("text",14,0,-84,32,2,85,"hud"), call("text",16,-273,100,3,2,130,"hud"), call("text",17,-306,132,18,0,70,"hud")])])
+G_=lambda sz: round(sz*HUD_G,1)   # HUD text grows with the HUD
+gl.script([recv("Build Text"), if_(eq(V("IsClone"),0),[call("text",1,*tl(-306,225),16,0,G_(84),"hud"), call("text",2,*tl(-82,225),6,1,G_(84),"hud"),
+    call("text",3,*tl(-185,202),11,2,G_(66),"hud"), call("text",4,*tl(-185,182),18,2,G_(64),"hud"), call("text",15,*tl(-185,162),9,2,G_(66),"hud"),
+    call("text",5,*tr(306,220),9,1,G_(100*S_TR),"hud"), call("text",14,*anchor(0,-84,0,0),32,2,G_(85),"hud"), call("text",16,*anchor(-273,100,-1,1),3,2,G_(130),"hud"),
+    call("text",17,*anchor(-306,132,-1,1),18,0,G_(70),"hud")])])
 gl.script([recv("Build Panel Text"), if_(eq(V("IsClone"),0),[
-    if_(eq(V("UIMode"),"stats"),[call("text",7,200,142,12,1,100,"stats"), call("text",13,200,118,9,1,90,"stats")]+
-        [call("text",8+i,118,78-46*i,3,1,110,"stats") for i in range(5)]),
-    if_(eq(V("UIMode"),"shop"),[call("text",5,104,166,9,0,100,"shop")]),
-    if_(and_(eq(V("UIMode"),"dialog"),eq(V("DialogId"),"busy")),[call("text",6,-94,-205,7,0,100,"dialog")]),
-    if_(and_(eq(V("UIMode"),"journal"),eq(V("JTab"),3)),[call("text",18+k_,166,70-27*k_,5,1,70,"jtitles") for k_ in range(len(MILESTONES))])])])
+    if_(eq(V("UIMode"),"stats"),[call("text",7,*W.pk(200,142),12,1,W.pk(100),"stats"), call("text",13,*W.pk(200,118),9,1,W.pk(90),"stats")]+
+        [call("text",8+i,*W.pk(118,78-46*i),3,1,W.pk(110),"stats") for i in range(5)]),
+    if_(eq(V("UIMode"),"shop"),[call("text",5,*W.pk(104,166),9,0,W.pk(100),"shop")]),
+    if_(and_(eq(V("UIMode"),"dialog"),eq(V("DialogId"),"busy")),[call("text",6,*N.DLG_PROG,7,0,110,"dialog")]),
+    if_(and_(eq(V("UIMode"),"journal"),eq(V("JTab"),3)),[call("text",18+k_,*W.pk(166,70-27*k_),5,1,W.pk(70),"jtitles") for k_ in range(len(MILESTONES))])])])
 gl.script([clone_start(), setv("IsClone",1), front(), setsize(V("Sz")), setv("CW",mul(0.11,V("Sz"))), forever([
     if_(and_(and_(not_(eq(V("Group"),"hud")),not_(eq(V("UIMode"),V("Group")))),not_(and_(eq(V("Group"),"jtitles"),and_(eq(V("UIMode"),"journal"),eq(V("JTab"),3))))),[delclone()]),
     if_(not_(eq(V("Group"),"hud")),[front()]),

@@ -300,27 +300,30 @@ def value_svg(text,swatch=None):
         b+=txt(55,19,text,14,"#ffffff")
     return svg(110,28,b)
 
-ROWS=[160-(r)*55 for r in range(6)]   # label baseline stage y for each row
-SEL=[y-8 for y in ROWS]
 LABELS=["HAIR STYLE","HAIR COLOR","SKIN TONE","OUTFIT","OUTFIT COLOR","FIGHTING STYLE"]
-def creator_bd():
+def creator_bd(prev,col,rows,vh):
+    """Character-creator backdrop, SCR_W x SCR_H. prev = preview centre x,y + ring radius (stage coords);
+    col = choices column centre x + width; rows = value-box centre y per choice row; vh = value-box height
+    (each label sits just above its value box)."""
+    W,H=SCR_W,SCR_H; X=lambda x: x+SCR_HW; Y=lambda y: SCR_HH-y
     defs='<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1a36"/><stop offset="1" stop-color="#06101f"/></linearGradient>'
-    b='<rect width="640" height="480" fill="url(#bg)"/>'
-    for i in range(12):
-        b+='<path d="M0 %s q40 -8 80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0" fill="none" stroke="#18305a" stroke-width="2"/>'%(60+i*38)
-    b+='<rect x="6" y="6" width="628" height="468" rx="16" fill="none" stroke="#c99a3e" stroke-width="3" stroke-dasharray="10 6" opacity="0.6"/>'
-    b+=txt(320,46,"CREATE YOUR PIRATE",34,"#ffd34d",font="Marker",stroke="#3a1d0a",sw=8)
-    cx,cy=155,240-35
-    b+='<circle cx="%s" cy="%s" r="108" fill="#123063" opacity="0.8"/>'%(cx,cy)
-    b+='<circle cx="%s" cy="%s" r="108" fill="none" stroke="#f2c14e" stroke-width="3"/>'%(cx,cy)
-    b+='<circle cx="%s" cy="%s" r="96" fill="none" stroke="#f2c14e" stroke-width="1.2" opacity="0.5" stroke-dasharray="3 5"/>'%(cx,cy)
+    b='<rect width="%d" height="%d" fill="url(#bg)"/>'%(W,H)
+    for i in range(H//38+1):
+        b+='<path d="M0 %d q40 -8 80 0%s" fill="none" stroke="#18305a" stroke-width="2"/>'%(60+i*38," t80 0"*(W//80))
+    b+='<rect x="8" y="8" width="%d" height="%d" rx="16" fill="none" stroke="#c99a3e" stroke-width="3" stroke-dasharray="10 6" opacity="0.6"/>'%(W-16,H-16)
+    b+=txt(W/2,58,"CREATE YOUR PIRATE",40,"#ffd34d",font="Marker",stroke="#3a1d0a",sw=9)
+    px,py,r=prev; cx,cy=X(px),Y(py)
+    b+='<circle cx="%s" cy="%s" r="%s" fill="#123063" opacity="0.8"/>'%(cx,cy,r)
+    b+='<circle cx="%s" cy="%s" r="%s" fill="none" stroke="#f2c14e" stroke-width="3"/>'%(cx,cy,r)
+    b+='<circle cx="%s" cy="%s" r="%s" fill="none" stroke="#f2c14e" stroke-width="1.2" opacity="0.5" stroke-dasharray="3 5"/>'%(cx,cy,r-12)
     for a in range(0,360,45):
-        r=math.radians(a); b+='<circle cx="%.1f" cy="%.1f" r="3" fill="#f2c14e"/>'%(cx+108*math.cos(r),cy+108*math.sin(r))
-    b+='<rect x="445" y="52" width="190" height="358" rx="14" fill="#081428" opacity="0.85" stroke="#2c4c80" stroke-width="2"/>'
+        t=math.radians(a); b+='<circle cx="%.1f" cy="%.1f" r="3.5" fill="#f2c14e"/>'%(cx+r*math.cos(t),cy+r*math.sin(t))
+    b+=txt(cx,cy+r+34,"Arrows change your look  \u2022  M = back to menu",14,"#8aa6d6")
+    ccx,cw=col; top=Y(rows[0])-vh/2-38; bot=Y(rows[-1])+vh/2+18
+    b+='<rect x="%s" y="%s" width="%s" height="%s" rx="14" fill="#081428" opacity="0.85" stroke="#2c4c80" stroke-width="2"/>'%(X(ccx-cw/2),top,cw,bot-top)
     for i,lab in enumerate(LABELS):
-        b+=txt(545,240-ROWS[i]-8,lab,12,"#9fc3ff",extra='letter-spacing="2"')
-    b+=txt(155,92,"Arrows change your look • M = back to menu",11,"#8aa6d6")
-    return svg(640,480,b,defs)
+        b+=txt(X(ccx),Y(rows[i])-vh/2-7,lab,13,"#9fc3ff",extra='letter-spacing="2"')
+    return svg(W,H,b,defs)
 
 
 # ---------------- custom blocks (procedures) + extra blocks ----------------

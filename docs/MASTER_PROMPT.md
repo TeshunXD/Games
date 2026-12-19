@@ -10,7 +10,7 @@ You are my Scratch/TurboWarp game dev partner. Help me build a 2D top-down One P
 ## PROJECT
 - Game name: GRAND SEAS (renamed from Sunken Crown). The legendary treasure everyone chases is the "Grand Tide". In-game title/logo/text still say Sunken Crown until the rename build
 - Platform: TurboWarp (.sb3)
-- Stage size: 640x480
+- Stage size: 960x540 widescreen (v0.13; TurboWarp redraws the vector art at window size, interpolation on)
 - Camera: 2D top-down, vector art style (use vector costumes)
 - Game: a huge ocean world with sailing and many islands. Each island has NPCs, bosses, quest lines, and random events.
 
@@ -69,7 +69,7 @@ You are my Scratch/TurboWarp game dev partner. Help me build a 2D top-down One P
 [TODAY'S TASK]
 ```
 
-## Status (v0.12)
+## Status (v0.13)
 
 | # | Step | Status | Notes |
 |---|------|--------|-------|
@@ -81,10 +81,11 @@ You are my Scratch/TurboWarp game dev partner. Help me build a 2D top-down One P
 | 6 | More islands and bosses | Not started | 5 planned |
 | 7 | Story Mode cutscenes and random events | Not started | |
 
-Known bugs: none recorded. Pending: the rename build (in-game Sunken Crown branding → Grand Seas).
+Known bugs: pressing TurboWarp's green flag mid-session keeps timer-based cooldown deadlines from the old run (attacks locked for a few seconds); loading from the menu is unaffected. Pending: the rename build (in-game Sunken Crown branding → Grand Seas).
 
 ## Changelog (short)
 
+- **v0.13** (2026-12-19): Widescreen 960x540 (one SCR_W/SCR_H constant drives every layout). Menus, Options, creator, HUD, every panel, dialog box, sail scene and full-screen effects re-laid out for 16:9; panels on a dim backdrop; smooth 60 Hz motion via TurboWarp interpolation; standalone packaged HTML build (`tests/package.js`). Test harness on the TurboWarp runtime with jump-to-any-point scenarios (`tests/gs.js`) and a screenshot tour (`tests/tour.js`). Fixed: doubled credits toast, checkmark overlapping long option values, description caption overlapping ribbons.
 - **v0.12** (2026-11-27): Sword overhaul. Four original blades (Rusty Cutlass, Sailor's Cutlass, Steel Saber, Shusui), each with its own art, poses, combo, heavy, techniques, trails and impacts. Hidden quest "The Weight of the Past" (Old Kade, Captain's Seal, reward Shusui). Save format SC6.
 - **v0.11**: Island life (villagers, gulls, ambient effects), combat polish (hit-stop, telegraphs, dodge, combo counter), 6 discoveries, hidden chest, Bounty Board, minimap markers, milestones and titles. SC5.
 - **v0.10**: Compact HUD and decluttered NPC labels.

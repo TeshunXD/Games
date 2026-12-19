@@ -3,15 +3,20 @@ pn=sprite("Panel")
 for n,v in (("IsClone",0),("Part",""),("Idx",0),("It",0),("Ty",""),("Max",1),("M0","")): pn.var(n,v)
 BUSTS={"rook":N.bust_rook(),"mara":N.bust_mara(),"brin":N.bust_brin(),"venn":N.bust_venn(),"sera":N.bust_sera(),"hale":N.bust_hale(),"kade":SW.bust_kade()}
 ACTOR_INFO={a[0]:(a[1],a[2]) for a in ACTORS}
+# v0.13 960x540 layout: every panel is its 640x480 design drawn PK x bigger (W.scaled), clone positions go through pk().
+# Full-screen panels sit on a dim (W.on_dim), so their background costume is placed at the stage centre.
+PK,pk=W.PK,W.pk
+def pc(name,art,cx,cy): pn.costume(name,W.scaled(art),cx*PK,cy*PK)
+def pbg(name,art): pn.costume(name,W.on_dim(W.scaled(art)),SCR_HW,SCR_HH)
 # dialog window + its option buttons (label baked into each costume; actions live in the OptAct/OptArg lists)
 for d_ in DLG_IDS:
     who,text_,opts=DIALOGS[d_]; nm,ti=ACTOR_INFO[who]
-    pn.costume("dlg_"+d_,N.dialog_card(nm,ti,BUSTS[who],text_,progress=(d_=="busy")),310,95)
+    pn.costume("dlg_"+d_,N.dialog_card(nm,ti,BUSTS[who],text_,progress=(d_=="busy")),N.DLG_W/2,N.DLG_H/2)
     for k_,(lab,kind,_,_) in enumerate(opts):
-        for sel in (0,1): pn.costume("op_%s_%d_%d"%(d_,k_+1,sel),N.option_btn(lab,kind,sel==1),100,17)
+        for sel in (0,1): pn.costume("op_%s_%d_%d"%(d_,k_+1,sel),N.option_btn(lab,kind,sel==1),N.OPT_BW/2,18)
 SHOP_KEEPER=[("Mara","mara"),("Brin","brin"),("Venn","venn")]
 for i,t_ in enumerate(SHOP_TITLES):
-    pn.costume("shop_bg_%d"%(i+1),N.shop_bg(t_,SHOP_KEEPER[i][0],BUSTS[SHOP_KEEPER[i][1]],"Up/Down = Select  ·  Enter / click = Buy or Equip  ·  M = Leave"),270,215)
+    pbg("shop_bg_%d"%(i+1),N.shop_bg(t_,SHOP_KEEPER[i][0],BUSTS[SHOP_KEEPER[i][1]],"Up/Down = Select  ·  Enter / click = Buy or Equip  ·  M = Leave"))
 ELEM={6:"VOLT",7:"GUST",9:"EMBER",10:"PEBBLE"}
 def stat_chips(it):
     if it[2]==2:
@@ -19,69 +24,77 @@ def stat_chips(it):
         return [("DMG %d"%it[3],"#c23a2a"),sk,("K HEAVY","#8a7a52")]
     if it[2]==1: return [("DMG %d"%it[3],"#c23a2a"),("STYLE","#c8571f"),("+1.5 / MELEE PT","#8a7a52")]
     return [("DMG %d"%it[3],"#c23a2a"),(ELEM[it[0]],"#7b3fb3"),("4 MOVES · Z X C V","#3f8fd2")]
-for it in ITEMS: pn.costume("srow_%d"%it[0],N.shop_row(it[5],it[1],it[6],"QUEST" if it[0]==SHUSUI else "FREE" if it[4]==0 else "{:,}".format(it[4]),stat_chips(it)),240,31)
-pn.costume("bd_legend",svg(78,18,'<rect x="1" y="1" width="76" height="16" rx="5" fill="#3a2450"/>'+txt(39,13,"LEGENDARY",10,"#7fe0d8",extra='font-weight="bold"')),39,9)
-pn.costume("b_quest",W.btn("???","#6b6478"),55,16)
-pn.costume("rowsel_0",W.row_box(500,66,False),250,33); pn.costume("rowsel_1",W.row_box(500,66,True),250,33)
-for k_ in N.BADGES: pn.costume("bd_"+k_,N.badge(k_),39,9)
-pn.costume("b_buy",W.btn("BUY","#58c04a"),55,16); pn.costume("b_poor",W.btn("BUY","#8a9a86"),55,16); pn.costume("b_equip",W.btn("EQUIP","#3f8fd2"),55,16)
-pn.costume("b_on",W.btn("EQUIPPED","#8a8578"),55,16); pn.costume("b_sold",W.btn("SOLD OUT","#8a5a50"),55,16)
-pn.costume("bc_0",W.btn("CLOSE","#a99331",w=140,h=34),70,17); pn.costume("bc_1",W.btn("CLOSE","#f0642c",w=140,h=34),70,17)
-pn.costume("bl_0",W.btn("LEAVE","#a99331",w=140,h=34),70,17); pn.costume("bl_1",W.btn("LEAVE","#f0642c",w=140,h=34),70,17)
+for it in ITEMS: pc("srow_%d"%it[0],N.shop_row(it[5],it[1],it[6],"QUEST" if it[0]==SHUSUI else "FREE" if it[4]==0 else "{:,}".format(it[4]),stat_chips(it)),240,31)
+pc("bd_legend",svg(78,18,'<rect x="1" y="1" width="76" height="16" rx="5" fill="#3a2450"/>'+txt(39,13,"LEGENDARY",10,"#7fe0d8",extra='font-weight="bold"')),39,9)
+pc("b_quest",W.btn("???","#6b6478"),55,16)
+pc("rowsel_0",W.row_box(500,66,False),250,33); pc("rowsel_1",W.row_box(500,66,True),250,33)
+for k_ in N.BADGES: pc("bd_"+k_,N.badge(k_),39,9)
+pc("b_buy",W.btn("BUY","#58c04a"),55,16); pc("b_poor",W.btn("BUY","#8a9a86"),55,16); pc("b_equip",W.btn("EQUIP","#3f8fd2"),55,16)
+pc("b_on",W.btn("EQUIPPED","#8a8578"),55,16); pc("b_sold",W.btn("SOLD OUT","#8a5a50"),55,16)
+pc("bc_0",W.btn("CLOSE","#a99331",w=140,h=34),70,17); pc("bc_1",W.btn("CLOSE","#f0642c",w=140,h=34),70,17)
+pc("bl_0",W.btn("LEAVE","#a99331",w=140,h=34),70,17); pc("bl_1",W.btn("LEAVE","#f0642c",w=140,h=34),70,17)
 stats_bg=W.panel(440,384,"STATS","Up/Down = Select  ·  Enter or + = Add point  ·  P / M = Close")
-pn.costume("stats_bg",stats_bg,220,192)
+pbg("stats_bg",stats_bg)
 STAT_ROWS=[("MELEE","Fist & style damage +1.5 each"),("DEFENSE","+10 Max HP each"),("SWORD","Sword damage +1.5 each"),
            ("FRUIT","Fruit damage +1.5, Energy +5 each"),("HAKI","+2% all damage, stronger Haki each")]
 for i,(a_,b_) in enumerate(STAT_ROWS):
-    pn.costume("strow_%d"%(i+1),svg(300,40,txt(10,18,a_,16,"#2b2210",font="Marker",anchor="start")+txt(10,34,b_,11,"#5a4a2a",anchor="start")),150,20)
-pn.costume("srsel_0",W.row_box(400,42,False),200,21); pn.costume("srsel_1",W.row_box(400,42,True),200,21)
-pn.costume("plus_0",W.plus_btn(False),15,15); pn.costume("plus_1",W.plus_btn(True),15,15)
-pn.costume("pause_bg",W.panel(320,320,"PAUSED","Save your code before quitting!"),160,160)
+    pc("strow_%d"%(i+1),svg(300,40,txt(10,18,a_,16,"#2b2210",font="Marker",anchor="start")+txt(10,34,b_,11,"#5a4a2a",anchor="start")),150,20)
+pc("srsel_0",W.row_box(400,42,False),200,21); pc("srsel_1",W.row_box(400,42,True),200,21)
+pc("plus_0",W.plus_btn(False),15,15); pc("plus_1",W.plus_btn(True),15,15)
+pbg("pause_bg",W.panel(320,320,"PAUSED","Save your code before quitting!"))
 for i,l_ in enumerate(("RESUME","QUESTS","SAVE CODE","MAIN MENU")):
-    pn.costume("pb_%d_0"%(i+1),W.btn(l_,"#a99331",w=220,h=40),110,20); pn.costume("pb_%d_1"%(i+1),W.btn(l_,"#f0642c",w=220,h=40),110,20)
+    pc("pb_%d_0"%(i+1),W.btn(l_,"#a99331",w=220,h=40),110,20); pc("pb_%d_1"%(i+1),W.btn(l_,"#f0642c",w=220,h=40),110,20)
 save_txt=("Click the code box below, press Ctrl+A then Ctrl+C to copy it.",
           "To continue later: Main Menu > LOAD GAME and paste the code.",
           "The code keeps your pirate, level, stats, Gold, items and quests.")
-sb_=W.panel(560,300,"SAVE CODE").replace('</svg>',''.join(txt(280,78+i*20,l_,13,"#2b2210") for i,l_ in enumerate(save_txt))+'</svg>')
-pn.costume("save_bg",sb_,280,150)
-pn.costume("b_done_0",W.btn("DONE","#a99331",w=140,h=34),70,17); pn.costume("b_done_1",W.btn("DONE","#f0642c",w=140,h=34),70,17)
-pn.costume("sail_bg",W.sail_scene(),320,240)
+# The SaveCode list monitor (build.py places it from SAVE_MON) sits inside the code box. TurboWarp stores monitor x/y from the
+# top-left of a 480x360 stage centred in the real one, clamped to 0..480 / 0..360, so the box spans the centre 480 px at most.
+MON_DX,MON_DY=(SCR_W-480)//2,(SCR_H-360)//2
+SAVE_MW,SAVE_MH=SCR_W-2*MON_DX,70                    # monitor size in stage pixels
+SAVE_BOX=(280-SAVE_MW/PK/2,136,SAVE_MW/PK,SAVE_MH/PK)   # the same rectangle in the 560x300 design panel
+sb_=W.panel(560,300,"SAVE CODE").replace('</svg>',''.join(txt(280,80+i*20,l_,13,"#2b2210") for i,l_ in enumerate(save_txt))+
+    '<rect x="%g" y="%g" width="%g" height="%g" rx="6" fill="#d8ccaa" stroke="#8a7a52" stroke-width="2"/>'%(SAVE_BOX[0]-6,SAVE_BOX[1]-6,SAVE_BOX[2]+12,SAVE_BOX[3]+12)+'</svg>')
+pbg("save_bg",sb_)
+SAVE_MON=[SCR_HW-SAVE_MW//2-MON_DX, round(SCR_HH+(SAVE_BOX[1]-150)*PK)-MON_DY, SAVE_MW, SAVE_MH]   # x, y (TurboWarp's 480x360 frame), width, height
+SAVE_DONE_Y=pk(150-250)
+pc("b_done_0",W.btn("DONE","#a99331",w=140,h=34),70,17); pc("b_done_1",W.btn("DONE","#f0642c",w=140,h=34),70,17)
+pn.costume("sail_bg",W.sail_scene(),SCR_HW,SCR_HH)
 # Quest Journal (v0.9): every quest card state is pre-drawn; the clone picks the one matching the live quest variables
-pn.costume("journal_bg",QA.journal_bg(),290,220)
+pbg("journal_bg",QA.journal_bg())
 for i_,l_ in ((1,"ACTIVE"),(2,"COMPLETED"),(3,"TITLES")):
-    for s_ in (0,1): pn.costume("tab%d_%d"%(i_,s_),QA.tab(l_,s_==1),75,17)
+    for s_ in (0,1): pc("tab%d_%d"%(i_,s_),QA.tab(l_,s_==1),75,17)
 for q_ in range(1,len(QUESTS)+1):
-    for p_ in range(QUESTS[q_-1][1]+1): pn.costume("ja_%d_%d"%(q_,p_),QA.jcard("active",q_,p_),260,59)
-    pn.costume("jr_%d"%q_,QA.jcard("ready",q_),260,59); pn.costume("jv_%d"%q_,QA.jcard("avail",q_),260,59)
-    pn.costume("jl_%d"%q_,QA.jcard("lock",q_),260,59); pn.costume("jc_%d"%q_,QA.jcard("done",q_),260,32)
-pn.costume("jsd_1",SW.jcard_side(1),260,39); pn.costume("jsd_2",SW.jcard_side(2),260,39); pn.costume("jsd_3",SW.jcard_side(3),260,32)
-pn.costume("je_active",QA.jempty("active"),260,35); pn.costume("je_done",QA.jempty("done"),260,35)
+    for p_ in range(QUESTS[q_-1][1]+1): pc("ja_%d_%d"%(q_,p_),QA.jcard("active",q_,p_),260,59)
+    pc("jr_%d"%q_,QA.jcard("ready",q_),260,59); pc("jv_%d"%q_,QA.jcard("avail",q_),260,59)
+    pc("jl_%d"%q_,QA.jcard("lock",q_),260,59); pc("jc_%d"%q_,QA.jcard("done",q_),260,32)
+pc("jsd_1",SW.jcard_side(1),260,39); pc("jsd_2",SW.jcard_side(2),260,39); pc("jsd_3",SW.jcard_side(3),260,32)
+pc("je_active",QA.jempty("active"),260,35); pc("je_done",QA.jempty("done"),260,35)
 for on_ in (0,1):
-    for sel_ in ("false","true"): pn.costume("tg_%d_%s"%(on_,sel_),QA.toggle(on_==1,sel_=="true"),150,20)
+    for sel_ in ("false","true"): pc("tg_%d_%s"%(on_,sel_),QA.toggle(on_==1,sel_=="true"),150,20)
 # v0.11 journal TITLES rows (state 0 locked / 1 unlocked / 2 equipped, selected outline)
 for k_,(nm_,cond_) in enumerate(MILESTONES):
     for st_ in (0,1,2):
-        for sel_ in (0,1): pn.costume("tr_%d_%d_%s"%(k_+1,st_,["false","true"][sel_]),L.title_row(nm_,cond_,st_,sel_==1),250,14)
+        for sel_ in (0,1): pc("tr_%d_%d_%s"%(k_+1,st_,["false","true"][sel_]),L.title_row(nm_,cond_,st_,sel_==1),250,14)
 # v0.11 bounty board: notice rows per state/progress + action buttons
-pn.costume("bounty_bg",L.bounty_bg(),280,215)
+pbg("bounty_bg",L.bounty_bg())
 for k_,(bt_,bd_,bn_,bT_,bg_,bx_) in enumerate(BOUNTIES):
     rew_=["+%d Gold"%bg_,"+%d XP"%bx_]
-    pn.costume("br_%d_0_0"%(k_+1),L.bounty_row(bt_,bd_,bn_,0,bT_,rew_,0),250,43)
-    for p_ in range(bT_): pn.costume("br_%d_1_%d"%(k_+1,p_),L.bounty_row(bt_,bd_,bn_,p_,bT_,rew_,1),250,43)
-    pn.costume("br_%d_2_0"%(k_+1),L.bounty_row(bt_,bd_,bn_,bT_,bT_,rew_,2),250,43)
-    pn.costume("br_%d_3_0"%(k_+1),L.bounty_row(bt_,bd_,bn_,0,bT_,rew_,3),250,43)
+    pc("br_%d_0_0"%(k_+1),L.bounty_row(bt_,bd_,bn_,0,bT_,rew_,0),250,43)
+    for p_ in range(bT_): pc("br_%d_1_%d"%(k_+1,p_),L.bounty_row(bt_,bd_,bn_,p_,bT_,rew_,1),250,43)
+    pc("br_%d_2_0"%(k_+1),L.bounty_row(bt_,bd_,bn_,bT_,bT_,rew_,2),250,43)
+    pc("br_%d_3_0"%(k_+1),L.bounty_row(bt_,bd_,bn_,0,bT_,rew_,3),250,43)
 for s_ in (0,1,2,3):
-    for sel_ in (0,1): pn.costume("bb_%d_%s"%(s_,["false","true"][sel_]),L.bounty_btn(s_,sel_==1),60,17)
-BOUNTY_Y=(112,20,-72)
+    for sel_ in (0,1): pc("bb_%d_%s"%(s_,["false","true"][sel_]),L.bounty_btn(s_,sel_==1),60,17)
+BOUNTY_Y=pk(112,20,-72)
 # row state: 3 locked (Chief Hunt before the Chief quest is done), else BState 0 open / 1 active / 2 claimable
 b_state=lambda k: [setv("Ty",item("BState",k)), if_(and_(eq(k,3),lt(V("QStep"),4)),[setv("Ty",3)])]
-pn.costume("b_ret_1",W.btn("RETURN TO DRIFTWOOD CAY","#f0642c",w=260,h=40),130,20)
+pc("b_ret_1",W.btn("RETURN TO DRIFTWOOD CAY","#f0642c",w=260,h=40),130,20)
 
 def mkp(part,x,y,idx=0,extra=[]): return [setv("Part",part), setv("Idx",idx), gotoxy(x,y)]+extra+[clone()]
 shop_item=lambda i: item("ShopItems",add(mul(sub(V("ShopId"),1),SHOP_W),i))
 shop_n=lambda: item("ShopCount",V("ShopId"))
-SHOP_Y0=122; SHOP_DY=68   # shop rows y = SHOP_Y0 - SHOP_DY*(row-1); Leave sits under the last row
-DLG_Y0=-87; DLG_DY=36      # dialog option buttons (right column of the dialog window)
+SHOP_Y0=pk(122); SHOP_DY=pk(68)   # shop rows y = SHOP_Y0 - SHOP_DY*(row-1); Leave sits under the last row
+DLG_Y0=N.DLG_OPT_Y0; DLG_DY=N.DLG_OPT_DY   # dialog option buttons (right column of the dialog window)
 define(pn,"panel close",[],[setv("UIMode",""), setv("CloseT",timer()), hidelist("SaveCode"), bcast("Panel Close")])
 define(pn,"shop buy",["it"],[setv("Ty",item("ItemType",Arg("it"))),
     # Shusui can't be bought: it is earned from Kade (the row only teases that it exists)
@@ -137,25 +150,25 @@ pn.script([recv("Show Screen"), if_(eq(V("IsClone"),1),[delclone()]), hide()])
 pn.script([recv("Panel Close"), if_(eq(V("IsClone"),1),[delclone()])])
 pn.script([recv("Panel Open"), if_(eq(V("IsClone"),1),[delclone()]), hidelist("SaveCode"),
     if_(eq(V("UIMode"),"dialog"),[setv("DlgN",B("data_itemnumoflist",{"ITEM":V("DialogId")},{"LIST":LF("DlgIds")})), setv("Max",item("OptCount",V("DlgN")))]+
-        mkp("dlg",0,-130)+[setv("It",1), repeat(V("Max"),mkp("opt",200,sub(DLG_Y0,mul(DLG_DY,sub(V("It"),1))),V("It"))+[chv("It",1)])]),
+        mkp("dlg",0,N.DLG_CY)+[setv("It",1), repeat(V("Max"),mkp("opt",N.DLG_OPT_X,sub(DLG_Y0,mul(DLG_DY,sub(V("It"),1))),V("It"))+[chv("It",1)])]),
     if_(eq(V("UIMode"),"shop"),[setv("Max",add(shop_n(),1))]+mkp("bg",0,0)+[setv("It",1),
-        repeat(shop_n(),[setv("Ty",sub(SHOP_Y0,mul(SHOP_DY,sub(V("It"),1))))]+mkp("rowsel",0,V("Ty"),V("It"))+mkp("row",-10,V("Ty"),V("It"))+
-                        mkp("badge",150,add(V("Ty"),16),V("It"))+mkp("btn",186,sub(V("Ty"),9),V("It"))+[chv("It",1)])]+
-        mkp("leave",0,sub(SHOP_Y0-2,mul(SHOP_DY,shop_n())),add(shop_n(),1))),
-    if_(eq(V("UIMode"),"stats"),[setv("Max",6)]+mkp("bg",0,0)+sum([mkp("srsel",0,78-46*i,i+1)+mkp("strow",-40,78-46*i,i+1)+mkp("plus",172,78-46*i,i+1) for i in range(5)],[])+mkp("close",0,-146,6)),
-    if_(eq(V("UIMode"),"pause"),[setv("Max",4)]+mkp("bg",0,0)+mkp("pb",0,75,1)+mkp("pb",0,25,2)+mkp("pb",0,-25,3)+mkp("pb",0,-75,4)),
-    if_(eq(V("UIMode"),"bounty"),[setv("Max",4)]+mkp("bg",0,0)+sum([mkp("brow",0,y_,k_+1)+mkp("bbtn",175,y_+16,k_+1) for k_,y_ in enumerate(BOUNTY_Y)],[])+mkp("leave",0,-160,4)),
-    if_(eq(V("UIMode"),"journal"),[setv("Max",2)]+mkp("bg",0,0)+mkp("tab",-185,101,0,[setv("It",1)])+mkp("tab",-25,101,0,[setv("It",2)])+mkp("tab",135,101,0,[setv("It",3)])+[
-        if_(eq(V("JTab"),3),[setv("Max",2+len(MILESTONES))]+sum([mkp("trow",0,70-27*k_,k_+3,[setv("It",k_+1)]) for k_ in range(len(MILESTONES))],[])),
-        ifelse(eq(V("JTab"),3),[],[ifelse(eq(V("JTab"),1),[ifelse(lt(V("QStep"),len(QUESTS)+1),mkp("jcard",0,13,0,[setv("It",V("QStep"))]),mkp("jempty",0,30,0,[setv("It",1)])),
+        repeat(shop_n(),[setv("Ty",sub(SHOP_Y0,mul(SHOP_DY,sub(V("It"),1))))]+mkp("rowsel",0,V("Ty"),V("It"))+mkp("row",pk(-10),V("Ty"),V("It"))+
+                        mkp("badge",pk(150),add(V("Ty"),pk(16)),V("It"))+mkp("btn",pk(186),sub(V("Ty"),pk(9)),V("It"))+[chv("It",1)])]+
+        mkp("leave",0,sub(SHOP_Y0-pk(2),mul(SHOP_DY,shop_n())),add(shop_n(),1))),
+    if_(eq(V("UIMode"),"stats"),[setv("Max",6)]+mkp("bg",0,0)+sum([mkp("srsel",0,pk(78-46*i),i+1)+mkp("strow",pk(-40),pk(78-46*i),i+1)+mkp("plus",pk(172),pk(78-46*i),i+1) for i in range(5)],[])+mkp("close",0,pk(-146),6)),
+    if_(eq(V("UIMode"),"pause"),[setv("Max",4)]+mkp("bg",0,0)+sum([mkp("pb",0,pk(75-50*i),i+1) for i in range(4)],[])),
+    if_(eq(V("UIMode"),"bounty"),[setv("Max",4)]+mkp("bg",0,0)+sum([mkp("brow",0,y_,k_+1)+mkp("bbtn",pk(175),y_+pk(16),k_+1) for k_,y_ in enumerate(BOUNTY_Y)],[])+mkp("leave",0,pk(-160),4)),
+    if_(eq(V("UIMode"),"journal"),[setv("Max",2)]+mkp("bg",0,0)+sum([mkp("tab",pk(-185+160*i),pk(101),0,[setv("It",i+1)]) for i in range(3)],[])+[
+        if_(eq(V("JTab"),3),[setv("Max",2+len(MILESTONES))]+sum([mkp("trow",0,pk(70-27*k_),k_+3,[setv("It",k_+1)]) for k_ in range(len(MILESTONES))],[])),
+        ifelse(eq(V("JTab"),3),[],[ifelse(eq(V("JTab"),1),[ifelse(lt(V("QStep"),len(QUESTS)+1),mkp("jcard",0,pk(13),0,[setv("It",V("QStep"))]),mkp("jempty",0,pk(30),0,[setv("It",1)])),
             # side quest (Kade) sits under Captain Rook's card while it is running
-            if_(and_(gt(V("ShuQ"),0),lt(V("ShuQ"),3)),mkp("jside",0,-92))],[
+            if_(and_(gt(V("ShuQ"),0),lt(V("ShuQ"),3)),mkp("jside",0,pk(-92)))],[
             # completed: with the side quest done the list tightens (82% cards) so four entries fit above the toggle
-            ifelse(eq(V("ShuQ"),3),[setsize(82)]+mkp("jside",0,56)+[setv("Ty",1), repeat(sub(V("QStep"),1),mkp("jcard",0,sub(0,mul(56,sub(V("Ty"),1))),0,[setv("It",V("Ty"))])+[chv("Ty",1)]), setsize(100)],[
-            ifelse(eq(V("QStep"),1),mkp("jempty",0,30,0,[setv("It",2)]),[setv("Ty",1), repeat(sub(V("QStep"),1),mkp("jcard",0,sub(42,mul(70,sub(V("Ty"),1))),0,[setv("It",V("Ty"))])+[chv("Ty",1)])])])])])]+
-        mkp("toggle",-125,-160,1)+mkp("close",180,-160,2)),
-    if_(eq(V("UIMode"),"save"),[setv("Max",1)]+mkp("bg",0,10)+mkp("done",0,-100,1)+[showlist("SaveCode")]),
-    if_(eq(V("UIMode"),"sail"),[setv("Max",1)]+mkp("bg",0,0)+mkp("ret",0,-150,1)),
+            ifelse(eq(V("ShuQ"),3),[setsize(82)]+mkp("jside",0,pk(56))+[setv("Ty",1), repeat(sub(V("QStep"),1),mkp("jcard",0,sub(0,mul(pk(56),sub(V("Ty"),1))),0,[setv("It",V("Ty"))])+[chv("Ty",1)]), setsize(100)],[
+            ifelse(eq(V("QStep"),1),mkp("jempty",0,pk(30),0,[setv("It",2)]),[setv("Ty",1), repeat(sub(V("QStep"),1),mkp("jcard",0,sub(pk(42),mul(pk(70),sub(V("Ty"),1))),0,[setv("It",V("Ty"))])+[chv("Ty",1)])])])])])]+
+        mkp("toggle",pk(-125),pk(-160),1)+mkp("close",pk(180),pk(-160),2)),
+    if_(eq(V("UIMode"),"save"),[setv("Max",1)]+mkp("bg",0,0)+mkp("done",0,SAVE_DONE_Y,1)+[showlist("SaveCode")]),
+    if_(eq(V("UIMode"),"sail"),[setv("Max",1)]+mkp("bg",0,0)+mkp("ret",0,-SCR_HH+pk(56),1)),
     bcast("Build Panel Text")])
 pn.script([clone_start(), setv("IsClone",1), front(), show(),
     if_(eq(V("Part"),"dlg"),[costume(join("dlg_",V("DialogId")))]),

@@ -15,7 +15,8 @@ const panel = mode => async g => { await g.set('UIMode', mode); await g.set('Pan
 const SHOTS = [
     ['menu', async g => { await g.boot(); await g.seconds(0.5); }],
     ['options', async g => { await g.boot(); await g.set('MenuSel', 4); await g.broadcast('Menu Confirm'); await g.until("get('GameState')==='options' && get('Busy')==0", 10); await g.seconds(0.3); }],
-    ['options_page', async g => { await g.boot(); await g.set('OptSel', 1); await g.set('OptPage', 1); await g.set('RowSel', 1); await g.broadcast('Open Options'); await g.until("get('Busy')==0", 10); await g.seconds(0.3); }],
+    ['options_page', async g => { await g.boot(); await g.set('OptSel', 1); await g.set('OptPage', 1); await g.set('RowSel', 1); await g.broadcast('Open Options'); await g.step(2); await g.until("get('Busy')==0", 10); await g.seconds(0.3); }],
+    ['options_game', async g => { await g.boot(); await g.set('OptSel', 2); await g.set('OptPage', 2); await g.set('RowSel', 1); await g.broadcast('Open Options'); await g.step(2); await g.until("get('Busy')==0", 10); await g.seconds(0.3); }],
     ['creator', async g => { await g.boot(); await g.set('MenuSel', 2); await g.broadcast('Menu Confirm'); await g.until("get('GameState')==='creator' && get('Busy')==0", 10); await g.seconds(0.3); }],
     ['hud_village', async g => { await g.jump('new'); await g.seconds(1.5); }],
     ['fight_chief', async g => { await g.jump('chief'); await g.keyDown('d'); await g.seconds(0.6); await g.keyUp('d'); await g.press('j'); await g.seconds(0.4); }],

@@ -3,7 +3,7 @@
 # Gust #40d7d1, Ember #ff8a27 (yellow core), Volt #ffe34d, Pebble #9aabbb.
 # Every directional costume faces RIGHT (Scratch direction 90); the game points it.
 import math, random
-from lib import svg, txt
+from lib import svg, txt, SCR_W, SCR_H
 
 OBS="#48b8ff"; OBS_L="#bfe6ff"; ARM="#222831"; ARM_R="#e0283c"; CONQ="#b62042"; CONQ_D="#3a0612"
 GUST="#40d7d1"; GUST_L="#c8fbf6"; EMB="#ff8a27"; EMB_Y="#ffd84a"; EMB_D="#c2410c"
@@ -141,8 +141,8 @@ def conq_aura(i):          # 4 loop frames for the avatar (128x128)
         d=zig(x1,y1,x2,y2,3,5,rr)
         b+=path(d,stroke="#14000a",sw=3.6,op=0.8)+path(d,stroke="#ff3a5c",sw=1.3,op=0.9)
     return svg(128,128,b)
-def conq_flash():
-    return svg(640,480,'<defs><radialGradient id="cf" cx="50%%" cy="50%%" r="70%%"><stop offset="35%%" stop-color="%s" stop-opacity="0"/><stop offset="100%%" stop-color="%s" stop-opacity="0.85"/></radialGradient></defs><rect width="640" height="480" fill="url(#cf)"/>'%(CONQ,CONQ_D))
+def conq_flash():          # full-screen vignette, stage-sized (rotation centre = stage centre)
+    return svg(SCR_W,SCR_H,'<defs><radialGradient id="cf" cx="50%%" cy="50%%" r="70%%"><stop offset="35%%" stop-color="%s" stop-opacity="0"/><stop offset="100%%" stop-color="%s" stop-opacity="0.85"/></radialGradient></defs><rect width="%d" height="%d" fill="url(#cf)"/>'%(CONQ,CONQ_D,SCR_W,SCR_H))
 def resist_txt():
     return svg(130,34,txt(65,25,"RESISTS!",22,"#ffb0bf",font="Marker",stroke="#3a0612",sw=6))
 
