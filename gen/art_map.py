@@ -177,14 +177,21 @@ def building(x1,y1,x2,y2,roof,wall,kind):
     o+='<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s" stroke="#5a3a1a" stroke-width="2"/>'%(X+4,Y+rh-2,w-8,fh+2,wall)
     for k in range(1,4): o+='<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="%s" stroke-width="1" opacity="0.6"/>'%(X+5,Y+rh+fh*k/4,X+w-5,Y+rh+fh*k/4,shade(wall,0.8))
     o+='<rect x="%.1f" y="%.1f" width="%.1f" height="5" fill="#7a5530"/>'%(X+4,Y+h-5,w-8)
+    o+='<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s" opacity="0.28"/>'%(X+5,Y+rh+1,w-10,fh*0.16,shade(roof,0.35))   # eave shadow
+    for px_ in (X+4,X+w-11): o+='<rect x="%.1f" y="%.1f" width="7" height="%.1f" fill="#8a5e34" stroke="#5a3a1a" stroke-width="1.4"/>'%(px_,Y+rh-1,fh)   # corner posts
     dw=min(26,w*0.16); dx=X+w/2-dw/2
+    o+='<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="4" fill="#8a5e34" stroke="#3a1e0a" stroke-width="1.4"/>'%(dx-3,Y+h-fh*0.86-3,dw+6,fh*0.86+3)   # door frame
     o+='<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="3" fill="#6b3e1e" stroke="#3a1e0a" stroke-width="1.8"/>'%(dx,Y+h-fh*0.86,dw,fh*0.86)
+    o+='<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="1.5" fill="none" stroke="#56300f" stroke-width="1.1"/>'%(dx+3,Y+h-fh*0.78,dw/2-4.5,fh*0.3)
+    o+='<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="1.5" fill="none" stroke="#56300f" stroke-width="1.1"/>'%(dx+dw/2+1.5,Y+h-fh*0.78,dw/2-4.5,fh*0.3)
     o+='<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#3a1e0a" stroke-width="1"/>'%(dx+dw/2,Y+h-fh*0.86,dx+dw/2,Y+h)
     o+='<circle cx="%.1f" cy="%.1f" r="1.8" fill="#e8c35a"/>'%(dx+dw*0.78,Y+h-fh*0.4)
     o+='<rect x="%.1f" y="%.1f" width="%.1f" height="6" rx="2" fill="#b8a27a" stroke="#6b5a3a"/>'%(dx-5,Y+h-1,dw+10)
     ww=min(22,w*0.13)
     for wx in (X+w*0.2-ww/2, X+w*0.8-ww/2):
+        for sx_ in (wx-ww*0.42-1,wx+ww+1): o+='<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="1" fill="%s" stroke="%s" stroke-width="1.2"/>'%(sx_,Y+rh+fh*0.2,ww*0.42,fh*0.46,shade(roof,0.85),shade(roof,0.45))   # shutters
         o+='<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="#9fd8f0" stroke="#5a3a1a" stroke-width="1.6"/>'%(wx,Y+rh+fh*0.22,ww,fh*0.42)
+        o+='<path d="M%.1f %.1f l%.1f %.1f" stroke="#e8f8ff" stroke-width="2" opacity="0.8"/>'%(wx+2.5,Y+rh+fh*0.22+fh*0.3,ww*0.3,-fh*0.24)
         o+='<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#5a3a1a" stroke-width="1"/>'%(wx+ww/2,Y+rh+fh*0.22,wx+ww/2,Y+rh+fh*0.64)
         o+='<rect x="%.1f" y="%.1f" width="%.1f" height="5" fill="#6b3e1e"/>'%(wx-2,Y+rh+fh*0.64,ww+4)
         for k in range(3): o+='<circle cx="%.1f" cy="%.1f" r="2.3" fill="%s"/>'%(wx+3+k*(ww-6)/2,Y+rh+fh*0.64,["#ff7fb0","#ffd34d","#e0463a"][k])

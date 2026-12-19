@@ -3,8 +3,8 @@
 # ability effects, and the hidden quest (Kade's house interior, the Captain's Seal, quest cards).
 # Every directional costume faces RIGHT (Scratch direction 90); the game points it.
 import math, random
-from lib import svg, txt, shade
-from art_world import person, ICONS
+from lib import svg, txt, shade, ck_cel, ck_ball, ck_limb, ck_fist
+from art_world import person, ICONS, hair_cap, beard
 from art_npc import _bust
 from art_quest import _card, _bar, _chips, GOLD
 
@@ -18,75 +18,106 @@ SW_COL={"rusty":("#c98a4a","#ffd39a","#6b3a14"),"sailor":("#4fb0ff","#d8f0ff","#
         "saber":("#e8f0ff","#ffffff","#7a8aa8"),"shusui":("#2b1838","#7fe0d8","#0c0612")}   # main, light, dark
 SW_LEN={"rusty":31,"sailor":37,"saber":48,"shusui":53}
 
-def blade(k,glow=False):
-    if k=="rusty":   # short scrappy cutlass: dull curved blade, rust blooms, chipped edge, small shell guard
-        b='<circle cx="-9" cy="0" r="2.3" fill="#8a6a30" stroke="#3a2a14" stroke-width="0.8"/>'
-        b+='<rect x="-8" y="-2.2" width="8" height="4.4" rx="1.5" fill="#5a3a22" stroke="#2a1a0e" stroke-width="0.8"/>'
-        b+=''.join('<path d="M%.1f -2 l1.4 4" stroke="#2a1a0e" stroke-width="0.7"/>'%x for x in (-6.5,-4.2,-1.9))
-        b+='<path d="M0.5 -5 Q4.5 0 0.5 5 L2.5 5 Q5.5 0 2.5 -5 Z" fill="#a88440" stroke="#4a3414" stroke-width="0.8"/>'
-        b+='<path d="M3 -2 Q17 -3.2 31 -7.5 L29.5 -4 Q17 2.6 3 2.2 Z" fill="#a9a49a" stroke="#3a2a1e" stroke-width="1"/>'
-        b+='<path d="M5 -1.2 Q17 -2 27 -5" stroke="#d8d2c4" stroke-width="0.9" fill="none" opacity="0.8"/>'
-        b+=''.join('<ellipse cx="%.1f" cy="%.1f" rx="%.1f" ry="1.2" fill="#9a4a1e" opacity="0.75"/>'%(x,y,r) for x,y,r in ((9,0.6,2.2),(16,-0.4,1.6),(23,-2.6,1.8)))
-        b+=''.join('<path d="M%.1f %.1f l1.2 -1.6 l1.2 1.4 Z" fill="#3a2a1e"/>'%(x,y) for x,y in ((12,2.4),(20,0.9)))
+def _grip(x0,x1,w,col,wrap,n):
+    """wrapped grip from x0 to x1 (x0 < x1), half-width w: base, diagonal wrap bands, outline"""
+    g='<rect x="%g" y="%g" width="%g" height="%g" rx="%g" fill="%s"/>'%(x0,-w,x1-x0,2*w,w*0.7,col)
+    st=(x1-x0)/n
+    g+=''.join('<path d="M%.2f %g L%.2f %g" stroke="%s" stroke-width="%.2f" stroke-linecap="round"/>'%(x0+st*(i+0.25),-w+0.4,x0+st*(i+0.75),w-0.4,wrap,st*0.42) for i in range(n))
+    return g+'<rect x="%g" y="%g" width="%g" height="%g" rx="%g" fill="none" stroke="%s" stroke-width="0.9"/>'%(x0,-w,x1-x0,2*w,w*0.7,shade(col,0.4))
+def _steel(body,bevel,spine,fill,bev,line):
+    """a blade: steel body, a brighter honed bevel along the cutting edge, a dark line down the spine, one outline"""
+    return ('<path d="%s" fill="%s"/>'%(body,fill)+'<path d="%s" fill="%s"/>'%(bevel,bev)+
+            '<path d="%s" stroke="%s" stroke-width="0.8" fill="none" stroke-linecap="round"/>'%(spine,shade(fill,0.62))+
+            '<path d="%s" fill="none" stroke="%s" stroke-width="1" stroke-linejoin="round"/>'%(body,line))
+def blade(k,glow=False,hilt_only=False):
+    if k=="rusty":   # short scrappy cutlass: broad dull blade with a clipped tip, rust blooms and chips, plain shell guard
+        b=ck_ball(-9.6,0,2.2,"#8a6a30",line="#33240f",sw=0.9,hl=False)
+        b+=_grip(-8.4,-0.6,2.1,"#5a3a22","#3a2414",4)
+        b+=ck_cel("M0.4 -5.2 Q4.6 -4.4 3.6 0 Q4.6 4.4 0.4 5.2 Q1.8 0 0.4 -5.2 Z","#a3813f",1.2,-2,k=0.8,line="#3a2a10",sw=0.9)
+        if hilt_only: return b
+        body="M3 -2.4 Q15 -3.2 26.4 -6.4 L31.4 -7.6 Q31 -4.2 28.2 -2.2 Q16 3.4 3 2.4 Z"
+        b+=_steel(body,"M4 1.2 Q16 2 27.4 -2.8 L28.2 -2.2 Q16 3.4 3.6 2.4 Z","M5 -1.6 Q16 -2.2 26 -5.2","#a8a294","#d6d0c2","#33281e")
+        b+=''.join('<ellipse cx="%.1f" cy="%.1f" rx="%.1f" ry="%.1f" fill="#8f4318" opacity="0.85" transform="rotate(-8 %.1f %.1f)"/>'%(x,y,rx,ry,x,y) for x,y,rx,ry in ((8.4,-0.4,2.4,1.3),(15.6,-1.2,1.6,1),(22.6,-3.2,1.8,1.1)))
+        b+=''.join('<path d="M%.1f %.1f l1.1 -1.5 l1.1 1.3 Z" fill="#33281e"/>'%(x,y) for x,y in ((11.6,2.6),(19.6,1.2)))
         return b
-    if k=="sailor":  # balanced cutlass: brass knuckle bow (D-guard), red grip, bright curved blade with a blue fuller
-        b='<path d="M2 -4.6 Q-4 -10 -10 -4" stroke="#e0b84a" stroke-width="2.2" fill="none" stroke-linecap="round"/>'
-        b+='<rect x="-9" y="-2.3" width="9" height="4.6" rx="1.6" fill="#b8322a" stroke="#5a1410" stroke-width="0.8"/>'
-        b+='<rect x="-6.5" y="-2.4" width="1.4" height="4.8" fill="#e0b84a"/><rect x="-3" y="-2.4" width="1.4" height="4.8" fill="#e0b84a"/>'
-        b+='<circle cx="-10" cy="0" r="2.2" fill="#e0b84a" stroke="#7a5a14" stroke-width="0.8"/>'
-        b+='<ellipse cx="1.6" cy="0" rx="2" ry="5.6" fill="#e0b84a" stroke="#7a5a14" stroke-width="0.8"/>'
-        b+='<path d="M3.5 -2.3 Q20 -3 37 -9 L35.5 -5 Q21 3 3.5 2.4 Z" fill="#eef3f8" stroke="#2a3440" stroke-width="1"/>'
-        b+='<path d="M6 -0.6 Q19 -1.3 31 -5.4" stroke="#7aa8d8" stroke-width="1.1" fill="none"/>'
+    if k=="sailor":  # navy cutlass: brass knuckle bow (D-guard), red grip bound in brass wire, bright curved blade, blued fuller
+        b='<path d="M2.2 -4.8 Q-3.6 -10.4 -10.6 -4.4 L-10.6 -2.4" stroke="#5c4310" stroke-width="3.2" fill="none" stroke-linecap="round"/>'
+        b+='<path d="M2.2 -4.8 Q-3.6 -10.4 -10.6 -4.4 L-10.6 -2.4" stroke="#e3b74a" stroke-width="1.6" fill="none" stroke-linecap="round"/>'
+        b+=_grip(-9.4,-0.4,2.3,"#b8322a","#e0b84a",4)
+        b+=ck_ball(-10.4,0,2.2,"#e3b74a",line="#5c4310",sw=0.9,hl=False)
+        b+=ck_cel("M0.2 -5.8 Q4.2 -5 3.6 0 Q4.2 5 0.2 5.8 Q1.6 0 0.2 -5.8 Z","#e3b74a",1.2,-2.4,k=0.78,line="#5c4310",sw=0.9)
+        if hilt_only: return b
+        body="M3.4 -2.4 Q20 -3 33.6 -7.8 L37.4 -9.2 Q36.6 -5.6 34 -4 Q21 3.2 3.4 2.4 Z"
+        b+=_steel(body,"M4.4 1.3 Q21 2 33.2 -4.6 L34 -4 Q21 3.2 3.8 2.4 Z","M5.6 -1.7 Q20 -2.3 33 -6.6","#e9eef4","#ffffff","#25303c")
+        b+='<path d="M6.4 -0.4 Q19 -1.1 30.6 -5" stroke="#5f8fc4" stroke-width="1.1" fill="none" stroke-linecap="round"/>'
         return b
-    if k=="saber":   # duelist's saber: ivory grip with silver wire, bell cup guard with blue enamel, long straight point
-        b='<circle cx="-10" cy="0" r="2" fill="#c9d2de" stroke="#4a5568" stroke-width="0.8"/>'
-        b+='<rect x="-9" y="-2" width="9" height="4" rx="1.6" fill="#ece5d2" stroke="#6b6250" stroke-width="0.8"/>'
-        b+=''.join('<path d="M%.1f -2 l1.3 4" stroke="#9aa6b8" stroke-width="0.8"/>'%x for x in (-8,-6,-4,-2))
-        b+='<path d="M0 -6.5 Q5 -6 5 0 Q5 6 0 6.5 Q2 0 0 -6.5 Z" fill="#c9d2de" stroke="#4a5568" stroke-width="0.9"/>'
-        b+='<path d="M0.8 -5.8 Q3.6 -5 3.8 0 Q3.6 5 0.8 5.8" stroke="#4a6ad0" stroke-width="1.1" fill="none"/>'
-        b+='<path d="M5 -1.6 L46 -0.4 L50 0 L46 0.5 L5 1.6 Z" fill="#e8eef6" stroke="#5a6478" stroke-width="0.9"/>'
-        b+='<path d="M7 0 L42 0" stroke="#a8b8cc" stroke-width="0.7"/><path d="M30 -1 L38 -0.7" stroke="#ffffff" stroke-width="0.9" opacity="0.9"/>'
+    if k=="saber":   # duelist's saber: ivory grip with silver wire, bell guard with a blue enamel ring, long straight point
+        b=ck_ball(-10.2,0,2,"#c9d2de",line="#3e4758",sw=0.9,hl=False)
+        b+=_grip(-9.2,-0.4,2,"#ece5d2","#a8b2c2",4)
+        b+=ck_cel("M0 -6.6 Q5.4 -6 5.4 0 Q5.4 6 0 6.6 Q2.2 0 0 -6.6 Z","#cdd5e0",1.6,-2.6,k=0.8,line="#3e4758",sw=0.9)
+        b+='<path d="M1 -5.6 Q4 -4.8 4.2 0 Q4 4.8 1 5.6" stroke="#3f63c8" stroke-width="1.2" fill="none"/>'
+        if hilt_only: return b
+        body="M5.2 -1.7 L45 -0.6 L50.2 0 L45 0.7 L5.2 1.7 Z"
+        b+=_steel(body,"M5.6 0.2 L45 0.1 L50.2 0 L45 0.7 L5.6 1.6 Z","M7 -0.9 L43 -0.3","#e6ecf4","#ffffff","#3e4758")
+        b+='<path d="M28 -0.9 L37 -0.6" stroke="#ffffff" stroke-width="0.8" stroke-linecap="round"/>'
         return b
-    # shusui ("Autumn Water"): long dark katana, hexagonal iron guard with a silver wave inlay, navy wrap,
-    # a pale-teal ripple line running along the edge. Original to Sunken Crown.
+    # shusui ("Autumn Water"): long dark katana, hexagonal iron guard with a pale-teal wave inlay, navy wrap over pale
+    # ray skin, a teal ripple temper line along the edge. Original to Grand Seas.
     b=''
-    if glow: b+='<path d="M3 -3.6 Q28 -5 53 -9.5 L52 -5.4 Q28 4.2 3 3.6 Z" fill="none" stroke="#7fe0d8" stroke-width="5" opacity="0.35"/>'
-    b+='<rect x="-14.5" y="-2.4" width="2.4" height="4.8" rx="1" fill="#c9d2de" stroke="#3a4050" stroke-width="0.7"/>'
-    b+='<rect x="-12.5" y="-2.4" width="12" height="4.8" rx="1.4" fill="#1c2440" stroke="#0a0e1c" stroke-width="0.8"/>'
-    b+=''.join('<path d="M%.1f -2.2 l1.5 2.2 l-1.5 2.2 l-1.5 -2.2 Z" fill="#9fb0c8"/>'%x for x in (-10,-6.6,-3.2))
-    hexs=[P(1,0,a,5.6) for a in range(30,390,60)]
-    b+='<polygon points="%s" fill="#24242c" stroke="#7fe0d8" stroke-width="0.9"/>'%pts(hexs)
-    b+='<path d="M-1 -3 Q1 -1.5 -0.5 0 Q-2 1.5 0 3" stroke="#c9d2de" stroke-width="0.9" fill="none"/>'
-    b+='<rect x="1.8" y="-2.4" width="2" height="4.8" fill="#c9a24a"/>'
-    b+='<path d="M3.8 -2.6 Q28 -3.8 53 -9 L51 -5 Q28 3.4 3.8 2.6 Z" fill="#1b1724" stroke="#08060c" stroke-width="1"/>'
-    b+='<path d="M5 -2 Q28 -3 50 -8" stroke="#4a4258" stroke-width="0.9" fill="none"/>'
-    rip="M5 1.4 "+" ".join("Q%.1f %.1f %.1f %.1f"%(5+i*4+2,1.4-0.27*(i*4+2)*0.2+(-1 if i%2 else 1)*0.9,5+i*4+4,1.4-0.27*(i*4+4)*0.2) for i in range(11))
-    b+='<path d="%s" stroke="#7fe0d8" stroke-width="0.9" fill="none" opacity="0.9"/>'%rip
+    if glow and not hilt_only: b+='<path d="M3 -3.8 Q28 -5 53.6 -9.8 L52.4 -5.2 Q28 4.4 3 3.8 Z" fill="none" stroke="#7fe0d8" stroke-width="4.4" opacity="0.4" stroke-linejoin="round"/>'
+    b+='<rect x="-15" y="-2.5" width="2.6" height="5" rx="1" fill="#c9d2de" stroke="#2e3442" stroke-width="0.8"/>'
+    b+='<rect x="-12.6" y="-2.5" width="12" height="5" rx="1.2" fill="#e8e2cf"/>'
+    b+=''.join('<path d="M%.1f -2.5 L%.1f 0 L%.1f 2.5 L%.1f 0 Z" fill="#1c2440"/>'%(x,x+1.7,x,x-1.7) for x in (-11,-7.6,-4.2,-0.9))
+    b+='<rect x="-12.6" y="-2.5" width="12" height="5" rx="1.2" fill="none" stroke="#0a0e1c" stroke-width="0.8"/>'
+    hexs=[P(0.8,0,a,5.8) for a in range(30,390,60)]
+    b+='<polygon points="%s" fill="#2a2a33" stroke="#0a0a10" stroke-width="0.9" stroke-linejoin="round"/>'%pts(hexs)
+    b+='<path d="M-1.2 -3.2 Q1.4 -1.6 -0.6 0 Q-2.4 1.6 0.2 3.2" stroke="#7fe0d8" stroke-width="0.9" fill="none"/>'
+    b+='<rect x="1.9" y="-2.5" width="2.1" height="5" rx="0.6" fill="#d9b04a" stroke="#6b4a10" stroke-width="0.6"/>'
+    if hilt_only: return b
+    body="M4 -2.6 Q28 -3.8 53.2 -9.2 L51.4 -5.2 Q28 3.6 4 2.6 Z"
+    b+='<path d="%s" fill="#1d1928"/>'%body
+    b+='<path d="M4.4 1.2 Q28 1.6 51.8 -6.1 L51.4 -5.2 Q28 3.6 4.4 2.6 Z" fill="#3b3550"/>'
+    q=lambda a,c,d,t: (1-t)**2*a+2*(1-t)*t*c+t*t*d          # temper line: 35% of the way from the edge to the spine, wavy
+    hp=[]
+    for i in range(23):
+        t=0.03+0.88*i/22; ex,ey=q(4,28,51.4,t),q(2.6,3.6,-5.2,t); sx_,sy_=q(4,28,53.2,t),q(-2.6,-3.8,-9.2,t)
+        hp.append((ex+0.35*(sx_-ex),ey+0.35*(sy_-ey)+(0.55 if i%2 else -0.55)))
+    mid=lambda a,c: ((a[0]+c[0])/2,(a[1]+c[1])/2)
+    hd="M%.2f %.2f"%hp[0]+"".join(" Q%.2f %.2f %.2f %.2f"%(*hp[i],*mid(hp[i],hp[i+1])) for i in range(1,len(hp)-1))
+    b+='<path d="%s" stroke="#7fe0d8" stroke-width="0.9" fill="none" stroke-linejoin="round" opacity="0.95"/>'%hd
+    b+='<path d="M5.4 -1.9 Q28 -3 50 -7.8" stroke="#4d4660" stroke-width="0.8" fill="none"/>'
+    b+='<path d="%s" fill="none" stroke="#06050a" stroke-width="1" stroke-linejoin="round"/>'%body
     return b
 
 def sheath(k):
     """sword sheathed on the back (128x128, body centre 64,64; back = left side when facing right)"""
     L=SW_LEN[k]+4
     if k=="shusui":
-        body='<rect x="-4" y="-3" width="%d" height="6" rx="3" fill="#141826" stroke="#05060c" stroke-width="1"/>'%L
-        body+=''.join('<rect x="%.1f" y="-3" width="2.2" height="6" fill="#c9d2de"/>'%x for x in (8,22,36))
-        body+='<path d="M8 3 q4 6 9 2" stroke="#3fb8b0" stroke-width="1.4" fill="none"/>'
+        body=ck_cel("M-4 -3.1 L%g -3.1 Q%g 0 %g 3.1 L-4 3.1 Z"%(L-2,L+1.4,L-2),"#1a2036",0,-2,k=0.8,line="#05060c",sw=1)
+        body+=''.join('<rect x="%.1f" y="-3.2" width="2.2" height="6.4" rx="0.6" fill="#c9d2de" stroke="#2e3442" stroke-width="0.6"/>'%x for x in (8,22,36))
+        body+='<path d="M8 3.4 q4 5.4 9 1.8" stroke="#3fb8b0" stroke-width="1.4" fill="none" stroke-linecap="round"/>'
     else:
         col={"rusty":"#6b4024","sailor":"#2c3e5c","saber":"#3a3a44"}[k]
-        body='<rect x="-4" y="-2.6" width="%d" height="5.2" rx="2.6" fill="%s" stroke="#14100c" stroke-width="1"/>'%(L-6,col)
-        body+='<rect x="%d" y="-2.8" width="4" height="5.6" rx="1.5" fill="#c9a24a"/>'%(L-10)
-    grip='<g transform="translate(-6 0) rotate(180)">%s</g>'%blade(k).split('<path d="M3')[0] if k!="saber" else ''
+        body=ck_cel("M-4 -2.7 L%g -2.7 Q%g 0 %g 2.7 L-4 2.7 Z"%(L-8,L-5,L-8),col,0,-1.6,k=0.8,line=shade(col,0.35),sw=1)
+        body+=ck_cel("M%g -2.9 L%g -2.9 Q%g 0 %g 2.9 L%g 2.9 Z"%(L-12,L-8,L-4.6,L-8,L-12),"#c9a24a",L-10,-1.6,k=0.8,line="#5c4310",sw=0.8)
+        body+='<rect x="-4.4" y="-3" width="3.6" height="6" rx="1" fill="#c9a24a" stroke="#5c4310" stroke-width="0.8"/>'
+    grip='<g transform="translate(-6 0) rotate(180)">%s</g>'%blade(k,hilt_only=True)
     return svg(128,128,'<g transform="translate(52 82) rotate(-145)">%s%s</g>'%(body,grip))
 
-# ---------------------------------------------------------------- held frames (128x128, rotation centre = body centre 64,64)
+# ---------------------------------------------------------------- held frames (160x160, rotation centre = body centre 80,80:
+# big enough that the longest blade at full thrust reach stays on the canvas)
+HC=80
 SWING_ANGLES=list(range(-120,121,15))      # 17 frames: s1 = -120 (left side) ... s17 = +120 (right side)
+GLOVE="#7a5434"; BRACER="#5a3b25"
 def held(k,th,reach=14,glow=False,empty=False):
-    sx,sy=64,75                            # sword-arm shoulder (right side of a right-facing body)
-    hx,hy=P(64,64,th,reach)
-    b='<path d="M%.1f %.1f L%.1f %.1f" stroke="#3a2a1e" stroke-width="4.2" stroke-linecap="round"/>'%(sx,sy,hx,hy)
-    if not empty: b+='<g transform="translate(%.1f %.1f) rotate(%.1f)">%s</g>'%(hx,hy,th,blade(k,glow))
-    b+='<circle cx="%.1f" cy="%.1f" r="4.1" fill="#4a3424" stroke="#1e140c" stroke-width="1"/><circle cx="%.1f" cy="%.1f" r="1.4" fill="#7a5a3e"/>'%(hx,hy,hx-1,hy-1)
-    return svg(128,128,b)
+    """sword arm: leather bracer from the right shoulder, the blade, and a gloved fist wrapped round the grip"""
+    sx,sy=HC-1,HC+12                       # sword-arm shoulder (right side of a right-facing body)
+    hx,hy=P(HC,HC,th,reach)
+    b=ck_limb(sx,sy,hx,hy,5.2,BRACER,"#22160c")
+    b+='<g transform="translate(%.2f %.2f) rotate(%.1f)">'%(hx,hy,th)
+    if not empty: b+=blade(k,glow)
+    b+=ck_fist(-4,0,GLOVE,a=90,side=-1,line="#22160c",wrist=False)+'</g>'
+    return svg(2*HC,2*HC,b)
 def held_frames(k):
     """name -> svg for one sword: idle, walk 1-4, run, swing s1-s17, thrust t1-t4, heavy wind-up (+glow), empty hand"""
     out={"i":held(k,52,12)}
@@ -256,29 +287,27 @@ def move_slot(k,m,ready):
     b+='<rect x="2" y="2" width="15" height="15" rx="4" fill="#000" opacity="0.7"/>'+txt(9.5,14,key,11,"#ffffff",extra='font-weight="bold"')
     return svg(50,50,b)
 def icon(k):      # 50x50 item tile art (shop rows, weapon slots)
-    sc={"rusty":0.95,"sailor":0.85,"saber":0.68,"shusui":0.6}[k]
-    return '<g transform="translate(%.1f 40) rotate(-45) scale(%.2f)">%s</g>'%(10+4*(1-sc),sc,blade(k))
+    sc,m={"rusty":(1.1,9.7),"sailor":(0.98,12.3),"saber":(0.8,19),"shusui":(0.7,19.1)}[k]   # scale, middle of the sword along its length
+    return '<g transform="translate(%.1f %.1f) rotate(-45) scale(%.2f)">%s</g>'%(25-sc*m*0.7071,26+sc*m*0.7071,sc,blade(k))
 for _k in SW_KEYS: ICONS[_k]=icon(_k)
 def heavy_box(ready,label):
     b='<rect x="2" y="2" width="56" height="26" rx="7" fill="%s" stroke="%s" stroke-width="2"/>'%("#3a1a2a" if ready else "#2b2b33","#ff9ab8" if ready else "#6b6b70")
     return svg(60,30,b+txt(30,20,label,10.5,"#ffffff" if ready else "#9a9aa0",extra='font-weight="bold"'))
 
 # ---------------------------------------------------------------- hidden quest: Kade, his house, the Captain's Seal
-def kade():           # top-down old man: grey topknot, white beard, faded indigo robe, walking stick
-    sh='<ellipse cx="31" cy="15" rx="4.5" ry="3" fill="#3a4466"/><ellipse cx="31" cy="49" rx="4.5" ry="3" fill="#3a4466"/>'
-    head=('<circle cx="34" cy="32" r="10" fill="#d9a77a" stroke="#8a6a4a" stroke-width="1.3"/>'
-          '<path d="M25 30 Q26 22 34 22 Q41 23 42 28 Q36 25 30 27 Q27 30 28 35 Q25 34 25 30 Z" fill="#c9c9c9" stroke="#8a8a8a"/>'
-          '<circle cx="27" cy="32" r="4" fill="#d6d6d6" stroke="#8a8a8a"/>'
-          '<path d="M38 27 Q47 32 38 38 Q42 32 38 27 Z" fill="#f2f2f2" stroke="#b0b0b0"/>')
-    item='<path d="M40 50 L58 58" stroke="#6b4a2a" stroke-width="2.6" stroke-linecap="round"/>'
-    return person("#3a4466","#1e2440","#d9a77a",head,item=item,shoulders=sh)
+def kade():           # top-down old man: grey hair ring and topknot, white beard, faded indigo robe with wide sleeves, walking stick
+    item=ck_limb(42.4,48,59.6,58.4,2.6,"#6b4a2a","#2a1a0c")+'<circle cx="51" cy="53.2" r="1.4" fill="#4a3018"/>'
+    sash='<path d="M24 21.6 Q32 26 39.6 27 M24 42.4 Q32 38 39.6 37" stroke="#5a6488" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
+    head=hair_cap("#cfcfcf",35.4)+ck_ball(30.6,32,3.6,"#d6d6d6",line="#7a7a7a")+'<path d="M33.4 30 V34" stroke="#3a4466" stroke-width="1.4"/>'+beard("#f2f2f2",True)
+    return person("#3a4466","#161c34","#d9a77a",head,item=item,shoulders=sash,sleeve_w=9,brow="#a8a8a8")
 def bust_kade():
-    hair='<path d="M31 36 Q30 20 50 19 Q70 20 69 36 Q62 27 50 27 Q38 27 31 36 Z" fill="#d0d0d0" stroke="#9a9a9a"/><circle cx="50" cy="16" r="6" fill="#d6d6d6" stroke="#9a9a9a"/>'
-    beard='<path d="M33 52 Q36 80 50 84 Q64 80 67 52 Q60 62 50 62 Q40 62 33 52 Z" fill="#eeeeee" stroke="#b5b5b5"/>'
-    brows='<path d="M38 39 L47 41 M53 41 L62 39" stroke="#9a9a9a" stroke-width="2.4" stroke-linecap="round"/>'
-    scar='<path d="M60 30 L64 48" stroke="#a8644a" stroke-width="1.6" opacity="0.8"/>'
-    robe='<path d="M38 72 L50 92 L62 72" fill="none" stroke="#1e2440" stroke-width="3"/>'
-    return _bust("#d9a77a","#3a4466",hair_front=hair+beard+brows+scar,accent=robe,mouth="flat")
+    from art_npc import _beard
+    hair=ck_cel("M31.4 36 Q31.6 22 50 21.4 Q68.4 22 68.6 36 Q64 28.6 58 29.6 Q50 26.4 42 29.6 Q36 28.6 31.4 36 Z","#cfcfcf",40,25,k=0.9,line="#7a7a7a",sw=1.3)
+    hair+=ck_ball(50,16.4,5.6,"#d6d6d6",line="#7a7a7a",sw=1.3)+'<path d="M46 20.6 H54" stroke="#3a4466" stroke-width="2"/>'
+    scar='<path d="M60.4 32 L64 47" stroke="#a8644a" stroke-width="1.6" opacity="0.85" stroke-linecap="round"/>'
+    lines='<path d="M37 51 q1.6 1.6 3.6 1.6 M63 51 q-1.6 1.6 -3.6 1.6" stroke="#a87a56" stroke-width="1" fill="none"/>'
+    robe='<path d="M38 71 L50 90 L62 71" fill="none" stroke="#1e2440" stroke-width="2.4"/>'+ck_cel("M37 71 L50 90 L31 92.6 Q28 78 37 71 Z M63 71 L50 90 L69 92.6 Q72 78 63 71 Z","#4a5478",36,76,k=0.9,line="#161c34",sw=1.2)
+    return _bust("#d9a77a","#3a4466",hair_front=hair+_beard("#f0f0f0",long=True)+scar,accent=robe,mouth="flat",brow="#a8a8a8",brows="sad",cheek=lines)
 ROOM_W,ROOM_H=300,200
 def room():
     """Kade's house interior, drawn at the room centre; a dark surround covers the rest of the view (900x700)."""

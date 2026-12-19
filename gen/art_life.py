@@ -1,7 +1,7 @@
 # ================= SUNKEN CROWN v0.11: island life, discoveries, bounties, milestones, combat polish art =================
 import math, random
-from lib import svg, txt, shade
-from art_world import person, panel, coin, ICONS
+from lib import svg, txt, shade, ck_cel, ck_ball, ck_limb, ck_fist, ARM_L, ARM_R, FIST_L, FIST_R
+from art_world import person, panel, coin, ICONS, hair_cap
 from art_quest import _card, _bar, _chips, GOLD, INK, PARCH
 
 # ---------------------------------------------------------------- villagers (64x64 top-down, facing right) + 2-frame walk
@@ -13,17 +13,20 @@ VILLAGERS=[  # body, dark, skin, hair colour, accessory
  ("#a05aa0","#5a2a5a","#f1c08e","#2b1a12","bun")]
 def villager(k,step):
     body,dark,skin,hair,acc=VILLAGERS[k]
-    head='<path d="M25 32 Q25 22 35 22 Q30 27 29 32 Q30 37 35 42 Q25 42 25 32 Z" fill="%s"/>'%hair
-    if acc=="straw": head='<circle cx="33" cy="32" r="13" fill="#e8cf7a" stroke="#9a7a2a" stroke-width="1.5"/><circle cx="33" cy="32" r="7" fill="#d8bc5a"/>'
-    if acc=="bun": head+='<circle cx="22" cy="32" r="4.5" fill="%s"/>'%hair
+    head=hair_cap(hair,38.4)
+    if acc=="straw": head=ck_ball(33,32,13,"#e8cf7a",line="#8a6a1e",k=0.86)+'<circle cx="33" cy="32" r="9.6" fill="none" stroke="#c9ac52" stroke-width="1"/>'+ck_ball(32,32,7.2,"#dcbf5e",line="#8a6a1e",hl=False)+'<path d="M24.6 32 a7.4 7.4 0 0 1 14.8 0" stroke="#c8312f" stroke-width="1.6" fill="none"/>'
+    if acc=="bun": head+=ck_ball(22.4,32,4.4,hair,line=shade(hair,0.45),k=0.8)
     item=""
-    if acc=="basket": item='<ellipse cx="50" cy="52" rx="8" ry="6" fill="#b07a3a" stroke="#5a3a1a"/><circle cx="48" cy="50" r="2.4" fill="#e0463a"/><circle cx="52" cy="51" r="2.4" fill="#7be08a"/>'
-    if acc=="bucket": item='<rect x="46" y="47" width="10" height="11" rx="2" fill="#8a8f96" stroke="#4a5058"/><ellipse cx="51" cy="48" rx="5" ry="2" fill="#5ab8e8"/>'
-    if acc=="scarf": item='<path d="M26 18 Q20 32 26 46" stroke="#e0463a" stroke-width="4" fill="none"/>'
-    # walk cycle: hands swing forward/back
-    off=[0,4][step]
-    hands='<circle cx="%d" cy="16" r="4.6" fill="%s" stroke="%s" stroke-width="1.2"/><circle cx="%d" cy="48" r="4.6" fill="%s" stroke="%s" stroke-width="1.2"/>'%(39+off,skin,shade(skin,0.7),47-off,skin,shade(skin,0.7))
-    return person(body,dark,skin,head,hands,item=item)
+    if acc=="basket": item=(ck_cel("M43 49.6 Q50 45.6 57 49.6 Q57 57.4 50 58.4 Q43 57.4 43 49.6 Z","#b07a3a",46,50,k=0.86,line="#4e3014")+
+                            ck_ball(47.6,49.8,2.4,"#e0463a",line="#6e1a12",sw=1)+ck_ball(52.4,50.4,2.4,"#7be08a",line="#2a6a3a",sw=1))
+    if acc=="bucket": item=ck_cel("M45.4 46.6 H56.4 L55.4 58.4 H46.4 Z","#8a8f96",47,49,k=0.86,line="#3a3f46")+'<ellipse cx="50.9" cy="47.6" rx="4.8" ry="1.6" fill="#5ab8e8" stroke="#2a6a94" stroke-width="0.7"/>'
+    sh=ck_limb(24,20.6,37.6,23.4,4,"#e0463a","#6e1a12")+ck_limb(24,43.4,37.6,40.6,4,"#e0463a","#6e1a12") if acc=="scarf" else ""
+    # walk cycle: arms swing forward/back in opposite phase
+    sw=[-2.5,2.5][step]
+    fl=(FIST_L[0]+sw,FIST_L[1]); fr=(FIST_R[0]-sw,FIST_R[1])
+    arms=((ARM_L[0],ARM_L[1],ARM_L[2]+sw,ARM_L[3]),(ARM_R[0],ARM_R[1],ARM_R[2]-sw,ARM_R[3]))
+    hands=ck_fist(*fl,skin,side=1)+ck_fist(*fr,skin,side=-1)
+    return person(body,dark,skin,head,hands,item=item,shoulders=sh,arms=arms)
 GREETINGS=["Fine day for sailing!","Rook's been busy at the harbor.","Mind the bandits up north-east.","Fresh fruit at Venn's stand!",
            "Heard there's treasure in the woods...","The lighthouse keeps us safe.","Mara's blades are the sharpest.","Have you tried Sera's fountain?"]
 def bubble(line):

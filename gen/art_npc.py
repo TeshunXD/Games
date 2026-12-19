@@ -1,100 +1,150 @@
 # ================= SUNKEN CROWN v0.8: NPCs, portraits, shop stands, dialog + shop interface art =================
 import math
-from lib import svg, txt, shade, SCR_W, SCR_H, SCR_HW, SCR_HH
-from art_world import person, parchment, coin, ICONS, btn, wrap
+from lib import svg, txt, shade, SCR_W, SCR_H, SCR_HW, SCR_HH, ck_cel, ck_ball, ck_limb, ck_fist, ARM_L, ARM_R, FIST_L, FIST_R
+from art_world import person, parchment, coin, ICONS, btn, wrap, hair_cap, cloth_cap, beard, fist_icon
 
 # ---------------------------------------------------------------- top-down NPC sprites (64x64, facing right)
-def mara():      # blade smith: red bandana, leather apron, cutlass on the hip
-    sh='<rect x="23" y="21" width="13" height="22" rx="3" fill="#6b4024" stroke="#3a1e0a"/>'
-    head=('<circle cx="34" cy="32" r="10" fill="#c98c5e" stroke="#7a5034" stroke-width="1.3"/>'
-          '<path d="M26 26 Q34 19 41 25 L40 28 Q33 23 27 29 Z" fill="#c8312f" stroke="#7a1a17"/>'
-          '<path d="M24 28 L15 24 M24 31 L16 33" stroke="#c8312f" stroke-width="2.6" stroke-linecap="round"/>'
-          '<path d="M25 34 Q23 40 28 43" stroke="#2b1a12" stroke-width="3" fill="none" stroke-linecap="round"/>')
-    item='<path d="M44 48 L60 58" stroke="#e1e6ee" stroke-width="3.4" stroke-linecap="round"/><path d="M42 45 L47 51" stroke="#e8b54a" stroke-width="3" stroke-linecap="round"/>'
-    return person("#3c5c8a","#1d2f4a","#c98c5e",head,item=item,shoulders=sh)
-def brin():      # martial artist: white gi, black belt, headband, wrapped fists
-    sh='<path d="M24 20 L38 44 M38 20 L24 44" stroke="#e8e4d8" stroke-width="3"/><path d="M22 33 H42" stroke="#1d1d1d" stroke-width="4"/>'
-    head=('<circle cx="34" cy="32" r="10.5" fill="#8a5a3a" stroke="#5a3824" stroke-width="1.4"/>'
-          '<path d="M25 29 Q34 26 43 29" stroke="#e0463a" stroke-width="3" fill="none"/><path d="M25 29 L16 25 M25 30 L17 34" stroke="#e0463a" stroke-width="2.2" stroke-linecap="round"/>'
-          '<path d="M27 24 Q33 20 39 23" stroke="#1d1d1d" stroke-width="3" fill="none"/>')
-    hands='<circle cx="43" cy="16" r="5.6" fill="#f2ece0" stroke="#9a9488" stroke-width="1.5"/><circle cx="43" cy="48" r="5.6" fill="#f2ece0" stroke="#9a9488" stroke-width="1.5"/>'
-    return person("#f2ede2","#9a9488","#8a5a3a",head,hands,shoulders=sh)
-def venn():      # fruit merchant: hooded violet cloak, gold trim, basket of strange fruit
-    item=('<ellipse cx="50" cy="54" rx="10" ry="7" fill="#b07a3a" stroke="#5a3a1a"/>'
-          '<circle cx="46" cy="52" r="3.2" fill="#ffe34d"/><circle cx="51" cy="51" r="3.2" fill="#ff8a27"/><circle cx="55" cy="54" r="3" fill="#40d7d1"/>')
-    head=('<path d="M22 32 Q22 18 36 20 Q44 22 44 32 Q44 42 36 44 Q22 46 22 32 Z" fill="#5b2a8a" stroke="#2e1248" stroke-width="1.6"/>'
-          '<path d="M40 22 Q46 32 40 42" stroke="#e9c24f" stroke-width="2" fill="none"/>'
-          '<circle cx="39" cy="32" r="6.5" fill="#d9a77a"/><circle cx="42" cy="29.8" r="1.2" fill="#2b1a12"/><circle cx="42" cy="34.2" r="1.2" fill="#2b1a12"/>')
-    return person("#7b3fb3","#3a1a5a","#d9a77a",head,item=item)
-def sera():      # island guide: teal scarf, long braid, map scroll
-    sh='<path d="M26 18 Q20 32 26 46" stroke="#3fae95" stroke-width="5" fill="none" stroke-linecap="round"/>'
-    head=('<circle cx="34" cy="32" r="10" fill="#f1c08e" stroke="#a9805a" stroke-width="1.3"/>'
-          '<path d="M24 32 Q24 21 35 22 Q30 26 29 32 Q30 38 35 42 Q24 43 24 32 Z" fill="#6b3a1e"/>'
-          '<path d="M24 34 Q14 38 10 46" stroke="#6b3a1e" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="10" cy="46" r="2.4" fill="#3fae95"/>')
-    item='<rect x="46" y="50" width="16" height="6" rx="3" fill="#f2ead2" stroke="#8a7a52" transform="rotate(25 54 53)"/>'
-    return person("#f2efe2","#9a9480","#f1c08e",head,item=item,shoulders=sh)
-def hale():      # dockmaster: navy pea coat, flat cap, grey beard, lantern
-    sh='<ellipse cx="31" cy="15" rx="4.5" ry="3" fill="#c9cdd4"/><ellipse cx="31" cy="49" rx="4.5" ry="3" fill="#c9cdd4"/>'
-    head=('<circle cx="34" cy="32" r="10" fill="#e2b48a" stroke="#9a7452" stroke-width="1.3"/>'
-          '<path d="M38 26 Q46 32 38 38 Q41 32 38 26 Z" fill="#cfcfcf" stroke="#9a9a9a"/>'
-          '<path d="M23 32 Q23 21 34 21 Q40 22 41 27 L36 27 Q30 25 27 32 Q30 39 36 37 L41 37 Q40 42 34 43 Q23 43 23 32 Z" fill="#2c3e5c" stroke="#162236" stroke-width="1.3"/>')
-    item='<path d="M44 49 L52 56" stroke="#3a2a14" stroke-width="2"/><rect x="50" y="53" width="9" height="11" rx="2" fill="#ffd34d" stroke="#6b4a10" stroke-width="1.5"/>'
-    return person("#2c3e5c","#162236","#e2b48a",head,item=item,shoulders=sh)
+def mara():      # blade smith: red bandana over a dark ponytail, leather apron straps, rolled sleeves, a cutlass from her stall
+    head=ck_limb(13.6,33.6,22.6,32.6,4.4,"#2b1a12","#0e0806")+cloth_cap("#c8312f","#5a1210",tails=(27,30),front=39.2)
+    straps=''.join(ck_limb(23.6,y1,37.6,y2,2.8,"#6b4024","#2a160a")+'<rect x="34" y="%g" width="2.6" height="3" rx="0.6" fill="#d9b04a" stroke="#5c4310" stroke-width="0.6"/>'%(y2-1.5+(0.3 if y2>32 else -0.3)) for y1,y2 in ((22,18.6),(42,45.4)))
+    cuffs=''.join(ck_limb(x2-3.2,y2,x2-1.6,y2,7.8,"#5a7cb0") for x1,y1,x2,y2 in (ARM_L,ARM_R))
+    item=('<path d="M45.4 48.8 Q54 54 60.6 62 Q55.6 59.6 47.4 52.2 Z" fill="#eef2f6" stroke="#25303c" stroke-width="1" stroke-linejoin="round"/>'
+          '<path d="M43 51.6 L48.4 46.4" stroke="#5c4310" stroke-width="3.2" stroke-linecap="round"/><path d="M43 51.6 L48.4 46.4" stroke="#e3b74a" stroke-width="1.6" stroke-linecap="round"/>')
+    return person("#3c5c8a","#16243e","#c98c5e",head,item=item,shoulders=cuffs+straps,brow="#2b1a12")
+def _wraps(cx,cy,side):   # cloth-wrapped fist (Brin)
+    return ck_fist(cx,cy,"#efe8da",side=side,line="#7a7366")+'<path d="M%g %g v9" stroke="#bdb5a4" stroke-width="0.9"/>'%(cx-2,cy-4.5)
+def brin():      # martial artist: white gi with crossed lapels, black belt tails, red headband, wrapped fists
+    belt=ck_limb(20,30,12,26.6,2.6,"#1d1d1d","#000")+ck_limb(20,34,12.4,38.4,2.6,"#1d1d1d","#000")
+    lap='<path d="M26.4 15.6 Q32 20 39.6 25 M26.4 48.4 Q32 44 39.6 39" stroke="#c9c2b2" stroke-width="2.8" fill="none" stroke-linecap="round"/>'
+    head=hair_cap("#1d1d1d",38.4)+'<path d="M26 22.6 Q24.4 32 26 41.4" stroke="#e0463a" stroke-width="3" fill="none"/>'
+    head+=ck_limb(23.6,31,13,27,2.2,"#e0463a","#6e1a12")+ck_limb(23.6,33,13.6,37.4,2.2,"#e0463a","#6e1a12")
+    hands=_wraps(*FIST_L,1)+_wraps(*FIST_R,-1)
+    return person("#f2ede2","#7f796c","#8a5a3a",head,hands,under=belt,shoulders=lap,brow="#1d1d1d")
+def venn():      # fruit merchant: hooded violet cloak with gold trim, basket of strange fruit
+    cloak=ck_cel("M30 11 Q44 12 43.6 32 Q44 52 30 53 Q16.6 52 15.6 32 Q16.6 12 30 11 Z","#7b3fb3",24,20,k=0.9,line="#2e1248")
+    cloak+='<path d="M36.4 12.8 Q43.4 18 43 32 Q43.4 46 36.4 51.2" stroke="#e9c24f" stroke-width="1.4" fill="none"/>'
+    item=(ck_cel("M42.6 50 Q50 45.6 57.6 50 Q57.6 58.6 50 59.6 Q42.6 58.6 42.6 50 Z","#b07a3a",46,50,k=0.86,line="#4e3014")+
+          '<path d="M43.6 53 Q50 55.6 56.6 53 M44.6 56.4 Q50 58.4 55.6 56.4" stroke="#7a5022" stroke-width="0.8" fill="none"/>'+
+          ck_ball(47.4,49.6,2.8,"#ffe34d",line="#8a6a0a",sw=1)+ck_ball(52.6,48.8,2.8,"#ff8a27",line="#8a3a08",sw=1)+ck_ball(51,52.6,2.6,"#40d7d1",line="#16706c",sw=1))
+    hood=ck_cel("M20.6 32 Q20.6 19.4 33 19.2 Q42 20 43 26.6 Q38.4 25 37.6 32 Q38.4 39 43 37.4 Q42 44 33 44.8 Q20.6 44.6 20.6 32 Z","#6a3399",26,25,k=0.88,line="#2e1248")
+    hood+='<path d="M41.6 24 Q37.2 25.6 36.6 32 Q37.2 38.4 41.6 40" stroke="#e9c24f" stroke-width="1.4" fill="none"/>'
+    return person("#7b3fb3","#2e1248","#d9a77a",hood,item=item,under=cloak,eye="#4a1a6a")
+def sera():      # island guide: cream tunic, teal scarf, long braid down her back, a rolled map
+    braid=''.join(ck_ball(x,33.4+0.12*(24-x),2.5,"#6b3a1e",line="#2e1708",hl=False) for x in (21,17.4,13.8,10.2))+ck_ball(7.4,34.6,1.8,"#3fae95",line="#14584a",hl=False)
+    scarf=ck_limb(24,20,38.6,24,4.2,"#3fae95","#14584a")+ck_limb(24,44,38.6,40,4.2,"#3fae95","#14584a")+ck_limb(23,22,14.6,15,3.4,"#3fae95","#14584a")
+    item=ck_limb(46,51,58,57.6,5.2,"#f2ead2","#7a6a42")+'<path d="M48 49.4 L45.6 54" stroke="#c8312f" stroke-width="1.2"/>'
+    return person("#f2efe2","#7f7a64","#f1c08e",hair_cap("#6b3a1e",38.6)+braid,item=item,under="",shoulders=scarf,brow="#4a2a12")
+def hale():      # dockmaster: navy pea coat, flat cap with a short peak, grey beard, brass lantern
+    patches='<ellipse cx="30.4" cy="15.2" rx="4.4" ry="2.6" fill="#8c96a6" stroke="#2c3646" stroke-width="0.9"/><ellipse cx="30.4" cy="48.8" rx="4.4" ry="2.6" fill="#8c96a6" stroke="#2c3646" stroke-width="0.9"/>'
+    cap=ck_cel("M23.6 32 Q23.6 21.4 33.4 21.2 Q40.4 22 41 32 Q40.4 42 33.4 42.8 Q23.6 42.6 23.6 32 Z","#2c3e5c",28,26,k=0.86,line="#0e1828")
+    cap+=ck_cel("M39.2 26 Q45.4 32 39.2 38 Q41.2 32 39.2 26 Z","#1b2a42",40,30,k=0.8,line="#0e1828",sw=1.2)
+    cap+='<circle cx="32" cy="32" r="1.2" fill="#0e1828"/><path d="M26.4 26 Q29 23.6 33 23.4" stroke="#5a6e90" stroke-width="1.1" fill="none" stroke-linecap="round"/>'
+    item=(ck_limb(44.6,49.2,50.6,53.6,1.4,"#3a2a14","#1a1208")+ck_cel("M49.6 52.4 H58 V62.4 H49.6 Z","#c9a24a",51,54,k=0.84,line="#5c4310",sw=1.2)+
+          '<rect x="51.4" y="54.2" width="4.8" height="6.4" rx="1" fill="#ffe08a" stroke="#8a6a14" stroke-width="0.7"/>')
+    return person("#2c3e5c","#0e1828","#e2b48a",beard("#bdbdbd")+cap,item=item,shoulders=patches,brow="#8a8a8a")
 
 # ---------------------------------------------------------------- front-facing bust portraits (100x100) for dialogs and shops
-def _bust(skin,outfit,hair_back="",hair_front="",extra="",eye="#2b1a12",mouth="smile",accent=None):
-    sk=shade(skin,0.72); od=shade(outfit,0.6)
+FACE_D="M31.4 41 Q31.4 22.4 50 21.6 Q68.6 22.4 68.6 41 Q68.6 52.6 63 59.4 Q57.2 66.2 50 66.4 Q42.8 66.2 37 59.4 Q31.4 52.6 31.4 41 Z"
+SHOULDER_D="M18.3 86 Q19 71.6 50 70 Q81 71.6 81.7 86 A48 48 0 0 1 18.3 86 Z"     # the bottom follows the frame circle (r 48)
+def _eye(x,y,col,lid,look=0.4):
+    return ('<ellipse cx="%g" cy="%g" rx="3.7" ry="3.1" fill="#fbf8f2"/>'%(x,y)+
+            '<circle cx="%g" cy="%g" r="2.5" fill="%s"/><circle cx="%g" cy="%g" r="1.15" fill="#120a06"/>'%(x+look,y+0.3,col,x+look,y+0.3)+
+            '<circle cx="%g" cy="%g" r="0.8" fill="#ffffff"/>'%(x+look-0.9,y-0.7)+
+            '<path d="M%g %g Q%g %g %g %g" stroke="%s" stroke-width="1.7" fill="none" stroke-linecap="round"/>'%(x-4,y+0.2,x,y-4.2,x+4,y+0.2,lid))
+BROWS={"calm":((-5,-0.6),(5,0.6)),"stern":((-5,1.6),(5,-0.4)),"raised":((-5,-1.4),(5,-0.8)),"sad":((-5,-1),(5,1.2))}
+def _bust(skin,outfit,hair_back="",hair_front="",extra="",eye="#2b1a12",mouth="smile",accent=None,brow="#3a2414",brows="calm",lid=None,cheek=""):
+    """front-facing bust portrait (100x100) inside a circle r 48 at (50,50); light from the top left"""
+    sk=shade(skin,0.55); od=shade(outfit,0.42); lid=lid or shade(skin,0.3)
     b='<circle cx="50" cy="50" r="48" fill="#123063"/><circle cx="50" cy="50" r="48" fill="url(#pg)"/>'
     b+=hair_back
-    # shoulders: the bottom edge follows the frame circle (r 48), so the body never spills out of the ring
-    # (TurboWarp's renderer doesn't honour clip paths in costumes, so the shape itself has to fit)
-    b+='<path d="M18.3 86 Q19 72 50 70 Q81 72 81.7 86 A48 48 0 0 1 18.3 86 Z" fill="%s" stroke="%s" stroke-width="2"/>'%(outfit,od)
+    b+=ck_cel(SHOULDER_D,outfit,30,76,k=0.9,line=od,sw=1.8,dark=0.74)
     if accent: b+=accent
-    b+='<rect x="43" y="58" width="14" height="14" fill="%s"/>'%sk
-    b+='<ellipse cx="50" cy="44" rx="19" ry="22" fill="%s" stroke="%s" stroke-width="1.8"/>'%(skin,sk)
-    b+='<ellipse cx="31" cy="46" rx="3.5" ry="5" fill="%s"/><ellipse cx="69" cy="46" rx="3.5" ry="5" fill="%s"/>'%(skin,skin)
-    b+='<ellipse cx="42.5" cy="45" rx="2.6" ry="3.2" fill="%s"/><ellipse cx="57.5" cy="45" rx="2.6" ry="3.2" fill="%s"/>'%(eye,eye)
-    b+='<circle cx="43.4" cy="44" r="0.9" fill="#fff"/><circle cx="58.4" cy="44" r="0.9" fill="#fff"/>'
-    if mouth=="smile": b+='<path d="M44 56 Q50 61 56 56" stroke="#6b2a1a" stroke-width="2" fill="none" stroke-linecap="round"/>'
-    elif mouth=="grin": b+='<path d="M43 55 Q50 63 57 55 Z" fill="#fff" stroke="#6b2a1a" stroke-width="1.6"/>'
-    else: b+='<path d="M45 57 H55" stroke="#6b2a1a" stroke-width="2" stroke-linecap="round"/>'
+    b+='<path d="M43 56 H57 V72 Q50 75 43 72 Z" fill="%s" stroke="%s" stroke-width="1.4"/>'%(skin,sk)
+    b+='<path d="M43.7 60 Q50 67.4 56.3 60 V65 Q50 70 43.7 65 Z" fill="%s"/>'%shade(skin,0.76)
+    for ex,sg in ((31.6,-1),(68.4,1)):
+        b+='<ellipse cx="%g" cy="45.6" rx="3.8" ry="5.6" fill="%s" stroke="%s" stroke-width="1.4"/>'%(ex,skin,sk)
+        b+='<path d="M%g 42.4 Q%g 45.6 %g 48.8" stroke="%s" stroke-width="1.1" fill="none"/>'%(ex-0.4*sg,ex+1.6*sg,ex-0.4*sg,sk)
+    b+=ck_cel(FACE_D,skin,40,32,k=0.9,line=sk,sw=1.8,dark=0.82)
+    b+=cheek
+    for x,sg in ((42.4,-1),(57.6,1)): b+=_eye(x,45.4,eye,lid)
+    (l1,l2),(r1,r2)=BROWS[brows][0],BROWS[brows][1]
+    b+='<path d="M37.6 %g Q42.4 %g 47 %g M53 %g Q57.6 %g 62.4 %g" stroke="%s" stroke-width="2.3" fill="none" stroke-linecap="round"/>'%(
+        39.4+l2,37+min(l1,l2)*0.6,39.4-l2*0.2+(0 if brows!="stern" else 1.6),39.4-r2*0.2+(0 if brows!="stern" else 1.6),37+min(r1,r2)*0.6,39.4+r2*(-1 if brows=="sad" else 1),brow)
+    b+='<path d="M51.2 47.2 Q53.8 52.6 50.4 53.8 Q48.6 54 47.6 53" stroke="%s" stroke-width="1.4" fill="none" stroke-linecap="round"/>'%shade(skin,0.6)
+    mc="#6b2a1a"
+    if mouth=="smile": b+='<path d="M44.2 57.4 Q50 61.8 55.8 57.4" stroke="%s" stroke-width="1.9" fill="none" stroke-linecap="round"/><path d="M43.4 56.6 l1.2 1 M56.6 56.6 l-1.2 1" stroke="%s" stroke-width="1.2" stroke-linecap="round"/>'%(mc,mc)
+    elif mouth=="grin": b+='<path d="M43.6 56.4 Q50 64.4 56.4 56.4 Q50 58 43.6 56.4 Z" fill="#fffaf0" stroke="%s" stroke-width="1.6" stroke-linejoin="round"/>'%mc
+    elif mouth=="smirk": b+='<path d="M45 58.4 Q51 60 56 56.4" stroke="%s" stroke-width="1.9" fill="none" stroke-linecap="round"/>'%mc
+    else: b+='<path d="M45.4 58.2 Q50 59 54.6 58.2" stroke="%s" stroke-width="1.9" fill="none" stroke-linecap="round"/>'%mc
     b+=hair_front+extra
     return svg(100,100,b,'<radialGradient id="pg" cx="50%" cy="35%" r="65%"><stop offset="0" stop-color="#2d5a9a"/><stop offset="1" stop-color="#0e2246"/></radialGradient>')
+def _beard(col,long=False,mous=True):
+    ln=shade(col,0.6); end=86 if long else 72
+    d="M33.6 50 Q34 %g 50 %g Q66 %g 66.4 50 Q64 59.6 57.4 60.6 Q50 57.8 42.6 60.6 Q36 59.6 33.6 50 Z"%(end-6,end,end-6)
+    b=ck_cel(d,col,42,58,k=0.9,line=ln,sw=1.4)
+    b+='<path d="M44 %g Q46 %g 45 %g M55 %g Q54 %g 55.6 %g" stroke="%s" stroke-width="1" fill="none"/>'%(64,end-10,end-4,64,end-10,end-4,ln)
+    if mous: b+=ck_cel("M41 57 Q45 52.6 50 55.2 Q55 52.6 59 57 Q55 56.6 50 58 Q45 56.6 41 57 Z",col,46,55,k=0.86,line=ln,sw=1.2)
+    return b
 def bust_rook():
-    hat=('<path d="M22 32 Q50 6 78 32 Q50 26 22 32 Z" fill="#1f2a44" stroke="#e0b84a" stroke-width="2"/>'
-         '<path d="M14 34 Q50 20 86 34 Q50 30 14 34 Z" fill="#1f2a44" stroke="#e0b84a" stroke-width="2"/>'
-         '<circle cx="50" cy="22" r="5" fill="#f2efe6"/><path d="M47 20 l6 4 M53 20 l-6 4" stroke="#1f2a44" stroke-width="1.4"/>')
-    beard='<path d="M33 52 Q50 76 67 52 Q60 62 50 62 Q40 62 33 52 Z" fill="#e8e4dc" stroke="#b8b4aa"/>'
-    epa='<ellipse cx="24" cy="80" rx="9" ry="4" fill="#e9c24f" stroke="#9a7420"/><ellipse cx="76" cy="80" rx="9" ry="4" fill="#e9c24f" stroke="#9a7420"/>'
-    return _bust("#f1c08e","#22305a",hair_front=hat+beard,accent=epa,mouth="flat")
+    hat=ck_cel("M14.6 33.6 Q20 24 30 22.4 Q40 12.6 50 12.4 Q60 12.6 70 22.4 Q80 24 85.4 33.6 Q74 30 66 31.4 Q50 28 34 31.4 Q26 30 14.6 33.6 Z","#1c1c26",34,22,k=0.9,line="#06060a",sw=1.8)
+    hat+='<path d="M17.6 31.6 Q30 27 50 27.4 Q70 27 82.4 31.6" stroke="#e0b84a" stroke-width="1.8" fill="none" stroke-linecap="round"/>'
+    hat+=ck_ball(50,22.6,4.4,"#f4f1e8",line="#8a8478",sw=1.2,hl=False)+'<circle cx="50" cy="22.6" r="1.6" fill="#c8312f"/>'
+    side='<path d="M31.6 34 Q30.6 42 32.6 47 L35 46 Q34.2 38 35.4 34 Z M68.4 34 Q69.4 42 67.4 47 L65 46 Q65.8 38 64.6 34 Z" fill="#d8d6d0" stroke="#8a8478" stroke-width="1"/>'
+    epa=''.join(ck_cel("M%g 78 Q%g 72.6 %g 75 Q%g 80 %g 82.6 Z"%(x,x+9*sg,x+17*sg,x+15*sg,x+3*sg),"#e9c24f",x+4*sg,76,k=0.84,line="#7a5414",sw=1.2) for x,sg in ((22,1),(78,-1)))
+    lap='<path d="M43 72 L50 86 L57 72" fill="none" stroke="#e0b84a" stroke-width="1.6"/><path d="M38.6 73 L44 88 M61.4 73 L56 88" stroke="#0b1430" stroke-width="1.4"/>'
+    return _bust("#f1c08e","#22305a",hair_front=side+_beard("#ecebe6")+hat,accent=epa+lap,mouth="flat",brow="#d8d6d0",brows="stern")
 def bust_mara():
-    hb='<path d="M28 40 Q24 70 34 74 L36 50 Z M72 40 Q76 70 66 74 L64 50 Z" fill="#2b1a12"/>'
-    band='<path d="M30 32 Q50 14 70 32 L70 36 Q50 24 30 36 Z" fill="#c8312f" stroke="#7a1a17" stroke-width="1.5"/><path d="M70 34 L82 30 L80 40 Z" fill="#c8312f"/>'
-    apron='<path d="M34 100 L36 78 H64 L66 100 Z" fill="#6b4024" stroke="#3a1e0a"/>'
-    return _bust("#c98c5e","#3c5c8a",hair_back=hb,hair_front=band,accent=apron,mouth="grin")
+    hb='<path d="M29.6 40 Q25.6 62 31 74 L37 60 Z M70.4 40 Q74.4 62 69 74 L63 60 Z" fill="#2b1a12" stroke="#120a06" stroke-width="1.2"/>'
+    band=ck_cel("M30.2 37 Q32 20 50 19.4 Q68 20 69.8 37 Q60 30.6 50 30.6 Q40 30.6 30.2 37 Z","#c8312f",40,25,k=0.9,line="#5a1210",sw=1.6)
+    band+=''.join('<circle cx="%g" cy="%g" r="1.1" fill="#f6ddd6"/>'%p for p in ((40,26),(50,23.6),(60,26),(45,29),(55,29)))
+    band+=ck_cel("M68.6 31 L80.6 25.4 Q82.6 30 79.6 33 L84 37.6 Q80 40.4 76.8 37 Z","#b02a26",74,31,k=0.86,line="#5a1210",sw=1.3)
+    fringe='<path d="M33 37.2 Q36 33.6 41 34 Q38 36 37.6 40 Z" fill="#2b1a12"/>'
+    smudge='<path d="M61 51.2 q2.4 -0.6 3.6 0.8" stroke="#4a3a30" stroke-width="1.4" opacity="0.55" stroke-linecap="round"/>'
+    hoop='<circle cx="68.8" cy="52.4" r="2" fill="none" stroke="#e3b74a" stroke-width="1.1"/>'
+    apron=ck_cel("M34.8 95.5 L36 77.6 H64 L65.2 95.5 A48 48 0 0 1 34.8 95.5 Z","#6b4024",40,80,k=0.88,line="#2a160a",sw=1.4)
+    apron+='<path d="M36.4 77.6 L33 70.8 M63.6 77.6 L67 70.8" stroke="#6b4024" stroke-width="3" stroke-linecap="round"/><path d="M42 85 H58" stroke="#8a5a34" stroke-width="1.2"/>'
+    return _bust("#c98c5e","#3c5c8a",hair_back=hb,hair_front=fringe+band+smudge+hoop,accent=apron,mouth="grin",brow="#2b1a12",brows="raised")
 def bust_brin():
-    hair='<path d="M31 34 Q34 18 50 18 Q66 18 69 34 Q60 26 50 26 Q40 26 31 34 Z" fill="#1d1d1d"/>'
-    band='<path d="M30 33 Q50 27 70 33 L70 37 Q50 31 30 37 Z" fill="#e0463a"/><path d="M70 35 L84 40 L82 46 Z" fill="#e0463a"/>'
-    gi='<path d="M38 72 L50 92 L62 72" fill="none" stroke="#cfc9bb" stroke-width="3"/><rect x="26" y="92" width="48" height="5" fill="#1d1d1d"/>'
-    return _bust("#8a5a3a","#f2ede2",hair_front=hair+band,accent=gi,mouth="smile")
+    hair=ck_cel("M31.4 37.6 Q31 19.4 50 18.6 Q69 19.4 68.6 37.6 Q64 30 57 31 L53 27.6 L49 31 L44 27.6 L40 31 Q34 31 31.4 37.6 Z","#1d1d1d",40,24,k=0.9,line="#000",sw=1.4)
+    hair+='<path d="M38 24 Q44 21 51 21.4" stroke="#55555c" stroke-width="1.2" fill="none" stroke-linecap="round"/>'
+    band='<path d="M31.4 35 Q50 29 68.6 35 L68.6 39.4 Q50 33.4 31.4 39.4 Z" fill="#e0463a" stroke="#6e1a12" stroke-width="1.2"/>'
+    band+=ck_cel("M68 36.4 L83.6 40 L81 44 Z","#d23c31",74,40,k=0.84,line="#6e1a12",sw=1.1)+ck_cel("M68 38 L80 47.6 L76.4 49.8 Z","#b8332a",72,43,k=0.84,line="#6e1a12",sw=1.1)
+    gi='<path d="M40 71.6 L52.4 92 M60 71.6 L47.6 92" stroke="#c9c2b2" stroke-width="3.4" stroke-linecap="round"/><path d="M41.6 71 L50 84.6 L58.4 71" fill="%s"/>'%"#8a5a3a"
+    gi+='<path d="M30.6 89.6 Q50 91.4 69.4 89.6 L68 94 Q50 95.6 32 94 Z" fill="#1d1d1d"/>'
+    return _bust("#8a5a3a","#f2ede2",hair_front=hair+band,accent=gi,mouth="smile",brow="#1d1d1d",brows="stern")
 def bust_venn():
-    hood='<path d="M24 50 Q20 14 50 12 Q80 14 76 50 Q72 30 50 28 Q28 30 24 50 Z" fill="#5b2a8a" stroke="#2e1248" stroke-width="2"/><path d="M28 44 Q30 24 50 22" stroke="#e9c24f" stroke-width="2" fill="none"/>'
-    cloak='<path d="M14 100 Q14 66 30 62 L50 80 L70 62 Q86 66 86 100 Z" fill="#5b2a8a" stroke="#2e1248" stroke-width="2"/><circle cx="50" cy="80" r="4" fill="#e9c24f"/>'
-    fruit='<circle cx="80" cy="84" r="7" fill="#ff8a27" stroke="#c2410c"/><path d="M80 77 q3 -4 6 -3" stroke="#3a7a2a" stroke-width="2" fill="none"/>'
-    return _bust("#d9a77a","#7b3fb3",hair_front=hood,accent=cloak+fruit,mouth="smile",eye="#6b2a8a")
+    hood=ck_cel("M22.6 52 Q18.6 13.4 50 11.6 Q81.4 13.4 77.4 52 Q72 30.4 50 29 Q28 30.4 22.6 52 Z","#6a3399",36,20,k=0.9,line="#2e1248",sw=1.8)
+    hood+='<path d="M27 46 Q29.6 26 50 23.4 Q70.4 26 73 46" stroke="#e9c24f" stroke-width="1.8" fill="none"/>'
+    shadow='<path d="M33 34.6 Q50 27.6 67 34.6 Q60 33.6 50 34 Q40 33.6 33 34.6 Z" fill="#2a1638" opacity="0.5"/>'
+    cloak=ck_cel("M20.7 88 Q16 66 30 61 L50 80 L70 61 Q84 66 79.3 88 A48 48 0 0 1 20.7 88 Z","#6a3399",28,72,k=0.9,line="#2e1248",sw=1.8)
+    cloak+='<path d="M30 61 L50 80 L70 61" stroke="#e9c24f" stroke-width="1.8" fill="none"/>'+ck_ball(50,80,3.6,"#e9c24f",line="#7a5414",sw=1)
+    fruit=ck_ball(73.6,77.6,6.4,"#ff8a27",line="#8a3a08",sw=1.4)+'<path d="M73.6 71.4 q3 -4.4 6.4 -3.2" stroke="#3a7a2a" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M70.4 76 Q73.6 79.4 76.8 76" stroke="#c2410c" stroke-width="1" fill="none"/>'
+    return _bust("#d9a77a","#7b3fb3",hair_front=shadow+hood,accent=cloak+fruit,mouth="smirk",eye="#6b2a8a",brow="#3a2414",brows="raised")
 def bust_sera():
-    hb='<path d="M28 42 Q22 80 30 92 L38 60 Z M72 42 Q80 70 74 80 L62 60 Z" fill="#6b3a1e"/>'
-    hf='<path d="M30 40 Q30 18 50 18 Q70 18 70 40 Q64 26 50 28 Q38 28 30 40 Z" fill="#6b3a1e"/>'
-    scarf='<path d="M30 70 Q50 82 70 70 L72 78 Q50 90 28 78 Z" fill="#3fae95" stroke="#1f6e5c"/><path d="M60 80 L64 98 L56 98 Z" fill="#3fae95"/>'
-    return _bust("#f1c08e","#f2efe2",hair_back=hb,hair_front=hf,accent=scarf,mouth="smile")
+    hb='<path d="M29.6 42 Q25 70 31 86 L38 62 Z" fill="#6b3a1e" stroke="#2e1708" stroke-width="1.2"/>'
+    braid=''.join(ck_ball(x,y,3.6,"#6b3a1e",line="#2e1708",sw=1.1,hl=False) for x,y in ((69,56),(70.6,63),(71.4,70),(71.6,77)))+ck_ball(71.6,82.4,2.2,"#3fae95",line="#14584a",sw=1)
+    hf=ck_cel("M30.4 42 Q29.6 18.6 50 18 Q70.4 18.6 69.6 42 Q66 31 58 29.4 Q48 34 36.4 31 Q32.6 34 30.4 42 Z","#6b3a1e",40,24,k=0.9,line="#2e1708",sw=1.4)
+    hf+='<path d="M38.6 23 Q45 20 52 20.6" stroke="#a8683a" stroke-width="1.3" fill="none" stroke-linecap="round"/>'
+    freckles=''.join('<circle cx="%g" cy="%g" r="0.65" fill="#b86e3e"/>'%p for p in ((37.6,52),(40,53.2),(38.6,54.6),(62.4,52),(60,53.2),(61.4,54.6)))
+    scarf=ck_cel("M30 69.6 Q50 81.6 70 69.6 L72 77.6 Q50 90 28 77.6 Z","#3fae95",36,73,k=0.88,line="#14584a",sw=1.4)+ck_cel("M57 80 L61.4 94.6 L53.6 95.4 Z","#36997f",58,84,k=0.84,line="#14584a",sw=1.2)
+    return _bust("#f1c08e","#f2efe2",hair_back=hb,hair_front=hf+braid,accent=scarf,mouth="smile",brow="#5a2e14",cheek=freckles)
 def bust_hale():
-    cap='<path d="M28 34 Q30 16 50 16 Q70 16 72 34 Z" fill="#2c3e5c" stroke="#162236" stroke-width="2"/><path d="M26 34 Q50 40 76 32 L80 36 Q50 44 24 38 Z" fill="#162236"/>'
-    beard='<path d="M31 50 Q34 74 50 74 Q66 74 69 50 Q62 60 50 60 Q38 60 31 50 Z" fill="#b9b9b9" stroke="#8a8a8a"/>'
-    coat='<circle cx="44" cy="86" r="2" fill="#c9cdd4"/><circle cx="56" cy="86" r="2" fill="#c9cdd4"/><circle cx="44" cy="95" r="2" fill="#c9cdd4"/><circle cx="56" cy="95" r="2" fill="#c9cdd4"/>'
-    return _bust("#e2b48a","#2c3e5c",hair_front=cap+beard,accent=coat,mouth="flat")
-def bust_ship():
-    s='<circle cx="50" cy="50" r="48" fill="#1d6fb8"/><path d="M18 62 Q50 80 82 62 L76 72 Q50 84 24 72 Z" fill="#7a4a22" stroke="#3c1f0d" stroke-width="2"/>'
-    s+='<path d="M50 20 V64" stroke="#4a2a12" stroke-width="3"/><path d="M52 22 Q74 40 52 58 Z" fill="#f3ead7" stroke="#8a7a5a"/><path d="M48 26 Q32 42 48 56 Z" fill="#f3ead7" stroke="#8a7a5a"/>'
+    cap=ck_cel("M28.6 36 Q29 15.6 50 15.2 Q71 15.6 71.4 36 Z","#2c3e5c",38,22,k=0.9,line="#0e1828",sw=1.6)
+    cap+=ck_cel("M26 36 Q50 42.6 78 34 L81 38.4 Q50 46.6 24 40 Z","#1b2a42",36,38,k=0.86,line="#0e1828",sw=1.4)
+    cap+='<path d="M36 22 Q43 18.6 52 18.6" stroke="#5a6e90" stroke-width="1.3" fill="none" stroke-linecap="round"/>'
+    coat=''.join('<circle cx="%g" cy="%g" r="2" fill="#c9cdd4" stroke="#5a6070" stroke-width="0.8"/>'%p for p in ((43,84),(57,84),(43,93),(57,93)))
+    coat+='<path d="M41 71 L50 80 L59 71" fill="none" stroke="#0e1828" stroke-width="1.6"/>'+ck_cel("M40 71 L50 80 L36 85 Q34 76 40 71 Z M60 71 L50 80 L64 85 Q66 76 60 71 Z","#34496c",42,74,k=0.9,line="#0e1828",sw=1.2)
+    return _bust("#e2b48a","#2c3e5c",hair_front=_beard("#bdbdbd")+cap,accent=coat,mouth="flat",brow="#8a8a8a",brows="stern")
+def bust_ship():   # the sloop under sail, seen from the side, inside the r 48 frame
+    s='<circle cx="50" cy="50" r="48" fill="#1d6fb8"/>'
+    s+='<path d="M2.6 62 Q14 58 26 62 T50 62 T74 62 T97.4 62 A48 48 0 0 1 2.6 62 Z" fill="#165a98"/>'
+    s+=ck_cel("M16 60 Q50 64 84 58 L77 72 Q50 77 23 72 Z","#6b3b1d",30,64,k=0.9,line="#2a160a",sw=1.8)
+    s+='<path d="M19 63 Q50 66.6 81 61" stroke="#b07a42" stroke-width="1.6" fill="none"/>'
+    s+='<path d="M50 16 V62" stroke="#2a160a" stroke-width="4"/><path d="M50 16 V62" stroke="#6b3e1e" stroke-width="2"/>'
+    s+=ck_cel("M52.6 19 Q73 36 70 57 H52.6 Z","#f3ead7",56,28,k=0.9,line="#8a7a5a",sw=1.4)+'<path d="M53 36 Q64 38 69.6 44" stroke="#c8312f" stroke-width="2.6" fill="none"/>'
+    s+=ck_cel("M47.4 24 Q32 40 30 57 H47.4 Z","#efe6d0",40,34,k=0.9,line="#8a7a5a",sw=1.4)
+    s+='<path d="M50 16 l9 3 l-9 3 Z" fill="#c8312f" stroke="#5a1210" stroke-width="0.8"/>'
+    s+='<path d="M12 74 q6 -3 12 0 M70 78 q6 -3 12 0" stroke="#9fd0f4" stroke-width="1.6" fill="none" stroke-linecap="round"/>'
     return svg(100,100,s)
 
 # ---------------------------------------------------------------- shop stands (clickable sprites drawn over the map)
@@ -114,7 +164,7 @@ def stand_style(hover=False):
     g='<ellipse cx="48" cy="72" rx="42" ry="7" fill="#3a2a14" opacity="0.28"/>'
     g+='<path d="M12 70 V14 M84 70 V14" stroke="#6b3e1e" stroke-width="5" stroke-linecap="round"/><path d="M8 14 H88" stroke="#6b3e1e" stroke-width="6" stroke-linecap="round"/>'
     g+='<path d="M22 18 H74 V52 L48 62 L22 52 Z" fill="#c23a2a" stroke="#5a1408" stroke-width="2"/>'
-    g+='<circle cx="48" cy="36" r="11" fill="#f2ece0" stroke="#5a1408" stroke-width="2"/><path d="M41 33 h14 M41 38 h14" stroke="#5a1408" stroke-width="1.6"/>'
+    g+='<circle cx="48" cy="36" r="12" fill="#f2ece0" stroke="#5a1408" stroke-width="2"/>'+fist_icon(48,35.6,0.72,"#f1c08e")
     g+='<ellipse cx="20" cy="62" rx="6" ry="8" fill="#e8822a" stroke="#8a3e0a"/><ellipse cx="76" cy="62" rx="6" ry="8" fill="#e8822a" stroke="#8a3e0a"/>'
     if hover: g+='<rect x="2" y="6" width="92" height="70" rx="6" fill="none" stroke="#ffd34d" stroke-width="3"/>'
     return svg(96,80,g)
@@ -135,7 +185,7 @@ def stand_fruit(hover=False):
 def indicator(kind,f):
     """floating badge above a stand (4 bob frames): icon + 'CLICK' tab"""
     icon={"sword":'<path d="M11 25 L25 9" stroke="#e8eef6" stroke-width="3.4" stroke-linecap="round"/><path d="M10 19 L17 26" stroke="#e0b84a" stroke-width="3" stroke-linecap="round"/>',
-          "style":'<circle cx="18" cy="18" r="8" fill="#f1c08e" stroke="#8a5a32" stroke-width="2"/><path d="M12 15 h12 M12 20 h12" stroke="#8a5a32" stroke-width="1.4"/>',
+          "style":fist_icon(18,18.6,0.62,"#f1c08e"),
           "fruit":'<circle cx="18" cy="19" r="8" fill="#ff8a27" stroke="#c2410c" stroke-width="2"/><path d="M18 11 q4 -5 8 -3" stroke="#3a7a2a" stroke-width="2.4" fill="none"/><path d="M14 17 q2 3 0 5" stroke="#fff" stroke-width="1.2" fill="none"/>'}[kind]
     dy=[0,-2,-3,-2][f-1]
     g='<g transform="translate(0 %d)">'%dy

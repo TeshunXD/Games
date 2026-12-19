@@ -318,12 +318,12 @@ st.lst("GearByStyle",["g_6","w1_i","g_fist"])  # creator preview gear per starti
 av=sprite("Avatar"); av.var("IsClone",0); av.var("Layer",1)
 for s_ in (1,2,3):
     for c in range(6): av.costume("o%d_%d"%(s_,c+1),body_svg(s_,OUTC[c][1]),32,32)
-for i,c in enumerate(SKIN): av.costume("s%d"%(i+1),skin_svg(c),32,32)
+for i,c in enumerate(SKIN): av.costume("s%d"%(i+1),skin_svg(c),32,32); av.costume("s%db"%(i+1),skin_svg(c,sword=True),32,32)  # b: sword hand drawn by the held frame
 av.costume("g_fist",W.gear_fist(),32,32); av.costume("g_2",W.gear_fist(),32,32); av.costume("g_3",W.gear_fist(),32,32)
 # v0.12 swords: every blade has its own held frames (idle, walk, run, 17 swing angles, thrusts, wind-up, empty hand)
 # and a sheathed version worn on the back while another slot is active
 for si_,k_ in enumerate(SW.SW_KEYS):
-    for n_,c_ in SW.held_frames(k_).items(): av.costume("w%d_%s"%(si_+1,n_),c_,64,64)
+    for n_,c_ in SW.held_frames(k_).items(): av.costume("w%d_%s"%(si_+1,n_),c_,SW.HC,SW.HC)
     av.costume("sh%d"%(si_+1),SW.sheath(k_),64,64)
 for it_,col_ in ((6,FX.VOLT),(7,FX.GUST),(9,FX.EMB),(10,FX.PEB)): av.costume("g_%d"%it_,W.gear_fruit(col_),32,32)
 # v0.7 layer 5: Armament coat (fists, or fists + blade when the sword is out); layer 6: aura (cast flare, Conqueror's, Observation)
@@ -344,7 +344,8 @@ av.script([recv("Show Screen"), if_(eq(V("IsClone"),1),[delclone()]), hide(),
 av.script([recv("Build Avatar"), if_(eq(V("IsClone"),0),[setv("Layer",1), repeat(7,[clone(), chv("Layer",1)])])])
 av.script([clone_start(), setv("IsClone",1), front(), rotstyle("all around"), show(), forever([
     if_(eq(V("Layer"),1),[costume(join("o",join(item("Look",4),join("_",item("Look",5)))))]),
-    if_(eq(V("Layer"),2),[costume(join("s",item("Look",3)))]),
+    if_(eq(V("Layer"),2),[ifelse(or_(and_(gs("creator"),eq(item("Look",6),2)),and_(not_(gs("creator")),and_(eq(V("ActiveSlot"),2),gt(V("SwIdx"),0)))),
+        [costume(join("s",join(item("Look",3),"b")))],[costume(join("s",item("Look",3)))])]),
     if_(eq(V("Layer"),3),[ifelse(gs("creator"),[costume(item("GearByStyle",item("Look",6)))],[
         ifelse(and_(eq(V("ActiveSlot"),2),gt(V("SwIdx"),0)),[costume(join("w",join(V("SwIdx"),join("_",V("SwPose")))))],[costume(V("GearCos"))])])]),
     if_(eq(V("Layer"),7),[ifelse(and_(not_(gs("creator")),and_(gt(V("SwIdx"),0),not_(eq(V("ActiveSlot"),2)))),[costume(join("sh",V("SwIdx")))],[costume("au_0")])]),

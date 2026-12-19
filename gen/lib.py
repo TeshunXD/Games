@@ -201,6 +201,60 @@ def shade(h,f):
     else: r,g,b=[int(c+(255-c)*(f-1)) for c in (r,g,b)]
     return '#%02x%02x%02x'%(r,g,b)
 
+# ---- character kit: one drawing style for the player, NPCs and enemies (64x64 top-down, facing right, centre 32,32) ----
+# Light comes from the top left. Every part is its shadow tone with the light tone shrunk toward the part's top left on
+# top (so a cel shadow runs along the lower right), then one outline in a dark shade of the part's own colour.
+CK_LW=1.5
+def ck_ink(c): return shade(c,0.42)
+def ck_cel(d,fill,ax,ay,k=0.86,line=None,sw=CK_LW,dark=0.78):
+    """any convex path d: shadow tone, light tone scaled k toward (ax,ay) (a point inside, near its top left), outline"""
+    return ('<path d="%s" fill="%s"/>'%(d,shade(fill,dark))+
+            '<path d="%s" fill="%s" transform="translate(%g %g) scale(%g) translate(%g %g)"/>'%(d,fill,ax,ay,k,-ax,-ay)+
+            '<path d="%s" fill="none" stroke="%s" stroke-width="%g" stroke-linejoin="round"/>'%(d,line or ck_ink(fill),sw))
+def ck_ball(cx,cy,r,fill,line=None,sw=CK_LW,k=0.8,hl=True):
+    """sphere-ish circle: lower-right shadow, a short rim highlight at the top left"""
+    o=r*(1-k)*0.7071; lx,ly=cx-o,cy-o
+    s='<circle cx="%g" cy="%g" r="%g" fill="%s"/>'%(cx,cy,r,shade(fill,0.78))
+    s+='<circle cx="%.2f" cy="%.2f" r="%.2f" fill="%s"/>'%(lx,ly,r*k,fill)
+    if hl:
+        a1,a2=math.radians(198),math.radians(246); rr=r*k*0.7
+        s+='<path d="M%.2f %.2f A%.2f %.2f 0 0 1 %.2f %.2f" stroke="%s" stroke-width="%.2f" fill="none" stroke-linecap="round"/>'%(
+            lx+rr*math.cos(a1),ly+rr*math.sin(a1),rr,rr,lx+rr*math.cos(a2),ly+rr*math.sin(a2),shade(fill,1.45),max(0.9,r*0.16))
+    return s+'<circle cx="%g" cy="%g" r="%g" fill="none" stroke="%s" stroke-width="%g"/>'%(cx,cy,r,line or ck_ink(fill),sw)
+def ck_limb(x1,y1,x2,y2,w,fill,line=None):
+    """a rounded tube (sleeve, forearm, strap) with its light side toward the top left"""
+    d="M%.2f %.2f L%.2f %.2f"%(x1,y1,x2,y2); L=math.hypot(x2-x1,y2-y1) or 1
+    nx,ny=-(y2-y1)/L,(x2-x1)/L
+    if nx+ny>0: nx,ny=-nx,-ny
+    o=w*0.17; dl="M%.2f %.2f L%.2f %.2f"%(x1+nx*o,y1+ny*o,x2+nx*o,y2+ny*o)
+    return ('<path d="%s" stroke="%s" stroke-width="%g" stroke-linecap="round"/>'%(d,line or ck_ink(fill),w+2*CK_LW)+
+            '<path d="%s" stroke="%s" stroke-width="%g" stroke-linecap="round"/>'%(d,shade(fill,0.78),w)+
+            '<path d="%s" stroke="%s" stroke-width="%.2f" stroke-linecap="round"/>'%(dl,fill,w*0.6))
+FIST_D="M-4.2 -3.4 Q-4.7 0 -4.2 3.4 Q-2 4.8 3.2 4.5 Q5.6 4.5 5 2.2 Q5.9 1.1 5.1 0 Q5.9 -1.1 5 -2.2 Q5.6 -4.5 3.2 -4.5 Q-2 -4.8 -4.2 -3.4 Z"
+def ck_fist(cx,cy,skin,a=0,side=1,line=None,wrist=True):
+    """a clenched fist seen from above: knuckle row toward angle a, thumb along the side given by side (+1/-1 of its own y)"""
+    ln=line or shade(skin,0.5); g='<g transform="translate(%.2f %.2f) rotate(%g)">'%(cx,cy,a)
+    if wrist: g+=ck_limb(-6.8,0,-3,0,5,skin,ln)
+    g+=ck_cel(FIST_D,skin,-2.4,-2.6,k=0.84,line=ln)
+    g+='<path d="M5 2.2 L3.3 2 M5.1 0 H3.3 M5 -2.2 L3.3 -2" stroke="%s" stroke-width="0.9" stroke-linecap="round"/>'%ln
+    g+=ck_limb(-1.9,3.6*side,2.2,3.1*side,2.5,skin,ln)
+    return g+'</g>'
+def ck_head(skin,cx=34,cy=32,r=10,eye="#2b1a12",brow=None):
+    """head from above: ears, skull, nose tip at the front, two eyes on the face side"""
+    ln=shade(skin,0.5); s=''
+    for ey in (cy-r+0.6,cy+r-0.6): s+='<ellipse cx="%g" cy="%g" rx="2.1" ry="2.6" fill="%s" stroke="%s" stroke-width="1.2"/>'%(cx-0.8,ey,shade(skin,0.88),ln)
+    s+=ck_ball(cx,cy,r,skin,line=ln,k=0.82,hl=False)
+    s+='<path d="M%g %g Q%g %g %g %g" stroke="%s" stroke-width="1.3" fill="%s" stroke-linecap="round"/>'%(cx+r-0.6,cy-1.8,cx+r+2.1,cy,cx+r-0.6,cy+1.8,ln,skin)
+    for ey in (cy-3.5,cy+3.5):
+        s+='<ellipse cx="%g" cy="%g" rx="1.15" ry="1.55" fill="%s"/>'%(cx+r*0.75,ey,eye)
+        if brow: s+='<path d="M%g %g l1.6 %g" stroke="%s" stroke-width="1.2" stroke-linecap="round"/>'%(cx+r*0.48,ey-(1.5 if ey<cy else -1.5),0.6 if ey<cy else -0.6,brow)
+    return s
+def ck_shadow(rx=14,ry=20.5,cx=31,cy=32): return '<ellipse cx="%g" cy="%g" rx="%g" ry="%g" fill="#000" opacity="0.18"/>'%(cx,cy,rx,ry)
+TORSO_D="M24 14.6 C28 11.6 35.6 12 38.8 15.6 C41.4 19.6 42 26 42 32 C42 38 41.4 44.4 38.8 48.4 C35.6 52 28 52.4 24 49.4 C20.2 45.6 19.6 38 19.6 32 C19.6 26 20.2 18.4 24 14.6 Z"
+def ck_torso(fill,line=None): return ck_cel(TORSO_D,fill,25,20,k=0.88,line=line)
+ARM_L=(28.5,15.6,37,16.3); ARM_R=(28.5,48.4,37,47.7)        # upper arms (shoulder -> elbow) on the body layer
+FIST_L=(42.6,16.6); FIST_R=(42.6,47.4)                       # fist centres (the Armament coat and fist wraps line up with these)
+
 HAIR=[("Black","#22212a"),("Brown","#6b3e1e"),("Blonde","#e8c35a"),("Red","#c0392b"),("Blue","#2f6fd6"),("White","#e6e6ee")]
 SKIN=["#ffdbb5","#f1c08e","#d39b6a","#a8714a","#6e4630"]
 OUTC=[("Red","#c8312f"),("Blue","#2a5db0"),("Green","#2f8f4e"),("Black","#2b2b33"),("White","#e8e8e8"),("Purple","#6d3fb3")]
@@ -208,57 +262,86 @@ HAIRSTYLES=["Spiky","Messy","Bandana","Tricorn"]
 OUTFITS=["Vest","Long Coat","Shirt"]
 STYLES=["Fruit User","Swordsman","Brawler"]
 
-# ---- character parts (64x64, facing right, center 32,32) ----
+# ---- player layers (64x64, facing right, centre 32,32): body (outfit + upper arms), skin (head + fists), hair ----
 def body_svg(style,col):
-    d=shade(col,0.6); b=""
-    if style==1:  # vest: white shirt sleeves + vest body
-        b+='<ellipse cx="32" cy="32" rx="11" ry="18" fill="#f2efe6" stroke="#8a8578" stroke-width="1.5"/>'
-        b+='<ellipse cx="31" cy="32" rx="11" ry="13.5" fill="%s" stroke="%s" stroke-width="1.5"/>'%(col,d)
-        b+='<path d="M37 26 L42 32 L37 38" fill="none" stroke="%s" stroke-width="1.5"/>'%d
-    elif style==2:  # long coat with tails + gold epaulettes
-        b+='<path d="M24 20 L8 24 L10 40 L24 44 Z" fill="%s" stroke="%s" stroke-width="1.5" stroke-linejoin="round"/>'%(shade(col,0.8),d)
-        b+='<ellipse cx="32" cy="32" rx="13" ry="20" fill="%s" stroke="%s" stroke-width="1.6"/>'%(col,d)
-        b+='<ellipse cx="31" cy="14.5" rx="5" ry="3.5" fill="#e9c24f" stroke="#9a7420" stroke-width="1"/>'
-        b+='<ellipse cx="31" cy="49.5" rx="5" ry="3.5" fill="#e9c24f" stroke="#9a7420" stroke-width="1"/>'
-    else:  # shirt with collar
-        b+='<ellipse cx="32" cy="32" rx="11" ry="18" fill="%s" stroke="%s" stroke-width="1.5"/>'%(col,d)
-        b+='<path d="M27 24 Q34 32 27 40" fill="none" stroke="%s" stroke-width="2.2" stroke-linecap="round"/>'%shade(col,1.35)
+    d=ck_ink(col); lt=shade(col,1.35); b=ck_shadow()
+    if style==1:    # vest over a cream shirt: puffed shirt sleeves come out of the armholes
+        sh="#f1ece0"
+        b+=ck_torso(sh)
+        for x1,y1,x2,y2 in (ARM_L,ARM_R): b+=ck_limb(x1,y1,x2,y2,7.6,sh)
+        vest="M24.5 16.4 C28.5 14 33.5 14.4 36.4 17.2 C39.6 21 40.6 26 40.6 32 C40.6 38 39.6 43 36.4 46.8 C33.5 49.6 28.5 50 24.5 47.6 C21 44.6 20.6 38 20.6 32 C20.6 26 21 19.4 24.5 16.4 Z"
+        b+=ck_cel(vest,col,26,21,k=0.88,line=d)
+        b+='<path d="M24.5 19.2 Q31 18 37.4 21.4 M24.5 44.8 Q31 46 37.4 42.6" stroke="%s" stroke-width="1.3" fill="none" stroke-linecap="round"/>'%lt
+        b+='<path d="M22.4 26 Q21.6 32 22.4 38" stroke="%s" stroke-width="1" fill="none" stroke-dasharray="1.6 1.4"/>'%lt
+    elif style==2:  # long coat: flared split tails, raised collar, cuffs and gold epaulettes
+        tail="M25 19 L10.2 21.6 Q7.6 32 10.2 42.4 L25 45 Z"
+        b+=ck_cel(tail,shade(col,0.86),20,24,k=0.9,line=d)
+        b+='<path d="M10 32 H21" stroke="%s" stroke-width="1.3"/>'%d
+        b+=ck_torso(col,d)
+        for x1,y1,x2,y2 in (ARM_L,ARM_R):
+            b+=ck_limb(x1,y1,x2,y2,7.8,col,d)
+            b+=ck_limb(x2-1.6,y2+(y2-y1)*0.0,x2+0.2,y2,8.4,"#e3b74a")
+        b+='<path d="M23.6 22 Q20 32 23.6 42" stroke="%s" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M23.6 22 Q20 32 23.6 42" stroke="%s" stroke-width="1.6" fill="none" stroke-linecap="round"/>'%(d,shade(col,0.88))
+        for ey,s in ((14.6,1),(49.4,-1)):
+            b+=ck_cel("M24.6 %g Q30.5 %g 35.2 %g Q30.5 %g 24.6 %g Z"%(ey,ey-3.6*s,ey,ey+3.6*s,ey),"#e9c24f",27,ey-1.5*s,k=0.82,line="#7a5414",sw=1.2)
+            b+=''.join('<path d="M%g %g v%g" stroke="#7a5414" stroke-width="0.9"/>'%(x,ey+2.6*s,1.6*s) for x in (27,29.4,31.8))
+    else:           # shirt: rolled sleeves, shoulder seams, collar points beside the neck
+        b+=ck_torso(col,d)
+        for x1,y1,x2,y2 in (ARM_L,ARM_R):
+            b+=ck_limb(x1,y1,x2-2.2,y2,7.4,col,d)
+            b+=ck_limb(x2-3.4,y2,x2-1.6,y2,8,lt,d)
+        b+='<path d="M26.5 15.6 Q31 21 37.6 22.6 M26.5 48.4 Q31 43 37.6 41.4" stroke="%s" stroke-width="1.1" fill="none" stroke-linecap="round"/>'%d
+        b+='<path d="M36 22.2 L40.4 24.6 L37.6 26.4 Z M36 41.8 L40.4 39.4 L37.6 37.6 Z" fill="%s" stroke="%s" stroke-width="1" stroke-linejoin="round"/>'%(lt,d)
     return svg(64,64,b)
-def skin_svg(c):
-    d=shade(c,0.7)
-    b='<circle cx="43" cy="17" r="4.5" fill="%s" stroke="%s" stroke-width="1.2"/>'%(c,d)
-    b+='<circle cx="43" cy="47" r="4.5" fill="%s" stroke="%s" stroke-width="1.2"/>'%(c,d)
-    b+='<circle cx="34" cy="32" r="10" fill="%s" stroke="%s" stroke-width="1.4"/>'%(c,d)
-    b+='<circle cx="41.8" cy="28.6" r="1.3" fill="#2b1a12"/><circle cx="41.8" cy="35.4" r="1.3" fill="#2b1a12"/>'
+def skin_svg(c,sword=False):
+    """head + fists. sword=True leaves out the right fist: the held-sword frame draws that hand gripping the hilt"""
+    b=ck_fist(FIST_L[0],FIST_L[1],c,side=1)
+    if not sword: b+=ck_fist(FIST_R[0],FIST_R[1],c,side=-1)
+    b+=ck_head(c)
     return svg(64,64,b)
+def _hair_hl(c): return shade(c,1.5) if c!="#e6e6ee" else "#ffffff"
 def hair_svg(style,c):
-    d=shade(c,0.6) if c!="#22212a" else "#000000"; b=""
-    if style==1:
+    d=shade(c,0.45) if c!="#22212a" else "#000000"; hl=_hair_hl(c); b=""
+    if style==1:    # spiky: a crown of swept-back spikes, three short spikes over the brow
         pts=[]
-        n=7
-        for i in range(n*2+1):
-            a=math.radians(95+170*i/(n*2))
-            r=15.5 if i%2==1 else 9
-            pts.append("%.1f,%.1f"%(30+r*math.cos(a),32-r*math.sin(a)))
-        b+='<polygon points="%s" fill="%s" stroke="%s" stroke-width="1.3" stroke-linejoin="round"/>'%(" ".join(pts),c,d)
-        b+='<circle cx="30" cy="32" r="10" fill="%s" stroke="%s" stroke-width="1.3"/>'%(c,d)
-        b+='<path d="M37 24 L41 27 M37 40 L41 37" stroke="%s" stroke-width="1.2"/>'%d
-    elif style==2:
-        for a in (120,155,190,225,260,95,285):
-            r=math.radians(a); b+='<circle cx="%.1f" cy="%.1f" r="4" fill="%s" stroke="%s" stroke-width="1.1"/>'%(30+9*math.cos(r),32-9*math.sin(r),c,d)
-        b+='<circle cx="30" cy="32" r="10" fill="%s"/>'%c
-        b+='<path d="M38 26 Q41 30 38 33" fill="none" stroke="%s" stroke-width="1.4"/>'%d
-    elif style==3:
-        b+='<circle cx="31" cy="23" r="3.2" fill="%s" stroke="%s"/><circle cx="31" cy="41" r="3.2" fill="%s" stroke="%s"/>'%(c,d,c,d)
-        b+='<path d="M21 31 L11 25 L13 32 L11 39 L21 33 Z" fill="#c9302c" stroke="#7d1a17" stroke-width="1.1" stroke-linejoin="round"/>'
-        b+='<ellipse cx="31" cy="32" rx="9.8" ry="10.3" fill="#d63c3c" stroke="#7d1a17" stroke-width="1.3"/>'
-        for (x,y) in ((27,27),(33,30),(28,36),(34,37),(31,32)):
-            b+='<circle cx="%s" cy="%s" r="1" fill="#ffe9e6"/>'%(x,y)
-    else:
-        b+='<path d="M24 32 L15 32" stroke="%s" stroke-width="3" stroke-linecap="round"/><circle cx="14" cy="32" r="3.2" fill="%s" stroke="%s"/>'%(c,c,d)
-        b+='<path d="M44 32 L21 14 Q18 32 21 50 Z" fill="#2a2321" stroke="#e0b84a" stroke-width="2" stroke-linejoin="round"/>'
-        b+='<circle cx="29" cy="32" r="7" fill="#3a302c" stroke="#1a1514"/>'
-        b+='<circle cx="29" cy="32" r="2" fill="#e0b84a"/>'
+        for i in range(17):
+            a=math.radians(78+204*i/16); r=16.2 if i%2 else 10.6
+            pts.append("%.1f,%.1f"%(31+r*math.cos(a),32+r*math.sin(a)))
+        star="M"+" L".join(pts)+" Z"
+        b+=ck_cel(star,c,26,24,k=0.88,line=d)
+        b+=ck_cel("M24 32 Q24 22 33 21.6 L41 25.4 L37.6 28.6 L41.4 32 L37.6 35.4 L41 38.6 L33 42.4 Q24 42 24 32 Z",c,28,26,k=0.86,line=d)
+        b+='<path d="M27 26 Q30 23.6 34 23.8 M26 30.4 Q27.4 27.6 30 26.8" stroke="%s" stroke-width="1.2" fill="none" stroke-linecap="round"/>'%hl
+    elif style==2:  # messy: lumpy locks all round the back, a curl falling over the brow
+        lobes=[]
+        n=9
+        for i in range(n+1):
+            a=math.radians(70+220*i/n); lobes.append((31.5+12.6*math.cos(a),32+12.6*math.sin(a)))
+        dd="M%.1f %.1f"%lobes[0]
+        for i in range(n):
+            a=math.radians(70+220*(i+0.5)/n); dd+=" Q%.1f %.1f %.1f %.1f"%(31.5+17*math.cos(a),32+17*math.sin(a),*lobes[i+1])
+        dd+=" Q38.8 36 40.6 32 Q38.8 28 %.1f %.1f Z"%lobes[0]
+        b+=ck_cel(dd,c,27,25,k=0.88,line=d)
+        b+='<path d="M33 23.4 Q39 25 40.4 29.6 Q37.4 28 35 28.6" fill="%s" stroke="%s" stroke-width="1.1" stroke-linejoin="round"/>'%(c,d)
+        b+='<path d="M22 27 Q25 30 23.6 34 M26.4 21.4 Q28 25 32 25.6 M26 42 Q27.6 38.6 31.4 38" stroke="%s" stroke-width="1" fill="none" stroke-linecap="round"/>'%d
+        b+='<path d="M25.6 25.4 Q28 22.6 31.6 22.4" stroke="%s" stroke-width="1.2" fill="none" stroke-linecap="round"/>'%hl
+    elif style==3:  # bandana: red cloth tied at the back with two tails; hair shows at the temples and the nape
+        red="#c9302c"; rd="#5e1310"
+        b+=ck_cel("M24 26 Q19 32 24 38 L15.6 41.6 Q14.2 38 12 37.6 Q16.6 34 14.6 32.6 Z",c,20,30,k=0.9,line=d)
+        b+=ck_cel("M22.6 31.4 L12.6 26.4 Q11 29.6 13.2 32.2 Z",red,16,28,k=0.86,line=rd)
+        b+=ck_cel("M22.6 32.6 L13 38.2 Q11.6 34.8 13.8 32.6 Z",shade(red,0.88),16,34,k=0.86,line=rd)
+        for ey,s in ((22.6,1),(41.4,-1)): b+='<path d="M33 %g q3.4 %g 6.2 %g" stroke="%s" stroke-width="3" fill="none" stroke-linecap="round"/>'%(ey,1.2*s,3.4*s,c)
+        b+=ck_cel("M24.2 32 Q24.2 22.2 33.4 21.6 Q38.6 22 39.8 27.4 Q40.6 32 39.8 36.6 Q38.6 42 33.4 42.4 Q24.2 41.8 24.2 32 Z",red,28,26,k=0.88,line=rd)
+        b+='<path d="M37.2 23.6 Q39.6 32 37.2 40.4" stroke="%s" stroke-width="1.3" fill="none"/>'%rd
+        b+=''.join('<circle cx="%g" cy="%g" r="0.95" fill="#f6ddd6"/>'%p for p in ((28,26),(33,25.6),(29.4,31.6),(34.4,32),(28,37.6),(33,38.2)))
+        b+=ck_ball(22.4,32,2.6,red,line=rd,hl=False)
+    else:           # tricorn: three-cornered hat from above, gold-trimmed brim, crown, a tied ponytail behind
+        b+=ck_limb(13,32,22,32,4.6,c,d)+'<path d="M19.4 29.6 V34.4" stroke="#c9302c" stroke-width="2.2"/>'
+        brim="M45 32 Q42 26.2 21.6 14.2 Q16.6 13 17 19 Q15 32 17 45 Q16.6 51 21.6 49.8 Q42 37.8 45 32 Z"
+        b+=ck_cel(brim,"#2e2622",28,24,k=0.9,line="#120e0c")
+        b+='<path d="M42.2 32 Q39.6 27.6 22.2 17.4 Q19.8 17 19.8 20.2 Q18.2 32 19.8 43.8 Q19.8 47 22.2 46.6 Q39.6 36.4 42.2 32 Z" fill="none" stroke="#d9b04a" stroke-width="1.3" stroke-linejoin="round"/>'
+        b+=ck_ball(28.4,32,7.4,"#3d332e",line="#120e0c",k=0.82)
+        b+='<path d="M24.6 27.2 Q28.4 25.4 32 27.2" stroke="#5a4a42" stroke-width="1" fill="none"/>'
+        b+='<circle cx="37.8" cy="32" r="1.6" fill="#e9c24f" stroke="#7a5414" stroke-width="0.8"/>'
     return svg(64,64,b)
 def gear_svg(i):
     if i==1:
