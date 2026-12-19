@@ -78,7 +78,8 @@ st.lst("IndDY",[72,90,46])   # CLICK badge height above each stand
 for n,v in (("IsClone",0),("Idx",1),("Part",""),("Dir",90),("Hov",0),("VX",0),("VY",0),("WP",1),("PT",0),("G",0),("Near",0),("TX",0),("TY",0),("VD",0),("Mv",0)): npc.var(n,v)
 for i,f in enumerate((W.rook,N.mara,N.brin,N.venn,N.sera,N.hale)): npc.costume("npc%d"%(i+1),f(),32,32)
 npc.costume("ship",W.ship_svg(False),110,42); npc.costume("ship_locked",W.ship_svg(True),110,42)
-for i,(f,cx_,cy_) in enumerate(((N.stand_sword,50,52),(N.stand_style,48,70),(N.stand_fruit,64,32))):
+STAND_ART=((N.stand_sword,50,52),(N.stand_style,48,70),(N.stand_fruit,64,32)); BOARD_C=(50,70)   # costume centres (also the Roof layer)
+for i,(f,cx_,cy_) in enumerate(STAND_ART):
     npc.costume("stand%d"%(STAND_I[i]),f(False),cx_,cy_); npc.costume("stand%d_h"%(STAND_I[i]),f(True),cx_,cy_)
 for i,k_ in enumerate(("sword","style","fruit")):
     for f_ in (1,2,3,4): npc.costume("ind%d_%d"%(STAND_I[i],f_),N.indicator(k_,f_),18,50)
@@ -94,7 +95,7 @@ npc.costume("room",svg(_rw,_rh,'<rect width="%d" height="%d" fill="#0c0a08"/><g 
 npc.costume("kade",SW.kade(),32,32); npc.costume("door_0",SW.door_glint(False),13,38); npc.costume("door_1",SW.door_glint(True),13,38)
 npc.costume("mat",SW.exit_mat(),23,9); npc.costume("seal_1",SW.seal(1),20,20); npc.costume("seal_2",SW.seal(2),20,20)
 # v0.11: chest + bounty board props, villagers (2-frame walk) and their greeting bubbles
-npc.costume("chest_0",L.chest(False),32,40); npc.costume("chest_1",L.chest(True),32,40); npc.costume("board",L.bounty_board(),50,70)
+npc.costume("chest_0",L.chest(False),32,40); npc.costume("chest_1",L.chest(True),32,40); npc.costume("board",L.bounty_board(),*BOARD_C)
 npc.costume("board_h",L.bounty_board().replace('stroke="#4a2c12" stroke-width="2.5"','stroke="#ffd34d" stroke-width="3.5"'),50,70)
 for k_ in range(len(L.VILLAGERS)):
     for s_ in (0,1): npc.costume("vil%d_%d"%(k_+1,s_),L.villager(k_,s_),32,32)
@@ -186,7 +187,7 @@ npc.script([clicked(), if_(and_(eq(V("IsClone"),1),not_(or_(eq(V("Part"),"mark")
 en=sprite("Enemy")
 for n,v in (("IsClone",0),("Role",""),("Slot",1),("T",1),("X",0),("Y",0),("HX",0),("HY",0),("HP",1),("MaxH",1),("State","dead"),
             ("Cd",0),("WindT",0),("Aggro",0),("Pat",1),("DirX",0),("DirY",0),("N",0),("HitP",0),("RespT",0),("Dmg",0),("D",0),
-            ("ddx",0),("ddy",0),("Ok",0),("OkI",0),("Flash",0),("Range",30),("Dir",90),("KX",0),("KY",0),("SX0",0),("SY0",0),
+            ("ddx",0),("ddy",0),("Ok",0),("OkI",0),("OkC",0),("OkCY",0),("Flash",0),("Range",30),("Dir",90),("KX",0),("KY",0),("SX0",0),("SY0",0),
             ("StunT",0),("BurnT",0),("BurnD",0),("BurnNext",0),("Squash",0),("Kb",0),("Sd",0),("DieT",0)): en.var(n,v)
 st.lst("EHPF",[10]*ECOUNT); st.lst("EBar",[0]*ECOUNT)
 for i,f in enumerate((W.bandit,W.raider)): en.costume("e%d"%(i+1),f(),32,32)
@@ -364,6 +365,34 @@ av.script([clone_start(), setv("IsClone",1), front(), rotstyle("all around"), sh
             # Moonfall leap: the body rises (scales up) and comes back down
             ifelse(lt(timer(),V("LeapEnd")),[setsize(add(100,mul(38,mathop("sin",mul(180,div(sub(timer(),V("LeapT0")),0.45))))))],[setsize(100)])]),
         ifelse(lt(sub(timer(),V("LastHurt")),0.12),[seteff("BRIGHTNESS",60)],[seteff("BRIGHTNESS",0)])])])])
+
+# ---------- Roof: the overhead layer (roofs, canopies, tents, stall awnings) drawn faded over the player while under one ----------
+# One clone per map tile, shown only next to the player. Shop stands and the bounty board are NPC sprites, so their art is
+# copied in at their fixed spots. RoofG (stage) fades it in/out; see M.overhead_tiles for why a faded copy is enough.
+UM=M.UNDER_M
+def _prop(svgs,ax,ay,cx,cy,over):
+    w_,h_=(float(svgs.split(k_+'="')[1].split('"')[0]) for k_ in ("width","height")); X_,Y_=M.S(ax,ay)
+    inner_=M._SHADOW.sub('',svgs[svgs.index('>')+1:svgs.rindex('</svg>')])
+    return (ax-cx,ay-(h_-cy),ax-cx+w_,ay+cy,'<g transform="translate(%.1f %.1f)">%s</g>'%(X_-cx,Y_-cy,inner_),
+            (ax-cx-UM,over,ax-cx+w_+UM,ay+cy+UM))
+_ax=lambda i: ACTORS[i-1][5:7]
+ROOF_PROPS=[_prop(STAND_ART[0][0](False),*_ax(STAND_I[0]),*STAND_ART[0][1:],M.SWORD_STAND[3]+8),   # blade rack (smithy wall behind)
+            _prop(STAND_ART[1][0](False),*_ax(STAND_I[1]),*STAND_ART[1][1:],M.STYLE_STAND[1]+13),  # sparring frame
+            _prop(STAND_ART[2][0](False),*_ax(STAND_I[2]),*STAND_ART[2][1:],M.STALL[1]+18),        # fruit stall awning
+            _prop(L.bounty_board(),*_ax(BOARD_I),*BOARD_C,_ax(BOARD_I)[1]-9)]
+ROOF_TILES=M.overhead_tiles(ROOF_PROPS); OVER=[it[5] for it in M.overhead_items(ROOF_PROPS)]
+st.lst("OX1",[o_[0] for o_ in OVER]); st.lst("OY1",[o_[1] for o_ in OVER]); st.lst("OX2",[o_[2] for o_ in OVER]); st.lst("OY2",[o_[3] for o_ in OVER])
+grid_lists("OG",OVER,0)
+rf=sprite("Roof"); rf.var("IsClone",0); rf.var("Idx",1); rf.var("CX",0); rf.var("CY",0)
+for i,svg_ in enumerate(ROOF_TILES): rf.costume("roof%d"%(i+1),svg_,MAP_TILES[i][1],MAP_TILES[i][2])
+rf.script([flag(), setv("IsClone",0), hide()])
+clear_on_screen_change(rf)
+rf.script([recv("Build Roof"), if_(eq(V("IsClone"),0),[setv("Idx",1), repeat(len(ROOF_TILES),[clone(), chv("Idx",1)])])])
+rf.script([clone_start(), setv("IsClone",1), costume(join("roof",V("Idx"))), front(),
+    setv("CX",item("TileX",V("Idx"))), setv("CY",item("TileY",V("Idx"))),
+    forever([ifelse(and_(and_(lt(V("RoofG"),100),eq(V("InDoor"),0)),
+                         and_(lt(mathop("abs",sub(V("PX"),V("CX"))),M.TILE/2+60),lt(mathop("abs",sub(V("PY"),V("CY"))),M.TILE/2+60))),
+                    [scr(V("CX"),V("CY")), seteff("GHOST",V("RoofG")), show()],[hide()])])])
 
 # ---------- Fx: hit effects, telegraphs, numbers, fruit moves + Haki (spawned from the Fx queue; every effect is a frame sequence) ----------
 fx=sprite("Fx")
