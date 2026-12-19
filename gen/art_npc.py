@@ -46,7 +46,9 @@ def _bust(skin,outfit,hair_back="",hair_front="",extra="",eye="#2b1a12",mouth="s
     sk=shade(skin,0.72); od=shade(outfit,0.6)
     b='<circle cx="50" cy="50" r="48" fill="#123063"/><circle cx="50" cy="50" r="48" fill="url(#pg)"/>'
     b+=hair_back
-    b+='<path d="M14 100 Q16 72 50 70 Q84 72 86 100 Z" fill="%s" stroke="%s" stroke-width="2"/>'%(outfit,od)
+    # shoulders: the bottom edge follows the frame circle (r 48), so the body never spills out of the ring
+    # (TurboWarp's renderer doesn't honour clip paths in costumes, so the shape itself has to fit)
+    b+='<path d="M18.3 86 Q19 72 50 70 Q81 72 81.7 86 A48 48 0 0 1 18.3 86 Z" fill="%s" stroke="%s" stroke-width="2"/>'%(outfit,od)
     if accent: b+=accent
     b+='<rect x="43" y="58" width="14" height="14" fill="%s"/>'%sk
     b+='<ellipse cx="50" cy="44" rx="19" ry="22" fill="%s" stroke="%s" stroke-width="1.8"/>'%(skin,sk)
@@ -162,7 +164,7 @@ def sail_mark():
 
 # ---------------------------------------------------------------- dialog window: portrait, name + title ribbon, text, option column
 # Bottom of the screen, nearly full width. Option buttons are separate clones (DLG_OPT_X, DLG_OPT_Y0 - DLG_OPT_DY*(k-1)).
-DLG_W,DLG_H=SCR_W-80,220; DLG_CY=-SCR_HH+14+DLG_H//2          # card size and its centre y on the stage
+DLG_W,DLG_H=SCR_W-16,220; DLG_CY=-SCR_HH+4+DLG_H//2          # card size and its centre y on the stage
 DLG_COL=DLG_W-276                                               # x of the divider; the option column is right of it
 DLG_OPT_X=-DLG_W//2+(DLG_COL+DLG_W)//2                          # stage x of the option buttons
 DLG_OPT_Y0=DLG_CY+DLG_H//2-60; DLG_OPT_DY=42                    # stage y of option 1, step between options
@@ -203,8 +205,8 @@ def shop_bg(title,keeper,portrait_svg,sub):
     b=panel(540,430,title,sub)
     inner=re.sub(r'^<svg[^>]*>','',portrait_svg); inner=re.sub(r'</svg>$','',inner)
     defs=re.findall(r'<defs>.*?</defs>',portrait_svg); inner=re.sub(r'<defs>.*?</defs>','',inner)
-    b=b.replace('</svg>','<g transform="translate(470 6) scale(0.58)">%s<circle cx="50" cy="50" r="48" fill="none" stroke="#f2c14e" stroke-width="4"/></g>'%inner+
-        txt(462,30,keeper,13,"#5a1408",anchor="end",font="Marker")+
+    b=b.replace('</svg>','<g transform="translate(482 9) scale(0.42)">%s<circle cx="50" cy="50" r="48" fill="none" stroke="#f2c14e" stroke-width="5"/></g>'%inner+
+        txt(472,27,keeper,14,"#5a1408",anchor="end",font="Marker")+
         coin().replace('cx="16" cy="17"','cx="322" cy="48"')+txt(338,54,"Gold",12,"#5a4a2a",anchor="start",extra='font-weight="bold"')+'</svg>')
     if defs: b=b.replace('<svg xmlns="http://www.w3.org/2000/svg" width="540" height="430" viewBox="0 0 540 430">','<svg xmlns="http://www.w3.org/2000/svg" width="540" height="430" viewBox="0 0 540 430"><defs>%s</defs>'%''.join(d[6:-7] for d in defs),1)
     return b
