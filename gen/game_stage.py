@@ -61,7 +61,7 @@ ACTORS=[("rook","Captain Rook","Harbor Captain",600,-930,600,-900),
         ("mara","Mara","Blade Smith",-440,-240,-440,-214),
         ("brin","Brin","Style Master",-820,385,-820,410),
         ("venn","Venn","Fruit Dealer",120,-322,120,-352),
-        ("sera","Sera","Island Guide",-5,-325,-5,-300),
+        ("sera","Sera","Island Guide",0,-317,0,-292),
         ("hale","Dockmaster Hale","Harbor Master",680,-1020,680,-990),
         ("ship","Starter Sloop","Your ship",680,-1135,M.SHIP_POS[0],M.SHIP_POS[1]),
         ("st1","Blade Stall","Mara's swords",-372,-240,-372,-212),
@@ -433,7 +433,10 @@ define(st,"haki conqueror",[],[
 # one entry point for every NPC, the ship and the shop stands (mouse click or E)
 st.lst("KadeDlg",["kade_0","kade_hint","kade_ret","kade_done"])
 define(st,"leave house",[],[setv("InDoor",0), setv("PX",HOUSE_DOOR[0]), setv("PY",HOUSE_DOOR[1]-28), setv("PDir",180), setv("DashN",0)])
-define(st,"interact",["i"],[
+# TalkI: the NPC who keeps facing the player while their dialog or shop is open (a stand's keeper, Hale for the sloop)
+_keeper={"ship":"hale","st1":"mara","st2":"brin","st3":"venn"}; _ai={a[0]:i+1 for i,a in enumerate(ACTORS)}
+st.var("TalkI",0); st.lst("TalkOf",[_ai[_keeper.get(a[0],a[0])] if i<NPC_COUNT or a[0] in _keeper or a[0]=="kade" else 0 for i,a in enumerate(ACTORS)])
+define(st,"interact",["i"],[setv("TalkI",item("TalkOf",Arg("i"))),
     if_(eq(Arg("i"),1),[   # Captain Rook: dialog follows quest progress
         ifelse(eq(V("QStep"),4),[setv("DialogId","done")],[
         ifelse(eq(V("QActive"),2),[setv("DialogId",join("turnin",V("QStep")))],[
