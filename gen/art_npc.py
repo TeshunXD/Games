@@ -148,15 +148,62 @@ def bust_ship():   # the sloop under sail, seen from the side, inside the r 48 f
     return svg(100,100,s)
 
 # ---------------------------------------------------------------- shop stands (clickable sprites drawn over the map)
+def _awning(x0,y0,n,sw,depth,cols,line,trim,flap=6):
+    """striped market awning seen from above-front: stripes with a lit back edge and a shaded front fold, a trim
+    band with rivets, and a scalloped valance (one flap per stripe, a tassel on every other one)"""
+    w=n*sw; g=''
+    for k in range(n): g+='<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s"/>'%(x0+k*sw,y0,sw,depth,cols[k%2])
+    g+='<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="#ffffff" opacity="0.2"/>'%(x0,y0,w,depth*0.28)
+    g+='<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="#1a0c22" opacity="0.14"/>'%(x0,y0+depth*0.68,w,depth*0.32)
+    g+='<path d="%s" stroke="#1a0c22" stroke-width="1" opacity="0.22"/>'%"".join("M%.1f %.1fv%.1f"%(x0+k*sw,y0,depth) for k in range(1,n))
+    g+='<path d="%s" stroke="#ffffff" stroke-width="1" opacity="0.3" fill="none"/>'%"".join("M%.1f %.1fq%.1f 2 %.1f 0"%(x0+k*sw+2,y0+depth*0.5,sw/2-2,sw-4) for k in range(n))
+    g+='<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="none" stroke="%s" stroke-width="1.6"/>'%(x0,y0,w,depth,line)
+    for k in range(n):
+        x=x0+k*sw; c=shade(cols[k%2],0.86)
+        g+='<path d="M%.1f %.1fh%.1fv%.1fq%.1f %.1f %.1f 0Z" fill="%s" stroke="%s" stroke-width="1.2" stroke-linejoin="round"/>'%(x,y0+depth,sw,flap*0.4,-sw/2,flap*1.2,-sw,c,line)
+        if k%2: g+='<circle cx="%.1f" cy="%.1f" r="1.6" fill="%s" stroke="%s" stroke-width="0.8"/>'%(x+sw/2,y0+depth+flap*1.05,trim,shade(trim,0.5))
+    g+='<rect x="%.1f" y="%.1f" width="%.1f" height="4" rx="1" fill="%s" stroke="%s" stroke-width="1"/>'%(x0-1,y0-1.5,w+2,trim,shade(trim,0.45))
+    g+='<path d="%s" fill="%s"/>'%("".join("M%.1f %.1fa.9 .9 0 1 0 1.8 0a.9 .9 0 1 0 -1.8 0"%(x0+4+k*(w-8)/7,y0+0.5) for k in range(8)),shade(trim,1.4))
+    return g
+def _post(x,y0,y1):
+    return ('<rect x="%.1f" y="%.1f" width="5" height="%.1f" rx="1" fill="#7a4c24" stroke="#3a2210" stroke-width="1.2"/>'%(x,y0,y1-y0)+
+            '<path d="M%.1f %.1fV%.1f" stroke="#a8743f" stroke-width="1.4"/>'%(x+1.6,y0+1,y1-1))
+def _counter(x,y,w,h,top=6):
+    """wooden counter: lit top board with a front lip, plank front with end boards and nail heads"""
+    g='<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="#94602f" stroke="#40240c" stroke-width="1.5"/>'%(x+2,y+top,w-4,h)
+    g+='<path d="%s" stroke="#6a4018" stroke-width="1"/>'%"".join("M%.1f %.1fh%.1f"%(x+3,y+top+h*k/3,w-6) for k in (1,2))
+    g+='<rect x="%.1f" y="%.1f" width="6" height="%.1f" fill="#7a4c22" stroke="#40240c" stroke-width="1"/><rect x="%.1f" y="%.1f" width="6" height="%.1f" fill="#7a4c22" stroke="#40240c" stroke-width="1"/>'%(x+2,y+top,h,x+w-8,y+top,h)
+    g+='<path d="%s" fill="#3a2210"/>'%"".join("M%.1f %.1fa.8 .8 0 1 0 1.6 0a.8 .8 0 1 0 -1.6 0"%(x+5,y+top+h*k/3-1.5) for k in (1,2,3))
+    g+='<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="1.5" fill="#c48c50" stroke="#40240c" stroke-width="1.5"/>'%(x,y,w,top+1)
+    g+='<path d="M%.1f %.1fh%.1f" stroke="#e6b47a" stroke-width="1.2" stroke-linecap="round"/>'%(x+3,y+1.8,w-6)
+    return g
+def _heap(xs,y,r,col,line=None):
+    """a heap of round fruit: back row then front row, each ck-shaded"""
+    g=''
+    for k,x in enumerate(xs): g+=ck_ball(x,y-r*0.9 if k%2 else y,r,col,line=line,sw=1)
+    return g
 def stand_sword(hover=False):
-    """weapon-rack booth, 96x70: blue awning, crossed blades on a rack, price board"""
-    g='<ellipse cx="50" cy="62" rx="44" ry="7" fill="#0b2a10" opacity="0.25"/>'
-    g+='<rect x="10" y="30" width="76" height="28" rx="3" fill="#8a5a2a" stroke="#4a2c12" stroke-width="2"/>'
-    for k in range(5): g+='<path d="M%d 30 V58" stroke="#6b4020" stroke-width="1.4"/>'%(22+k*13)
-    for k,c in enumerate(("#e1e6ee","#c9b9a0","#f2f6fa")):   # blades leaning in the rack
-        x=24+k*22; g+='<path d="M%d 50 L%d 14" stroke="%s" stroke-width="4" stroke-linecap="round"/><path d="M%d 48 h10" stroke="#e0b84a" stroke-width="3" stroke-linecap="round"/>'%(x,x+8,c,x-4)
-    for k in range(6): g+='<path d="M%d 4 h16 v10 q-8 6 -16 0 Z" fill="%s"/>'%(2+k*16,"#3c5c8a" if k%2==0 else "#f2efe6")
-    g+='<rect x="2" y="2" width="96" height="4" fill="#24395a"/>'
+    """blade stall, 100x70: striped blue awning, pegboard with three hung blades (broadsword, saber, cleaver),
+    counter with a crate of hilts, a whetstone and an oil flask"""
+    g='<ellipse cx="54" cy="63" rx="46" ry="6.5" fill="#0b2a10" opacity="0.25"/><path d="M16 22H96V64H18Z" fill="#0b2a10" opacity="0.14"/>'
+    g+='<rect x="12" y="12" width="76" height="32" fill="#6e4422" stroke="#3a2210" stroke-width="1.5"/>'
+    g+='<path d="%s" stroke="#56331a" stroke-width="1"/>'%"".join("M%d 13V43"%(12+k*12.6) for k in range(1,6))
+    g+='<path d="%s" fill="#3a2210"/>'%"".join("M%d %da.9 .9 0 1 0 1.8 0a.9 .9 0 1 0 -1.8 0"%(x,y) for x in range(18,86,10) for y in (17,38))
+    # broadsword
+    g+='<g transform="rotate(-12 30 28)"><path d="M27 15h6v24l-3 4l-3 -4Z" fill="#dfe6ee" stroke="#4a5562" stroke-width="1.2" stroke-linejoin="round"/><path d="M28.6 16v22" stroke="#ffffff" stroke-width="1"/><path d="M23 14h14" stroke="#c9a040" stroke-width="3" stroke-linecap="round"/><path d="M30 13V7" stroke="#5a3418" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="6" r="2" fill="#c9a040" stroke="#6b4a10" stroke-width="0.8"/></g>'
+    # curved saber
+    g+='<path d="M50 14Q58 26 52 42Q50 36 48 30Q50 22 48 14Z" fill="#d4dce6" stroke="#4a5562" stroke-width="1.2" stroke-linejoin="round"/><path d="M49.6 16Q52 24 50 32" stroke="#ffffff" stroke-width="1" fill="none"/>'
+    g+='<path d="M44 13.5Q49 16 55 13" stroke="#b07a2a" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M49 12V6" stroke="#2a3a5a" stroke-width="3" stroke-linecap="round"/>'
+    # cleaver
+    g+='<g transform="rotate(10 70 28)"><path d="M65 16h11v18q-5 5 -11 2Z" fill="#c4ccd6" stroke="#4a5562" stroke-width="1.2" stroke-linejoin="round"/><path d="M66.5 18v14" stroke="#eef2f6" stroke-width="1.2"/><circle cx="73" cy="19" r="1.4" fill="#6e7884"/><path d="M70.5 15V8" stroke="#5a3418" stroke-width="3.2" stroke-linecap="round"/></g>'
+    g+=_post(7,8,62)+_post(88,8,62)
+    g+=_counter(6,42,88,12)
+    # crate of hilts on the counter, whetstone, oil flask
+    g+='<rect x="12" y="34" width="20" height="10" fill="#a8743a" stroke="#4a2c12" stroke-width="1.2"/><path d="M12 39h20" stroke="#6b4422" stroke-width="1"/>'
+    g+='<path d="M16 34l-2 -7M21 34l1 -8M27 34l3 -6" stroke="#5a3418" stroke-width="2.4" stroke-linecap="round"/><path d="M12.6 27h3M20.4 26h3.4M28.6 28h3" stroke="#c9a040" stroke-width="1.8" stroke-linecap="round"/>'
+    g+='<rect x="56" y="38" width="14" height="5" rx="1.5" fill="#8c8f96" stroke="#3e4248" stroke-width="1"/><path d="M58 39.4h9" stroke="#b6bac0" stroke-width="1"/>'
+    g+='<path d="M76 43v-5q0 -2 2 -3v-2h2v2q2 1 2 3v5Z" fill="#6a8a3a" stroke="#2e3e1a" stroke-width="1"/><path d="M77.4 41v-3" stroke="#a8c86a" stroke-width="0.9"/>'
+    g+=_awning(2,2,6,16,9,("#3c5c8a","#f2efe6"),"#1c2c48","#c9a040",flap=5)
     if hover: g+='<rect x="1" y="1" width="98" height="66" rx="6" fill="none" stroke="#ffd34d" stroke-width="3"/>'
     return svg(100,70,g)
 def stand_style(hover=False):
@@ -169,15 +216,31 @@ def stand_style(hover=False):
     if hover: g+='<rect x="2" y="6" width="92" height="70" rx="6" fill="none" stroke="#ffd34d" stroke-width="3"/>'
     return svg(96,80,g)
 def stand_fruit(hover=False):
-    """fruit stall, 130x64 (same footprint as the old map stall): violet awning, crates of strange fruit, glowing jar"""
-    g='<rect x="10" y="12" width="120" height="52" fill="#0b2a10" opacity="0.2"/>'
-    for k in range(8): g+='<rect x="%.1f" y="2" width="15" height="34" fill="%s"/>'%(4+k*15,"#7b3fb3" if k%2==0 else "#f4ecff")
-    g+='<path d="M4 36 %s" fill="#7b3fb3"/>'%" ".join("q7.5 8 15 0" for _ in range(8))
-    g+='<rect x="4" y="2" width="120" height="5" fill="#e9c24f"/>'
-    g+='<rect x="8" y="42" width="112" height="18" rx="2" fill="#a0703a" stroke="#5a3a1a" stroke-width="2"/>'
-    for k,(c,s) in enumerate((("#ffe34d","#b8860b"),("#ff8a27","#c2410c"),("#9aabbb","#4a5560"),("#40d7d1","#1a7a76"),("#e0463a","#7a1a17"),("#7be08a","#2a8a4a"))):
-        x=18+k*18; g+='<circle cx="%d" cy="50" r="6" fill="%s" stroke="%s" stroke-width="1.5"/><path d="M%d 44 q2 -4 5 -3" stroke="#3a7a2a" stroke-width="1.6" fill="none"/>'%(x,c,s,x)
-        g+='<path d="M%d 48 q2 2 0 4" stroke="#fff" stroke-width="1" fill="none" opacity="0.7"/>'%(x-2)
+    """fruit stall, 130x64 (same footprint as the old map stall): violet striped awning on posts, plank counter,
+    a crate of spark-yellow fruit, a basket of ember-orange, a glowing jar, a pyramid of red, a crate of green and
+    grey stone-fruit, price cards"""
+    g='<path d="M12 14H127L126 63H14Z" fill="#0b2a10" opacity="0.2"/>'
+    g+=_post(3,10,62)+_post(119,10,62)
+    g+=_counter(5,37,118,15)
+    # crate of yellow fruit (left)
+    g+='<rect x="11" y="33" width="28" height="11" fill="#b07a3e" stroke="#4a2c12" stroke-width="1.3"/><path d="M11 38.5h28M25 33v11" stroke="#7a4c22" stroke-width="1"/>'
+    g+=_heap((15,19,23,27,31,35),33,4,"#ffd84a")
+    g+='<rect x="30" y="38" width="9" height="6" fill="#fffaea" stroke="#8a7a52" stroke-width="0.8"/><path d="M32 40.4h5M32 42h3" stroke="#5a4a2a" stroke-width="0.8"/>'
+    # woven basket of orange fruit
+    g+='<path d="M43 34Q54 30 65 34L63 44H45Z" fill="#c8954a" stroke="#5a3a14" stroke-width="1.3" stroke-linejoin="round"/><path d="M45 37h19M46 40.5h17" stroke="#8a5e24" stroke-width="1" stroke-dasharray="2 1.4"/>'
+    g+=_heap((47,51,55,59,62),33,4,"#ff8a27")
+    # glowing jar with a swirled teal fruit
+    g+='<circle cx="74" cy="33" r="11" fill="#40d7d1" opacity="0.18"/><rect x="68" y="25" width="12" height="18" rx="4" fill="#d8f4f2" opacity="0.55" stroke="#4a8a88" stroke-width="1.2"/>'
+    g+=ck_ball(74,35,4.6,"#40d7d1",line="#1a7a76",sw=1)+'<path d="M71.6 34.4q2.4 -3 4.6 0q-2 2.6 -4.6 0" stroke="#e8fffd" stroke-width="0.9" fill="none"/>'
+    g+='<rect x="67.5" y="23" width="13" height="3.4" rx="1" fill="#8a5a2a" stroke="#40240c" stroke-width="1"/><path d="M70 28v10" stroke="#ffffff" stroke-width="1.2" opacity="0.6"/>'
+    # pyramid of red fruit on a cloth
+    g+='<path d="M84 43L86 36H104L106 43Z" fill="#e8dcc0" stroke="#8a7a52" stroke-width="1"/>'
+    g+=_heap((88,93,98,103),40,3.6,"#e0463a")+_heap((90.5,95.5,100.5),35,3.6,"#e8584a")+ck_ball(95.5,30.6,3.6,"#f06a5a",sw=1)
+    # crate of green fruit with two grey stone-fruit on top
+    g+='<rect x="108" y="33" width="13" height="11" fill="#b07a3e" stroke="#4a2c12" stroke-width="1.3"/><path d="M108 38.5h13" stroke="#7a4c22" stroke-width="1"/>'
+    g+=_heap((111,115,118.5),33,3.4,"#7be08a")+ck_ball(113,28.6,3.4,"#9aabbb",sw=1)
+    g+='<path d="%s" stroke="#3a7a2a" stroke-width="1.3" fill="none" stroke-linecap="round"/>'%"".join("M%.1f %.1fq1.5 -2.6 3.6 -2"%(x,y) for x,y in ((19,28.4),(27,28.4),(51,28.4),(59,28.4),(93,30.6),(115,28.8)))
+    g+=_awning(4,2,8,15,22,("#7b3fb3","#f4ecff"),"#3a1f5a","#e9c24f",flap=6)
     if hover: g+='<rect x="2" y="1" width="124" height="62" rx="6" fill="none" stroke="#ffd34d" stroke-width="3"/>'
     return svg(128,64,g)
 

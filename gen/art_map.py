@@ -1,5 +1,5 @@
 # Driftwood Cay v2 — 3200x2400 world, drawn as 12 vector tiles (800x800). All original art.
-import math, random
+import math, random, re
 from lib import txt, shade
 
 WW,WH=3200,2400; HW,HH=WW//2,WH//2; TILE=800
@@ -83,71 +83,223 @@ ZONES=[("Driftwood Village",-100,-330,560),("Bandit Camp",900,530,300),("Whisper
 
 # ======================= ART HELPERS (svg coords) =======================
 def shadow_ellipse(X,Y,rx,ry,op=0.22): return '<ellipse cx="%.1f" cy="%.1f" rx="%.1f" ry="%.1f" fill="#0b2a10" opacity="%.2f"/>'%(X,Y,rx,ry,op)
-def broadleaf(x,y,r,seed,pal=0):
-    rnd=random.Random(seed); X,Y=S(x,y)
-    pals=[("#2f7d32","#43a047","#66bb6a","#9ccc65"),("#2e6b3a","#3f8f4f","#5fb36b","#a5d6a7"),("#4a7a22","#6a9e2a","#8fc13c","#c5e17a")]
-    d,m,l,h=pals[pal]
-    o=shadow_ellipse(X+r*0.35,Y+r*0.45,r*1.05,r*0.85,0.25)
-    o+='<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="3" fill="#6b4422"/>'%(X-r*0.12,Y,r*0.24,r*0.55)
-    blobs=[(rnd.uniform(0,6.28),rnd.uniform(0.45,0.62)) for _ in range(7)]
-    for a,k in blobs: o+='<circle cx="%.1f" cy="%.1f" r="%.1f" fill="%s"/>'%(X+r*k*math.cos(a),Y+r*k*math.sin(a)*0.9,r*0.55,d)
-    o+='<circle cx="%.1f" cy="%.1f" r="%.1f" fill="%s"/>'%(X,Y,r*0.78,d)
-    for a,k in blobs: o+='<circle cx="%.1f" cy="%.1f" r="%.1f" fill="%s"/>'%(X+r*k*0.8*math.cos(a)-r*0.06,Y+r*k*0.8*math.sin(a)*0.9-r*0.08,r*0.45,m)
-    for i in range(5):
-        a=rnd.uniform(3.4,5.6); k=rnd.uniform(0.15,0.5)
-        o+='<circle cx="%.1f" cy="%.1f" r="%.1f" fill="%s"/>'%(X+r*k*math.cos(a),Y+r*k*math.sin(a),r*rnd.uniform(0.22,0.32),l)
-    for i in range(10):
-        a=rnd.uniform(0,6.28); k=rnd.uniform(0.2,0.8); cx,cy=X+r*k*math.cos(a),Y+r*k*math.sin(a)
-        o+='<path d="M%.1f %.1f q%.1f %.1f %.1f 0" fill="none" stroke="%s" stroke-width="1.6" stroke-linecap="round" opacity="0.8"/>'%(cx-3,cy,3,-3,6,d if k>0.5 else h)
-    o+='<circle cx="%.1f" cy="%.1f" r="%.1f" fill="%s" opacity="0.55"/>'%(X-r*0.3,Y-r*0.35,r*0.16,h)
-    if pal==2:
-        for i in range(4):
-            a=rnd.uniform(0,6.28); k=rnd.uniform(0.2,0.6)
-            o+='<circle cx="%.1f" cy="%.1f" r="3.2" fill="#e0463a" stroke="#7a1a10" stroke-width="0.8"/>'%(X+r*k*math.cos(a),Y+r*k*math.sin(a))
+# ---------------- scenery kit: trees and bushes are drawn once as <symbol>s and placed with <use> ----------------
+# Light from the top left, shadow tone to the lower right, one dark outline in the part's own hue (same rules as ck_*).
+# Symbols are drawn at 2x (nominal tree radius 40 -> R=80) with whole-number coordinates and scaled down where placed;
+# a tile's <defs> only carries the symbols that tile uses.
+SYMS={}
+SH="#0b2a10"
+def _mix(a,b,t):
+    t=max(0.0,min(1.0,t)); a=a.lstrip('#'); b=b.lstrip('#')
+    return '#%02x%02x%02x'%tuple(round(int(a[i:i+2],16)*(1-t)+int(b[i:i+2],16)*t) for i in (0,2,4))
+def _lit(dx,dy):
+    """-1..1: how much a direction faces the light (top left)"""
+    L=math.hypot(dx,dy) or 1; return -(dx+dy)/(L*1.4142)
+def _P(pts): return "M"+" ".join("%d %d"%(round(x),round(y)) for x,y in pts)+"Z"
+def _circ(x,y,r): return "M%d %da%g %g 0 1 0 %g 0a%g %g 0 1 0 %g 0"%(round(x-r),round(y),r,r,2*r,r,r,-2*r)
+def _arc(cx,cy,r,a1,a2):
+    a1,a2=math.radians(a1),math.radians(a2)
+    return "M%d %dA%d %d 0 0 1 %d %d"%(round(cx+r*math.cos(a1)),round(cy+r*math.sin(a1)),round(r),round(r),round(cx+r*math.cos(a2)),round(cy+r*math.sin(a2)))
+def _blob(cx,cy,r,rnd,n=None,jit=0.1,flat=(0.56,0.82)):
+    """a leaf clump: a ring of small outward arcs (scalloped, slightly irregular)"""
+    n=n or max(6,int(r/3.1)); ph=rnd.uniform(0,6.28); pts=[]
+    for i in range(n):
+        a=ph+2*math.pi*(i+rnd.uniform(-0.14,0.14))/n; rr=r*(1+rnd.uniform(-jit,jit))
+        pts.append((round(cx+rr*math.cos(a)),round(cy+rr*math.sin(a))))
+    d="M%d %d"%pts[0]
+    for i in range(n):
+        x1,y1=pts[i]; x2,y2=pts[(i+1)%n]; ar=max(1,round(math.hypot(x2-x1,y2-y1)*rnd.uniform(*flat)))
+        d+="A%d %d 0 0 1 %d %d"%(ar,ar,x2,y2)
+    return d+"Z"
+def _gshadow(cx,cy,rx,ry,op=0.3,col=SH):
+    """soft ground shadow: two stacked translucent ellipses"""
+    return ('<ellipse cx="%d" cy="%d" rx="%d" ry="%d" fill="%s" opacity="%.2f"/>'%(cx,cy,rx,ry,col,op*0.5)+
+            '<ellipse cx="%d" cy="%d" rx="%d" ry="%d" fill="%s" opacity="%.2f"/>'%(cx-rx*0.08,cy-ry*0.1,rx*0.78,ry*0.74,col,op*0.6))
+def _sym(sid,body): SYMS[sid]='<symbol id="%s" overflow="visible">%s</symbol>'%(sid,body)
+def use(sid,x,y,sc,seed=0):
+    """place symbol sid at world (x,y), scale sc (with a tiny per-instance stretch so neighbours differ)"""
+    X,Y=S(x,y); k=random.Random(seed*7+3); sx=sc*k.uniform(0.95,1.05); sy=sc*k.uniform(0.95,1.05)
+    return '<use href="#%s" transform="translate(%.1f %.1f) scale(%.3f %.3f)"/>'%(sid,X,Y,sx,sy)
+
+BARK=("#7a4e2a","#56341a","#a2723f","#33200f")
+def _trunk(rnd,bark=BARK):
+    """visible trunk foot under the canopy: flared roots, bark grain, light left edge (R=80 coords)"""
+    b,bd,bl,ln=bark; j=lambda: rnd.randint(-2,2)
+    o='<ellipse cx="3" cy="40" rx="15" ry="6" fill="#1a1208" opacity="0.45"/>'
+    o+='<path d="M-8 18L-10 46Q-12 52 %d 55Q-13 57 -6 56Q-2 62 3 %dQ4 56 8 56Q18 58 %d 53Q13 51 10 45L8 18Z" fill="%s" stroke="%s" stroke-width="2.6" paint-order="stroke" stroke-linejoin="round"/>'%(-25+j(),61+j(),27+j(),b,ln)
+    o+='<path d="M2 18L8 18L10 45Q13 51 27 53Q18 58 8 56Q4 56 3 61Q2 48 2 18Z" fill="%s"/>'%bd
+    o+='<path d="M-6 24L-7 46M-12 53Q-18 54 -21 55" stroke="%s" stroke-width="2.4" stroke-linecap="round" fill="none"/>'%bl
+    o+='<path d="M-2 28l1 9M5 32l-1 10M-4 43l2 6M14 53l6 0" stroke="%s" stroke-width="1.2" opacity="0.7" fill="none"/>'%ln
     return o
-def pine(x,y,r,seed):
-    rnd=random.Random(seed); X,Y=S(x,y)
-    o=shadow_ellipse(X+r*0.3,Y+r*0.4,r*0.95,r*0.8,0.25)
-    for lvl,(k,c) in enumerate(((1.0,"#1f5a33"),(0.78,"#2a7240"),(0.56,"#3b8c50"),(0.34,"#56a866"))):
-        pts=[]; n=9; rot=rnd.uniform(0,6.28)
-        for i in range(n*2):
-            a=rot+math.pi*i/n; rr=r*k*(1 if i%2==0 else 0.62)
-            pts.append("%.1f,%.1f"%(X+rr*math.cos(a),Y+rr*math.sin(a)))
-        o+='<polygon points="%s" fill="%s" stroke="%s" stroke-width="1" stroke-linejoin="round"/>'%(" ".join(pts),c,shade(c,0.75))
-    o+='<circle cx="%.1f" cy="%.1f" r="%.1f" fill="#7fc98f"/>'%(X-r*0.05,Y-r*0.05,r*0.1)
-    return o
-def palm(x,y,s,seed):
-    rnd=random.Random(seed); X,Y=S(x,y); o=''
-    o+=shadow_ellipse(X+14*s,Y+16*s,34*s,26*s,0.22)
-    lean=rnd.uniform(-0.6,0.6)
-    o+='<path d="M%.1f %.1f Q%.1f %.1f %.1f %.1f" stroke="#8a5a2a" stroke-width="%.1f" fill="none" stroke-linecap="round"/>'%(X+lean*20*s,Y+22*s,X+lean*8*s,Y+10*s,X,Y,9*s)
-    for k in range(3): o+='<path d="M%.1f %.1f h%.1f" stroke="#6b4422" stroke-width="1.4"/>'%(X+lean*(16-k*5)*s-4*s,Y+(18-k*5)*s,8*s)
-    n=8
-    for k in range(n):
-        a=k*2*math.pi/n+rnd.uniform(-0.2,0.2); L=rnd.uniform(36,44)*s
-        ex,ey=X+L*math.cos(a),Y+L*math.sin(a)*0.92
-        bx,by=X+L*0.55*math.cos(a+0.25),Y+L*0.55*math.sin(a+0.25)*0.92
-        nx,ny=-math.sin(a),math.cos(a)
-        o+='<path d="M%.1f %.1f Q%.1f %.1f %.1f %.1f Q%.1f %.1f %.1f %.1f Z" fill="#2f8a3a"/>'%(X+nx*3,Y+ny*3,bx+nx*9*s,by+ny*9*s,ex,ey,bx-nx*9*s,by-ny*9*s,X-nx*3,Y-ny*3)
-        for t in (0.3,0.45,0.6,0.75,0.88):
-            px=X+(ex-X)*t+(bx-(X+ex)/2)*t*(1-t)*2; py=Y+(ey-Y)*t+(by-(Y+ey)/2)*t*(1-t)*2
-            w=9*s*(1-t*0.6)
-            o+='<path d="M%.1f %.1f L%.1f %.1f M%.1f %.1f L%.1f %.1f" stroke="#1f6b2a" stroke-width="1.2" stroke-linecap="round"/>'%(px,py,px+nx*w+math.cos(a)*5*s,py+ny*w+math.sin(a)*5*s,px,py,px-nx*w+math.cos(a)*5*s,py-ny*w+math.sin(a)*5*s)
-        o+='<path d="M%.1f %.1f Q%.1f %.1f %.1f %.1f" stroke="#7cc75a" stroke-width="%.1f" fill="none" stroke-linecap="round"/>'%(X,Y,bx,by,ex,ey,2*s)
-    for k in range(3):
-        a=k*2.1+0.4; o+='<circle cx="%.1f" cy="%.1f" r="%.1f" fill="#6b3e1a" stroke="#3a1e0a" stroke-width="1"/>'%(X+5*s*math.cos(a),Y+5*s*math.sin(a),4.2*s)
-    return o
+
+# canopy styles: outer ring count, ring distance, clump radius, inner clumps
+CANOPY={"round":((8,9,10),(0.42,0.54),(0.27,0.35),(4,5)),
+        "fluffy":((10,11,12),(0.44,0.56),(0.22,0.29),(5,6)),
+        "broad":((9,10,11),(0.46,0.58),(0.26,0.33),(5,6,7)),
+        "bush":((6,7),(0.42,0.5),(0.34,0.42),(2,3))}
+def sym_canopy(sid,pal,seed,style="round",trunk=True,fruit=None,cyf=-0.36,squash=0.88,R=80):
+    """layered leaf canopy seen from above: silhouette (outlined), then clump by clump from the shadowed back to the
+    lit top: each clump has a body tone, a light tone pulled to its top left, a highlight; leaf ticks, sun flecks,
+    rim light; optional fruit"""
+    rnd=random.Random(seed); deep,shd,mid,lit,hi=pal
+    no,dr,cr,ni=CANOPY[style]
+    cx0,cy0=0,cyf*R
+    o=_gshadow(0.2*R,(cyf+0.78)*R if trunk else 0.25*R,1.02*R,0.6*R)
+    if trunk: o+=_trunk(rnd)
+    n=rnd.choice(no); ph=rnd.uniform(0,6.28); outer=[]
+    for i in range(n):
+        a=ph+2*math.pi*(i+rnd.uniform(-0.2,0.2))/n; d=R*rnd.uniform(*dr); r=R*rnd.uniform(*cr)
+        outer.append((cx0+d*math.cos(a),cy0+d*math.sin(a)*squash,r))
+    m=rnd.choice(ni); ph2=ph+rnd.uniform(0,1); inner=[]
+    for i in range(m):
+        a=ph2+2*math.pi*(i+rnd.uniform(-0.2,0.2))/m; d=R*rnd.uniform(0.17,0.26)*(dr[0]/0.42); r=R*rnd.uniform(0.21,0.27)*(cr[1]/0.35)
+        inner.append((cx0+d*math.cos(a),cy0+d*math.sin(a)*squash,r))
+    top=[(cx0-0.07*R,cy0-0.09*R,R*0.23*(cr[1]/0.35))]
+    blobs=[_blob(*c,rnd) for c in outer]
+    sil="".join(blobs)+_blob(cx0,cy0,R*(dr[0]+cr[0]*0.6),rnd,jit=0.04)
+    o+='<path d="%s" fill="%s" stroke="%s" stroke-width="5" paint-order="stroke" stroke-linejoin="round"/>'%(sil,shd,deep)
+    order=sorted(zip(outer,blobs,[0]*n),key=lambda c:_lit(c[0][0]-cx0,c[0][1]-cy0))
+    order+=[(c,_blob(*c,rnd),1) for c in inner]+[(c,_blob(*c,rnd),2) for c in top]
+    ticks_d=ticks_l=rim=flecks=''
+    for (cx,cy,r),d,tier in order:
+        t=(_lit(cx-cx0,cy-cy0)+1)/2
+        t=min(1,t+0.3) if tier==1 else (1.0 if tier==2 else t)
+        body=_mix(shd,mid,0.15+0.5*t); light=_mix(mid,lit,0.25+0.75*t)
+        ax,ay=round(cx-0.42*r),round(cy-0.48*r)
+        o+='<path d="%s" fill="%s" stroke="%s" stroke-width="2" stroke-linejoin="round"/>'%(d,body,_mix(deep,body,0.35))
+        o+='<path d="%s" fill="%s" transform="translate(%d %d) scale(.72) translate(%d %d)"/>'%(d,light,ax,ay,-ax,-ay)
+        if t>0.3: o+='<path d="%s" fill="%s"/>'%(_blob(cx-0.32*r,cy-0.38*r,0.33*r,rnd,n=5),_mix(lit,hi,t*0.9))
+        for k in range(2):
+            a=rnd.uniform(0.15,1.45); px,py=cx+0.74*r*math.cos(a),cy+0.74*r*math.sin(a)
+            ticks_d+="M%d %dq3 -4 7 -1"%(px-3,py)
+            a=rnd.uniform(3.5,4.5); px,py=cx+0.42*r*math.cos(a),cy+0.42*r*math.sin(a)
+            ticks_l+="M%d %dq3 -4 7 -1"%(px-3,py)
+        if t>0.55 and tier==0: rim+=_arc(cx,cy,r*0.84,196,248)
+    for k in range(5):
+        a=rnd.uniform(3.3,4.7); d=rnd.uniform(0.15,0.6)*R; flecks+=_circ(cx0+d*math.cos(a),cy0+d*math.sin(a)*squash,rnd.choice((1.5,2,2.5)))
+    o+='<path d="%s" stroke="%s" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.75"/>'%(ticks_d,deep)
+    o+='<path d="%s" stroke="%s" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.8"/>'%(ticks_l,hi)
+    if rim: o+='<path d="%s" stroke="%s" stroke-width="2.6" stroke-linecap="round" fill="none" opacity="0.85"/>'%(rim,hi)
+    o+='<path d="%s" fill="%s" opacity="0.6"/>'%(flecks,_mix(hi,"#ffffff",0.35))
+    if fruit:
+        base,litc=fruit; fd=fl=fh=''
+        cands=[c for c,_,tier in order if tier<2]
+        for k in range(rnd.choice((6,7,8))):
+            cx,cy,r=rnd.choice(cands); a=rnd.uniform(0,6.28); dd=rnd.uniform(0.1,0.6)*r
+            fx,fy=cx+dd*math.cos(a),cy+dd*math.sin(a); fr=R*0.055
+            fd+=_circ(fx,fy,fr); fl+=_circ(fx-1,fy-1,fr*0.72); fh+=_circ(fx-fr*0.4,fy-fr*0.45,fr*0.26)
+        o+='<path d="%s" fill="%s" stroke="%s" stroke-width="1.4"/><path d="%s" fill="%s"/><path d="%s" fill="#ffffff" opacity="0.75"/>'%(fd,_mix(base,"#000000",0.3),_mix(base,"#000000",0.55),fl,litc,fh)
+    _sym(sid,o)
+
+def _tier(cx,cy,rk,n,rnd):
+    """outline of one fir tier: n drooping branch tips, each a small needle tuft (tip, notches, side tips)"""
+    pts=[]; ph=rnd.uniform(0,6.28); st=2*math.pi/n
+    for i in range(n):
+        a=ph+st*(i+rnd.uniform(-0.1,0.1)); k=rnd.uniform(0.92,1.06)
+        for da,rr in ((-0.5,0.74),(-0.3,0.9),(-0.17,0.84),(0,1.0),(0.17,0.84),(0.3,0.9)):
+            pts.append((cx+rk*k*rr*math.cos(a+da*st),cy+rk*k*rr*math.sin(a+da*st)))
+    return pts
+def sym_fir(sid,pal,seed,R=80):
+    """fir from above: five stacked needle tiers, each lit toward the top left with a shadow crescent at the lower
+    right, ambient shadow cast on the tier below, needle ridges radiating from the leader"""
+    rnd=random.Random(seed); deep,d0,d1,l0,l1,tipc=pal
+    o=_gshadow(0.28*R,0.36*R,0.98*R,0.56*R,0.32)
+    radii=(1.0,0.8,0.62,0.45,0.28); lobes=(15,13,11,9,7)
+    for k in range(5):
+        rk=R*radii[k]*rnd.uniform(0.97,1.03)*0.94; cx=-k*1.8; cy=-0.04*R-k*0.075*R
+        dk=_mix(d0,d1,k/4); lt=_mix(l0,l1,k/4); n=lobes[k]
+        if k: o+='<path d="%s" fill="%s" opacity="0.45"/>'%(_circ(cx+0.1*rk,cy+0.14*rk,rk*0.92),deep)
+        pts=_tier(cx,cy,rk,n,rnd); d=_P(pts)
+        o+='<path d="%s" fill="%s" stroke="%s" stroke-width="%g" paint-order="stroke" stroke-linejoin="round"/>'%(d,dk,deep,4.5 if k==0 else 3)
+        for sc,f,col in ((0.8,0.4,_mix(dk,lt,0.55)),(0.5,0.62,lt)):
+            ax,ay=round(cx-f*rk*0.7),round(cy-f*rk*0.75)
+            o+='<path d="%s" fill="%s" transform="translate(%d %d) scale(%g) translate(%d %d)"/>'%(d,col,ax,ay,sc,-ax,-ay)
+        rl=rd=''
+        for i in range(n):
+            x,y=pts[i*6+3]; t=_lit(x-cx,y-cy)
+            seg="M%d %dL%d %d"%(round(cx+(x-cx)*0.3),round(cy+(y-cy)*0.3),round(cx+(x-cx)*0.86),round(cy+(y-cy)*0.86))
+            if t>0: rl+=seg
+            else: rd+=seg
+        o+='<path d="%s" stroke="%s" stroke-width="1.8" stroke-linecap="round" opacity="0.6" fill="none"/>'%(rl,_mix(lt,"#ffffff",0.25))
+        o+='<path d="%s" stroke="%s" stroke-width="1.8" stroke-linecap="round" opacity="0.5" fill="none"/>'%(rd,deep)
+    tx,ty=-9,-0.04*R-0.3*R
+    o+='<path d="%s" fill="%s" stroke="%s" stroke-width="1.5"/>'%(_circ(tx,ty,4),tipc,deep)+'<path d="%s" fill="#ffffff" opacity="0.5"/>'%_circ(tx-1.2,ty-1.2,1.5)
+    _sym(sid,o)
+
+def sym_palm(sid,seed,lean,pal=("#164a22","#22672c","#2f8a3a","#5fb04a","#a6dc6e")):
+    """palm from above (2x of the old 38-radius palm): ringed curving trunk, feather fronds split into a lit and a
+    shaded half along the rib, a dry frond underneath, coconuts in the crown, frond shadow cast on the sand"""
+    rnd=random.Random(seed); deep,shd,mid,lit,hi=pal
+    cx,cy=0,-12; bx,by=lean*34,50; qx,qy=bx*0.15+lean*10,(by+cy)/2+4
+    sx,sy=cx+30,cy+40
+    star=[]
+    for i in range(18):
+        a=i*math.pi/9+0.2; rr=(58 if i%2==0 else 16)*rnd.uniform(0.85,1.1); star.append((sx+rr*math.cos(a),sy+rr*math.sin(a)*0.8))
+    o='<path d="%s" fill="#4a3810" opacity="0.2" stroke="#4a3810" stroke-width="8" stroke-linejoin="round" stroke-opacity="0.12"/>'%_P(star)
+    o+='<path d="M%d %dL%d %d" stroke="#4a3810" stroke-width="12" stroke-linecap="round" opacity="0.16"/>'%(bx+8,by+4,sx-6,sy-4)
+    tr="M%d %dQ%d %d %d %d"%(bx,by,qx,qy,cx,cy)
+    o+='<ellipse cx="%d" cy="%d" rx="13" ry="6" fill="#5a3a1c" stroke="#33200f" stroke-width="2"/>'%(bx,by+2)
+    o+='<path d="%s" stroke="#3a2410" stroke-width="20" stroke-linecap="round" fill="none"/>'%tr
+    o+='<path d="%s" stroke="#8a5a2c" stroke-width="15" stroke-linecap="round" fill="none"/>'%tr
+    o+='<path d="M%d %dQ%d %d %d %d" stroke="#b9844a" stroke-width="5" stroke-linecap="round" fill="none"/>'%(bx-4,by-2,qx-4,qy,cx-4,cy+6)
+    rings=''
+    for k in range(1,9):
+        t=k/9.5; px=(1-t)**2*bx+2*(1-t)*t*qx+t*t*cx; py=(1-t)**2*by+2*(1-t)*t*qy+t*t*cy
+        tx_=2*(1-t)*(qx-bx)+2*t*(cx-qx); ty_=2*(1-t)*(qy-by)+2*t*(cy-qy); L=math.hypot(tx_,ty_) or 1; tx_,ty_=tx_/L,ty_/L
+        rings+="M%d %dQ%d %d %d %d"%(px-ty_*7,py+tx_*7,px+tx_*4,py+ty_*4,px+ty_*7,py-tx_*7)
+    o+='<path d="%s" stroke="#4e3014" stroke-width="2.2" fill="none" stroke-linecap="round"/>'%rings
+    n=rnd.choice((8,9)); ph=rnd.uniform(0,6.28); fr=[]
+    for i in range(n):
+        a=ph+2*math.pi*(i+rnd.uniform(-0.18,0.18))/n; fr.append((a,rnd.uniform(72,88),rnd.uniform(-0.38,0.38),False))
+    fr.append((ph+math.pi/n+rnd.uniform(-0.3,0.3)+math.pi*0.15,62,0.2,True))      # dry frond under the crown
+    for a,L,curl,dry in sorted(fr,key=lambda f:(not f[3],_lit(math.cos(f[0]),math.sin(f[0])))):
+        tip=(cx+L*math.cos(a),cy+L*math.sin(a)*0.92); c1=(cx+L*0.55*math.cos(a+curl),cy+L*0.55*math.sin(a+curl)*0.92)
+        B=lambda t:((1-t)**2*cx+2*(1-t)*t*c1[0]+t*t*tip[0],(1-t)**2*cy+2*(1-t)*t*c1[1]+t*t*tip[1])
+        sides=[[],[]]; m=7
+        for j in range(1,m+1):
+            t=j/(m+1); p=B(t); q=B(min(1,t+0.02)); dx,dy=q[0]-p[0],q[1]-p[1]; LL=math.hypot(dx,dy) or 1; ux,uy=dx/LL,dy/LL
+            w=(20 if not dry else 13)*math.sin(math.pi*min(1,t*1.1))**0.7*(1-0.3*t)
+            pn=B(max(0,t-0.5/(m+1)))
+            for s,side in ((1,sides[0]),(-1,sides[1])):
+                side.append((pn[0]-uy*s*w*0.25,pn[1]+ux*s*w*0.25))
+                side.append((p[0]-uy*s*w+ux*8,p[1]+ux*s*w+uy*8))
+        full=_P([(cx,cy)]+sides[0]+[tip]+sides[1][::-1])
+        t=(_lit(math.cos(a),math.sin(a))+1)/2
+        nx,ny=-math.sin(a),math.cos(a); ls=0 if _lit(nx,ny)>0 else 1
+        half=_P([(cx,cy)]+sides[ls]+[tip])
+        if dry: body,lc,ln,rib="#9a7a3a","#c0a058","#5a4418","#d8c27a"
+        else: body,lc,ln,rib=_mix(shd,mid,0.25+0.55*t),_mix(mid,lit,0.15+0.85*t),deep,_mix(lit,hi,0.6)
+        o+='<path d="%s" fill="%s" stroke="%s" stroke-width="3" paint-order="stroke" stroke-linejoin="round"/>'%(full,body,ln)
+        o+='<path d="%s" fill="%s"/>'%(half,lc)
+        o+='<path d="M%d %dQ%d %d %d %d" stroke="%s" stroke-width="2.4" stroke-linecap="round" fill="none"/>'%(cx,cy,c1[0],c1[1],tip[0],tip[1],rib)
+    o+='<path d="%s" fill="#3c5a1c"/>'%_circ(cx,cy,7)
+    cd=cl=ch=''
+    for k in range(rnd.choice((3,4))):
+        a=k*2.1+rnd.uniform(0,0.8); px,py=cx+7*math.cos(a),cy+7*math.sin(a)
+        cd+=_circ(px,py,7); cl+=_circ(px-1.5,py-1.5,5.2); ch+=_arc(px-1.5,py-1.5,3.4,200,250)
+    o+='<path d="%s" fill="#4e2e10" stroke="#2a1606" stroke-width="2"/><path d="%s" fill="#7a4a1e"/><path d="%s" stroke="#c08a50" stroke-width="1.6" fill="none" stroke-linecap="round"/>'%(cd,cl,ch)
+    _sym(sid,o)
+
+# palettes: deep outline, shadow, mid, light, highlight (shadows lean blue, highlights lean yellow)
+OAK=("#173f1c","#2b6e2e","#46913a","#74b844","#b9de6c")
+ELM=("#123a2a","#245e43","#3a8253","#62a95f","#a6d684")
+APPLE=("#2e4a12","#4f7d20","#6f9f2a","#9cc544","#d6ec84")
+WOOD=("#0b2a20","#18452f","#26633d","#3f8549","#7db864")
+FIR=("#0f3122","#1a4f34","#2a6e48","#3a8654","#6ab36a","#a8de8a")
+FIRW=("#0a261b","#16432f","#22603d","#347a4c","#62a866","#9ad48a")
+def _make_syms():
+    for i in range(3): sym_canopy("oak%d"%i,OAK,100+i,"round")
+    for i in range(2): sym_canopy("elm%d"%i,ELM,110+i,"fluffy")
+    for i in range(2): sym_canopy("apple%d"%i,APPLE,120+i,"round",fruit=("#e0392c","#f05a44"))
+    for i in range(3): sym_canopy("wood%d"%i,WOOD,130+i,"broad")
+    for i in range(2): sym_fir("fir%d"%i,FIR,140+i)
+    for i in range(3): sym_fir("firw%d"%i,FIRW,150+i)
+    for i,ln in enumerate((-0.6,0.15,0.6)): sym_palm("palm%d"%i,160+i,ln)
+    for i in range(2): sym_canopy("bush%d"%i,OAK,170+i,"bush",trunk=False,cyf=0,squash=0.8)
+    for i in range(2): sym_canopy("bushb%d"%i,("#1d4a22","#2f7334","#46943f","#6fb850","#b2dc74"),180+i,"bush",trunk=False,cyf=0,squash=0.8,fruit=("#d83a5a","#ff6f8f") if i==0 else ("#3a4ab8","#6a7ae0"))
+_make_syms()
 def bush(x,y,r,seed,berries=False):
-    rnd=random.Random(seed); X,Y=S(x,y)
-    o=shadow_ellipse(X+r*0.3,Y+r*0.4,r*1.05,r*0.7,0.2)
-    for k in range(6):
-        a=k*1.05+rnd.random()*0.4; o+='<circle cx="%.1f" cy="%.1f" r="%.1f" fill="#3a8f3a"/>'%(X+r*0.5*math.cos(a),Y+r*0.42*math.sin(a),r*0.6)
-    for k in range(4):
-        a=rnd.uniform(3.6,5.6); o+='<circle cx="%.1f" cy="%.1f" r="%.1f" fill="#5cb85c"/>'%(X+r*0.35*math.cos(a),Y+r*0.3*math.sin(a),r*0.38)
-    if berries:
-        for k in range(6):
-            a=rnd.uniform(0,6.28); o+='<circle cx="%.1f" cy="%.1f" r="2.4" fill="%s"/>'%(X+r*0.6*math.cos(a),Y+r*0.5*math.sin(a),rnd.choice(["#e0463a","#ff7fb0","#ffd34d"]))
-    return o
+    return use(("bushb%d" if berries else "bush%d")%(seed%2),x,y,r/70,seed)
 def flowers(x,y,seed,n=7,spread=26):
     rnd=random.Random(seed); X,Y=S(x,y); o=''
     for i in range(n):
@@ -242,17 +394,116 @@ def fence_line(pts):
 
 # ======================= BUILD THE ITEM LIST =======================
 rnd=random.Random(2026)
-# roads
+def dist_seg(px_,py_,a,b):
+    (x1,y1),(x2,y2)=a,b; dx,dy=x2-x1,y2-y1; L=dx*dx+dy*dy
+    t=0 if L==0 else max(0,min(1,((px_-x1)*dx+(py_-y1)*dy)/L))
+    return math.hypot(px_-(x1+t*dx),py_-(y1+t*dy))
+# roads: worn grass halo, curbstones (cobble) or a trodden earth edge with wheel ruts and a grassy crown (dirt);
+# the ragged edges, tufts, pebbles, moss and broken stones are separate items in short chunks so each tile only
+# carries the stretch it shows
+STK='fill="none" stroke-linecap="round" stroke-linejoin="round"'
+def _offset(P,d):
+    out=[]
+    for i in range(len(P)):
+        ns=[]
+        if i>0: ns.append((P[i-1],P[i]))
+        if i<len(P)-1: ns.append((P[i],P[i+1]))
+        nn=[]
+        for (x1,y1),(x2,y2) in ns:
+            L=math.hypot(x2-x1,y2-y1) or 1; nn.append((-(y2-y1)/L,(x2-x1)/L))
+        nx=sum(n[0] for n in nn); ny=sum(n[1] for n in nn); L=math.hypot(nx,ny) or 1; nx,ny=nx/L,ny/L
+        m=d/max(0.5,nn[0][0]*nx+nn[0][1]*ny)
+        out.append((P[i][0]+nx*m,P[i][1]+ny*m))
+    return out
+def _pl(P): return "M"+" ".join("%.1f %.1f"%p for p in P)
 def road_mk(pts,w,kind):
-    d="M"+" L".join("%.1f %.1f"%S(*p) for p in pts)
+    P=[S(*p) for p in pts]; d=_pl(P)
+    st=lambda dd,col,wd,extra='': '<path d="%s" %s stroke="%s" stroke-width="%g"%s/>'%(dd,STK,col,wd,extra)
     if kind=="cobble":
-        return ('<path d="%s" fill="none" stroke="#9c9080" stroke-width="%d" stroke-linecap="round" stroke-linejoin="round"/>'%(d,w+8)+
-                '<path d="%s" fill="none" stroke="url(#cobble)" stroke-width="%d" stroke-linecap="round" stroke-linejoin="round"/>'%(d,w))
-    return ('<path d="%s" fill="none" stroke="#c9a96a" stroke-width="%d" stroke-linecap="round" stroke-linejoin="round"/>'%(d,w+8)+
-            '<path d="%s" fill="none" stroke="url(#dirt)" stroke-width="%d" stroke-linecap="round" stroke-linejoin="round"/>'%(d,w))
-for pts,w,kind in ROADS:
+        o=st(d,"#93b955",w+26,' opacity="0.35"')
+        o+=st(d,"#6a6152",w+11)
+        o+=st(d,"#b9ae98",w+9,' stroke-dasharray="12 2.5" stroke-linecap="butt"')
+        o+=st(d,"#d3c9b4",w+5,' stroke-dasharray="12 2.5" stroke-linecap="butt" opacity="0.5"')
+        o+=st(d,"#7d7362",w+1)
+        o+=st(d,"url(#cobble)",w-1)
+        o+=st(d,"#f4ecdc",w*0.42,' opacity="0.14"')
+        return o
+    o=st(d,"#a2c25a",w+22,' opacity="0.4"')
+    o+=st(d,"#ad8a55",w+6)
+    o+=st(d,"url(#dirt)",w)
+    o+=st(d,"#c9a76a",w*0.62,' opacity="0.35"')
+    for s in (1,-1):
+        o+=st(_pl(_offset(P,s*w*0.2)),"#b39056",5,' stroke-dasharray="70 9 30 6 110 12" opacity="0.75"')
+        o+=st(_pl(_offset(P,s*(w*0.2+3.6))),"#f3e3b6",1.6,' stroke-dasharray="64 15 26 10 100 22" opacity="0.7"')
+    return o
+def _on_road(wx,wy,skip=None,pad=1):
+    for k,(pts,w,_) in enumerate(ROADS):
+        if k==skip: continue
+        for a,b in zip(pts,pts[1:]):
+            if dist_seg(wx,wy,a,b)<w/2+pad: return True
+    return math.hypot(wx-PLAZA[0],wy-PLAZA[1])<PLAZA[2]+8
+def road_edges(ri,pts,w,kind):
+    rnd=random.Random(900+ri); P=[S(*p) for p in pts]; step=15; chunks={}; n=0
+    for (x1,y1),(x2,y2) in zip(P,P[1:]):
+        L=math.hypot(x2-x1,y2-y1); ux,uy=(x2-x1)/L,(y2-y1)/L; nx,ny=-uy,ux
+        for k in range(int(L/step)):
+            px,py=x1+ux*k*step+ux*rnd.uniform(0,step*0.6),y1+uy*k*step+uy*rnd.uniform(0,step*0.6); n+=1
+            for s in (1,-1):
+                at=lambda off:(px+nx*s*off,py+ny*s*off)
+                r=rnd.random(); c=chunks.setdefault(n//14,{"pts":[],"T":"","E1":"","E2":"","PB":"","PH":"","M":"","H":""})
+                def out(x,y): return _on_road(x-HW,HH-y)
+                def inn(x,y): return _on_road(x-HW,HH-y,skip=ri,pad=6)
+                if kind=="dirt":
+                    ell=lambda x,y,a,b:"M%.0f %.0fA%.1f %.1f %.0f 1 0 %.0f %.0fA%.1f %.1f %.0f 1 0 %.0f %.0fZ"%(x-ux*a,y-uy*a,a,b,math.degrees(math.atan2(uy,ux)),x+ux*a,y+uy*a,a,b,math.degrees(math.atan2(uy,ux)),x-ux*a,y-uy*a)
+                    if r<0.3:
+                        x,y=at(w/2+rnd.uniform(-0.5,1.5))
+                        if not out(*at(w/2+5)): c["E1"]+=ell(x,y,rnd.uniform(5,11),rnd.uniform(1.8,3.4)); c["pts"].append((x,y))
+                        continue
+                    if r<0.42:
+                        x,y=at(w/2+rnd.uniform(1,3))
+                        if not out(*at(w/2+6)):
+                            c["E2"]+=ell(x,y,rnd.uniform(5,9),rnd.uniform(2.5,4)); x,y=at(w/2+1)
+                            c["T"]+="M%.0f %.0fl-2.5 -6M%.0f %.0fl.5 -8M%.0f %.0fl3 -5.5"%(x,y,x,y,x,y); c["pts"].append((x,y))
+                        continue
+                    if r<0.68:
+                        x,y=at(w/2+rnd.uniform(-4,4))
+                        if not out(*at(w/2+6)): c["T"]+="M%.0f %.0fl-2.5 -6M%.0f %.0fl.5 -8M%.0f %.0fl3 -5.5"%(x,y,x,y,x,y); c["pts"].append((x,y))
+                        continue
+                    if r<0.82:
+                        x,y=at(w/2-rnd.uniform(3,10)); rr=round(rnd.uniform(1.8,3.4),1)
+                        if not inn(x,y): c["PB"]+=_circ(x,y,rr); c["PH"]+=_circ(x-rr*0.3,y-rr*0.35,round(rr*0.4,1)); c["pts"].append((x,y))
+                        continue
+                    if r<0.9 and s==1:
+                        x,y=at(rnd.uniform(-3,3))
+                        if not inn(x,y): c["T"]+="M%.0f %.0fl-2 -5M%.0f %.0fl.5 -6.5M%.0f %.0fl2.5 -4.5"%(x,y,x,y,x,y); c["pts"].append((x,y))
+                    continue
+                if r<0.32:
+                    x,y=at(w/2+rnd.uniform(4,8))
+                    if not out(x,y): c["T"]+="M%.0f %.0fl-2.5 -6M%.0f %.0fl.5 -8M%.0f %.0fl3 -5.5"%(x,y,x,y,x,y); c["pts"].append((x,y))
+                elif r<0.46:
+                    x,y=at(w/2+rnd.uniform(0,3))
+                    if not out(*at(w/2+6)): c["M"]+=_circ(x,y,round(rnd.uniform(1.4,2.6),1)); c["pts"].append((x,y))
+                elif r<0.52:
+                    x,y=at(w/2+rnd.uniform(9,15)); rr=round(rnd.uniform(2,3.4),1)
+                    if not out(x,y): c["PB"]+=_circ(x,y,rr); c["PH"]+=_circ(x-rr*0.3,y-rr*0.35,round(rr*0.4,1)); c["pts"].append((x,y))
+                elif r<0.58:
+                    x,y=at(w/2-rnd.uniform(7,w/2-4))
+                    if not inn(x,y): c["H"]+="M%.0f %.0fh%.0fl2 3l-1 4h-%.0fl-2 -3Z"%(x-4,y-3,rnd.uniform(5,8),rnd.uniform(5,8)); c["pts"].append((x,y))
+    for c in chunks.values():
+        if not c["pts"]: continue
+        mk=''
+        if c["E1"]: mk+='<path d="%s" fill="#ad8a55"/>'%c["E1"]
+        if c["E2"]: mk+='<path d="%s" fill="#80c052"/>'%c["E2"]
+        if c["H"]: mk+='<path d="%s" fill="#a8916a" stroke="#6e6250" stroke-width="1" stroke-linejoin="round"/>'%c["H"]
+        if c["PB"]: mk+='<path d="%s" fill="#a39a8a" stroke="#6b6458" stroke-width="0.9"/><path d="%s" fill="#e2dccf"/>'%(c["PB"],c["PH"])
+        if c["M"]: mk+='<path d="%s" fill="#6f9e3c" stroke="#4a7a2a" stroke-width="0.8"/>'%c["M"]
+        if c["T"]: mk+='<path d="%s" stroke="#4e9a37" stroke-width="1.7" stroke-linecap="round" fill="none"/>'%c["T"]
+        xs=[p[0] for p in c["pts"]]; ys=[p[1] for p in c["pts"]]
+        add(min(xs)-HW-12,HH-max(ys)-12,max(xs)-HW+12,HH-min(ys)+12,1,mk,sorty=-99999)
+for ri,(pts,w,kind) in enumerate(ROADS):
     xs=[p[0] for p in pts]; ys=[p[1] for p in pts]
     add(min(xs)-w,min(ys)-w,max(xs)+w,max(ys)+w,1,road_mk(pts,w,kind))
+    road_edges(ri,pts,w,kind)
 # plaza
 px,py,pr=PLAZA; X,Y=S(px,py)
 mk='<circle cx="%.1f" cy="%.1f" r="%d" fill="#b9b1a2" stroke="#857d70" stroke-width="4"/>'%(X,Y,pr)
@@ -303,15 +554,66 @@ for (a1,b1,a2,b2) in PALISADE:
         else: cx_=X+w/2; cy_=Y+k*h/n+h/n/2
         mk+='<circle cx="%.1f" cy="%.1f" r="7" fill="#7a4c24" stroke="#4a2c12" stroke-width="1.6"/><circle cx="%.1f" cy="%.1f" r="2.8" fill="#a8743a"/><path d="M%.1f %.1f l-3 -3" stroke="#4a2c12"/>'%(cx_,cy_,cx_,cy_,cx_+1,cy_+1)
     add(a1-10,b1-10,a2+10,b2+10,3,mk,sorty=b1)
-for (a1,b1,a2,b2) in TENTS:
-    X,Y,w,h=RR(a1,b1,a2,b2); cx_,cy_=X+w/2,Y+h/2
-    mk='<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="#0b2a10" opacity="0.22" transform="translate(7 8)"/>'%(X,Y,w,h)
-    for (pts,c) in (((X,Y,X+w,Y),"#cdb07a"),((X,Y+h,X+w,Y+h),"#8e7347"),((X,Y,X,Y+h),"#b39463"),((X+w,Y,X+w,Y+h),"#a0835a")):
-        mk+='<polygon points="%.1f,%.1f %.1f,%.1f %.1f,%.1f" fill="%s"/>'%(pts[0],pts[1],pts[2],pts[3],cx_,cy_,c)
-    mk+='<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="none" stroke="#5a4426" stroke-width="2.2"/>'%(X,Y,w,h)
-    mk+='<path d="M%.1f %.1f L%.1f %.1f M%.1f %.1f L%.1f %.1f" stroke="#5a4426" stroke-width="1.5"/>'%(X,Y,X+w,Y+h,X+w,Y,X,Y+h)
-    mk+='<polygon points="%.1f,%.1f %.1f,%.1f %.1f,%.1f" fill="#3a2a14"/>'%(cx_-8,Y+h,cx_+8,Y+h,cx_,cy_+6)
-    add(a1-5,b1-5,a2+12,b2+5,3,mk)
+# bandit tents: ridge tents seen from above-south. Lit west slope, shaded east slope, front gable with a tied-back
+# door; sagging hems between stakes, canvas folds, stitched seams, a patch, guy ropes to wooden stakes
+TENT_CLOTH=[("#dcc89c","#efe3c2","#ab9470","#5a4426","#a2553a"),   # sun-bleached canvas, rust patch
+            ("#b89c72","#d4bb8e","#87704e","#4a3620","#5f7a9a"),   # dusty tan, faded blue patch
+            ("#8e9a74","#abb791","#66714d","#363e28","#cdb88c")]   # olive drab, canvas patch
+def tent(X,Y,w,h,v):
+    base,lite,dark,line,patch=TENT_CLOTH[v]
+    cx=X+w/2; gB=Y+h*0.4; gF=Y+h; rB=Y+2; rF=Y+h*0.6; gm=(gB+gF)/2
+    def hem(x,y0,y1,s):     # three sagging scallops from (x,y0) to (x,y1), bowing toward the tent (s = +1 / -1)
+        return "".join("Q%.1f %.1f %.1f %.1f"%(x+s*3.2,y0+(y1-y0)*(k+0.5)/3,x,y0+(y1-y0)*(k+1)/3) for k in range(3))
+    def on_slope(side,u,s):  # a point on a slope: u along the ridge (0 back..1 front), s from ridge (0) to ground (1)
+        rx,ry=cx,rB+(rF-rB)*u; gx,gy=(X if side<0 else X+w),gB+(gF-gB)*u
+        return rx+(gx-rx)*s,ry+(gy-ry)*s
+    o='<path d="M%.1f %.1fL%.1f %.1fL%.1f %.1fL%.1f %.1fL%.1f %.1fZ" fill="%s" opacity="0.24"/>'%(X+6,gB+5,cx+9,rB+10,X+w+17,gB+9,X+w+17,gF+8,X+8,gF+7,SH)
+    o+='<ellipse cx="%.1f" cy="%.1f" rx="%.1f" ry="%.1f" fill="#8a7046" opacity="0.22"/>'%(cx,gF-8,w*0.66,h*0.44)
+    ol='stroke="%s" stroke-width="2.2" stroke-linejoin="round"'%line
+    o+='<path d="M%.1f %.1fL%.1f %.1fL%.1f %.1fL%.1f %.1f%sZ" fill="%s" %s/>'%(X,gB,cx,rB,cx,rF,X,gF,hem(X,gF,gB,1),lite,ol)
+    o+='<path d="M%.1f %.1fL%.1f %.1fL%.1f %.1fL%.1f %.1f%sZ" fill="%s" %s/>'%(X+w,gB,cx,rB,cx,rF,X+w,gF,hem(X+w,gF,gB,-1),dark,ol)
+    # folds (shadow crease + light edge) and stitched panel seams on both slopes
+    fd=fl=sm=''
+    for side in (-1,1):
+        for u in (0.3,0.68):
+            p0=on_slope(side,u,0.08); p1=on_slope(side,u+0.06,1.0); q=on_slope(side,u-0.04,0.55)
+            fd+="M%.1f %.1fQ%.1f %.1f %.1f %.1f"%(p0[0],p0[1],q[0],q[1],p1[0],p1[1])
+            fl+="M%.1f %.1fQ%.1f %.1f %.1f %.1f"%(p0[0],p0[1]+1.6,q[0],q[1]+1.6,p1[0],p1[1]+1.4)
+        a_=on_slope(side,0.02,0.5); b_=on_slope(side,0.98,0.5); sm+="M%.1f %.1fL%.1f %.1f"%(a_[0],a_[1],b_[0],b_[1])
+    o+='<path d="%s" stroke="%s" stroke-width="1.7" fill="none" opacity="0.5" stroke-linecap="round"/>'%(fd,shade(dark,0.7))
+    o+='<path d="%s" stroke="#ffffff" stroke-width="1" fill="none" opacity="0.35" stroke-linecap="round"/>'%fl
+    o+='<path d="%s" stroke="%s" stroke-width="1" fill="none" stroke-dasharray="2.2 1.8" opacity="0.6"/>'%(sm,line)
+    # patch on one slope, stitched round
+    side=1 if v<2 else -1; pc=[on_slope(side,u,s) for u,s in ((0.22,0.3),(0.46,0.28),(0.5,0.66),(0.24,0.7))]
+    pcol=_mix(patch,dark,0.35) if side>0 else patch
+    o+='<path d="%s" fill="%s" stroke="%s" stroke-width="1.2" stroke-linejoin="round"/>'%("M"+" ".join("%.1f %.1f"%p for p in pc)+"Z",pcol,line)
+    mx_=sum(p[0] for p in pc)/4; my_=sum(p[1] for p in pc)/4
+    o+='<path d="%s" fill="none" stroke="%s" stroke-width="0.9" stroke-dasharray="1.6 1.4"/>'%("M"+" ".join("%.1f %.1f"%(mx_+(p[0]-mx_)*0.7,my_+(p[1]-my_)*0.7) for p in pc)+"Z",shade(pcol,1.4))
+    # front gable, door opening, tied-back flaps, front pole
+    o+='<path d="M%.1f %.1fL%.1f %.1fL%.1f %.1fQ%.1f %.1f %.1f %.1fQ%.1f %.1f %.1f %.1fZ" fill="%s" %s/>'%(X,gF,cx,rF,X+w,gF,X+w*0.75,gF-2.5,cx,gF,X+w*0.25,gF-2.5,X,gF,_mix(base,dark,0.45),ol)
+    o+='<path d="M%.1f %.1fL%.1f %.1fL%.1f %.1fZ" fill="#24180c"/>'%(cx-11,gF-0.5,cx,rF+3,cx+11,gF-0.5)
+    o+='<path d="M%.1f %.1fL%.1f %.1f" stroke="#5a3a1a" stroke-width="2.4" stroke-linecap="round"/>'%(cx,rF,cx,gF-1)
+    o+='<path d="M%.1f %.1fL%.1f %.1fL%.1f %.1fZ" fill="%s" %s/>'%(cx-11,gF-0.5,cx-1.5,rF+4,cx-15,gF-6,lite,ol.replace("2.2","1.4"))
+    o+='<path d="M%.1f %.1fL%.1f %.1fL%.1f %.1fZ" fill="%s" %s/>'%(cx+11,gF-0.5,cx+1.5,rF+4,cx+15,gF-6,base,ol.replace("2.2","1.4"))
+    o+='<path d="M%.1f %.1fl3 1M%.1f %.1fl-3 1" stroke="#7a5a2a" stroke-width="1.6" stroke-linecap="round"/>'%(cx-13,gF-8,cx+13,gF-8)
+    o+='<path d="M%.1f %.1fQ%.1f %.1f %.1f %.1f" stroke="%s" stroke-width="2" fill="none" opacity="0.45"/>'%(X+2,gF-1,cx,gF+1.5,X+w-2,gF-1,shade(dark,0.6))
+    # ridge pole with its two tips
+    o+='<path d="M%.1f %.1fL%.1f %.1f" stroke="%s" stroke-width="2.8" stroke-linecap="round"/><path d="M%.1f %.1fL%.1f %.1f" stroke="%s" stroke-width="1" opacity="0.8"/>'%(cx,rB,cx,rF,line,cx-1.2,rB+2,cx-1.2,rF-2,shade(lite,1.15))
+    for py_ in (rB-1,rF-1): o+='<circle cx="%.1f" cy="%.1f" r="2.4" fill="#8a5a2a" stroke="#3a2210" stroke-width="1.2"/>'%(cx,py_)
+    # guy ropes to stakes
+    rp=''; sk=''
+    for (x0,y0),(x1,y1) in (((cx,rB),(cx-3,Y-10)),((X+2,gm),(X-12,gm+2)),((X+w-2,gm),(X+w+12,gm+2)),((X+3,gF-3),(X-9,gF+8)),((X+w-3,gF-3),(X+w+9,gF+8))):
+        rp+="M%.1f %.1fQ%.1f %.1f %.1f %.1f"%(x0,y0,(x0+x1)/2,(y0+y1)/2+1.5,x1,y1); sk+='<rect x="%.1f" y="%.1f" width="3.4" height="4.4" rx="0.8" fill="#7a4e26" stroke="#3a2210" stroke-width="1"/>'%(x1-1.7,y1-2.2)
+    o+='<path d="%s" stroke="#e8d9b0" stroke-width="1.1" fill="none"/>'%rp+sk
+    if v==0:   # tattered red pennant on the front pole
+        o+='<path d="M%.1f %.1fv-9" stroke="#5a3a1a" stroke-width="1.8"/><path d="M%.1f %.1fl12 2l-4 2.2l4 2.4l-12 1.2Z" fill="#c23a2a" stroke="#5a1408" stroke-width="1" stroke-linejoin="round"/>'%(cx,rF-2,cx,rF-11)
+    elif v==1: # rolled bedroll left at the door
+        o+='<rect x="%.1f" y="%.1f" width="15" height="6" rx="3" fill="#7a5a8a" stroke="#3a2a42" stroke-width="1.2"/><path d="M%.1f %.1fv6M%.1f %.1fv6" stroke="#c9a96a" stroke-width="1.4"/>'%(X-9,gF-3,X-4,gF-3,X+1,gF-3)
+    else:      # lantern hanging from the front pole
+        o+='<path d="M%.1f %.1fh5v3" stroke="#3a2210" stroke-width="1.2" fill="none"/><rect x="%.1f" y="%.1f" width="5" height="6" rx="1.2" fill="#ffd36a" stroke="#4a3010" stroke-width="1.1"/><circle cx="%.1f" cy="%.1f" r="7" fill="#ffd36a" opacity="0.18"/>'%(cx,rF+1,cx+2.5,rF+4,cx+5,rF+7)
+    return o
+for v,(a1,b1,a2,b2) in enumerate(TENTS):
+    add(a1-14,b1-14,a2+18,b2+12,3,tent(*RR(a1,b1,a2,b2),v))
 X,Y,w,h=RR(*TOWER)
 mk='<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="#0b2a10" opacity="0.25" transform="translate(12 12)"/>'%(X,Y,w,h)
 mk+='<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="#8a5a2a" stroke="#3a1e0a" stroke-width="2.5"/>'%(X,Y,w,h)
@@ -402,10 +704,6 @@ add(-880,-290,-770,-200,3,signpost(-830,-215,[("BEACH",-1)]))
 add(540,-300,640,-220,3,signpost(470,-215,[("HARBOR",1)]))
 
 # ======================= VEGETATION (procedural, kept off roads/buildings) =======================
-def dist_seg(px_,py_,a,b):
-    (x1,y1),(x2,y2)=a,b; dx,dy=x2-x1,y2-y1; L=dx*dx+dy*dy
-    t=0 if L==0 else max(0,min(1,((px_-x1)*dx+(py_-y1)*dy)/L))
-    return math.hypot(px_-(x1+t*dx),py_-(y1+t*dy))
 KEEP_CLEAR=[(SPAWN_PT[0],SPAWN_PT[1],90)]+[(x,y,80) for x,y in OLD_NPC_SPOTS]+[(s[1],s[2],70) for s in SPAWNS]
 def blocked(x,y,r):
     if (x/ISLAND_RX)**2+(y/ISLAND_RY)**2>0.93: return True
@@ -428,10 +726,12 @@ PLACED=[]
 def place_tree(kind,x,y,r,seed):
     if blocked(x,y,r): return False
     PLACED.append((x,y,r))
-    if kind=="palm": mk=palm(x,y,r/38,seed)
-    elif kind=="pine": mk=pine(x,y,r,seed)
-    else: mk=broadleaf(x,y,r,seed,kind)
-    add(x-r*1.3,y-r*1.3,x+r*1.6,y+r*1.3,3,mk)
+    woods=120<x<800 and -60<y<740          # Whispering Woods: darker beeches and firs
+    if kind=="palm": mk=use("palm%d"%(seed%3),x,y,r/76,seed)
+    elif kind=="pine": mk=use(("firw%d"%(seed%3)) if woods else ("fir%d"%(seed%2)),x,y,r/80,seed)
+    elif woods and kind!=2: mk=use("wood%d"%(seed%3),x,y,r/80,seed)
+    else: mk=use({0:"oak%d"%(seed%3),1:"elm%d"%(seed%2),2:"apple%d"%(seed%2)}[kind],x,y,r/80,seed)
+    add(x-r*1.4,y-r*1.4,x+r*1.5,y+r*1.45,3,mk)
     tr=max(10,r*0.5)
     SOLIDS.append((round(x-tr),round(y-tr),round(x+tr),round(y+tr)))
     return True
@@ -469,24 +769,49 @@ for i in range(70):
     add(x-8,y-8,x+8,y+8,1,mk)
 
 # ======================= BACKGROUND + TILES =======================
+def _cobble_pat():
+    """44x44 cobbles in offset rows: each stone a shadow tone with a lighter cap toward the top left, dark grout"""
+    rnd=random.Random(77); o='<pattern id="cobble" width="44" height="44" patternUnits="userSpaceOnUse"><rect width="44" height="44" fill="#857b69"/>'
+    tones=("#c9bea8","#bfb39c","#d3c9b5","#b8ab93","#cdc3ad")
+    for r in range(4):
+        y0=r*11; ws=[rnd.uniform(9,13) for _ in range(4)]; k=44/sum(ws); x=-(r%2)*5.5-rnd.uniform(0,1.5)
+        for wv in ws:
+            wv*=k; c=rnd.choice(tones)
+            for dx in (0,44,-44):
+                x0=x+dx
+                if x0+wv<0 or x0>44: continue
+                o+='<rect x="%.1f" y="%.1f" width="%.1f" height="9.4" rx="3.6" fill="%s" stroke="#6e6554" stroke-width="0.7"/>'%(x0+0.9,y0+0.8,wv-1.8,shade(c,0.86))
+                o+='<rect x="%.1f" y="%.1f" width="%.1f" height="6.6" rx="2.8" fill="%s"/>'%(x0+1.4,y0+1.2,wv-3.6,c)
+                o+='<path d="M%.1f %.1fh%.1f" stroke="%s" stroke-width="1" stroke-linecap="round"/>'%(x0+3,y0+2.4,max(1,wv-7),shade(c,1.25))
+            x+=wv
+    o+='<circle cx="11" cy="21.6" r="1" fill="#6f9a3c"/><circle cx="33" cy="43.4" r="0.9" fill="#6f9a3c"/><circle cx="27" cy="10.6" r="0.8" fill="#6f9a3c"/>'
+    return o+'</pattern>'
+def _dirt_pat():
+    """40x40 packed earth: dark speckles, light grit, a couple of embedded pebbles and a hairline crack"""
+    rnd=random.Random(78); o='<pattern id="dirt" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#dcc08a"/>'
+    for k in range(7): o+='<ellipse cx="%.1f" cy="%.1f" rx="%.1f" ry="%.1f" fill="#c4a46a"/>'%(rnd.uniform(3,37),rnd.uniform(3,37),rnd.uniform(0.8,2),rnd.uniform(0.6,1.4))
+    for k in range(5): o+='<circle cx="%.1f" cy="%.1f" r="%.1f" fill="#ecd8a8"/>'%(rnd.uniform(3,37),rnd.uniform(3,37),rnd.uniform(0.6,1.3))
+    o+='<ellipse cx="9" cy="30" rx="2.2" ry="1.6" fill="#b3a68f" stroke="#8a7d68" stroke-width="0.6"/><ellipse cx="31" cy="14" rx="1.6" ry="1.2" fill="#b3a68f" stroke="#8a7d68" stroke-width="0.6"/>'
+    o+='<path d="M20 22 l4 2 l3 -1 l3 3" stroke="#c2a26a" stroke-width="0.8" fill="none"/>'
+    return o+'</pattern>'
 DEFS=('<pattern id="grs" width="48" height="48" patternUnits="userSpaceOnUse"><rect width="48" height="48" fill="#6cbf4c"/>'
       '<path d="M8 12 l2 -6 l2 6 M30 36 l2 -6 l2 6 M36 10 l1.5 -4 l1.5 4 M14 38 l1.5 -4 l1.5 4 M24 22 l1 -3 l1 3" stroke="#5aac3e" stroke-width="1.4" fill="none"/></pattern>'
       '<pattern id="snd" width="34" height="34" patternUnits="userSpaceOnUse"><rect width="34" height="34" fill="#f0d89c"/>'
       '<circle cx="7" cy="9" r="1" fill="#d9bd7a"/><circle cx="23" cy="25" r="1.2" fill="#d9bd7a"/><circle cx="27" cy="7" r="0.8" fill="#e6cb8a"/></pattern>'
-      '<pattern id="cobble" width="22" height="22" patternUnits="userSpaceOnUse"><rect width="22" height="22" fill="#c4b8a4"/>'
-      '<rect x="1" y="1" width="9" height="8" rx="2.5" fill="#d6cbb8" stroke="#a89c88"/><rect x="12" y="1" width="9" height="8" rx="2.5" fill="#cfc4b0" stroke="#a89c88"/>'
-      '<rect x="6" y="12" width="10" height="8" rx="2.5" fill="#d9cfbd" stroke="#a89c88"/><rect x="-5" y="12" width="9" height="8" rx="2.5" fill="#cfc4b0" stroke="#a89c88"/><rect x="18" y="12" width="9" height="8" rx="2.5" fill="#cfc4b0" stroke="#a89c88"/></pattern>'
-      '<pattern id="dirt" width="30" height="30" patternUnits="userSpaceOnUse"><rect width="30" height="30" fill="#e3c98e"/>'
-      '<circle cx="6" cy="8" r="1.6" fill="#c9ad72"/><circle cx="20" cy="18" r="1.2" fill="#c9ad72"/><circle cx="25" cy="5" r="1" fill="#d4b97e"/></pattern>'
+      +_cobble_pat()+_dirt_pat()+
       '<pattern id="stone" width="40" height="20" patternUnits="userSpaceOnUse"><rect width="40" height="20" fill="#a9a196"/>'
       '<rect x="1" y="1" width="18" height="8" fill="#b7afa4" stroke="#857d72"/><rect x="21" y="1" width="18" height="8" fill="#b1a99e" stroke="#857d72"/>'
       '<rect x="-9" y="11" width="18" height="8" fill="#b1a99e" stroke="#857d72"/><rect x="11" y="11" width="18" height="8" fill="#b7afa4" stroke="#857d72"/><rect x="31" y="11" width="18" height="8" fill="#b1a99e" stroke="#857d72"/></pattern>')
-def background():
-    cx,cy=S(0,0); rr=random.Random(5)
+def background(vx=None,vy=None):
+    """sea, shallows, beach and grass; with a tile origin (vx,vy) only the wave rows and grass patches that tile shows
+    are written (the island outlines stay whole so every tile lines up)"""
+    cx,cy=S(0,0); rr=random.Random(5); near=lambda X,Y,m: vx is None or (vx-m<=X<=vx+TILE+m and vy-m<=Y<=vy+TILE+m)
     b='<rect x="0" y="0" width="%d" height="%d" fill="#1f73c0"/>'%(WW,WH)
     for i in range(0,WH,46):
-        off=(i//46%2)*40
-        b+='<path d="M%d %d %s" fill="none" stroke="#5fb0e6" stroke-width="2" opacity="0.25"/>'%(-40+off,i," q20 -6 40 0 t40 0"*42)
+        if vy is not None and not vy-20<=i<=vy+TILE+20: continue
+        off=(i//46%2)*40; x0=-40+off; n=42
+        if vx is not None: k0=max(0,int((vx-x0)//80)-1); x0+=k0*80; n=min(42-k0,TILE//80+3)
+        b+='<path d="M%d %d %s" fill="none" stroke="#5fb0e6" stroke-width="2" opacity="0.25"/>'%(x0,i," q20 -6 40 0 t40 0"*n)
     b+='<polygon points="%s" fill="#3fb3d6" opacity="0.85"/>'%wobble(cx,cy,ISLAND_RX*1.13,ISLAND_RY*1.16,5)
     b+='<polygon points="%s" fill="#7fdbe8" opacity="0.85"/>'%wobble(cx,cy,ISLAND_RX*1.065,ISLAND_RY*1.085,5)
     b+='<polygon points="%s" fill="#d4f3f2" opacity="0.6"/>'%wobble(cx,cy,ISLAND_RX*1.035,ISLAND_RY*1.05,5)
@@ -496,24 +821,26 @@ def background():
     for i in range(40):
         x=rr.uniform(-1100,1100); y=rr.uniform(-750,750)
         if (x/GRASS_RX)**2+(y/GRASS_RY)**2<0.85:
-            b+='<ellipse cx="%.0f" cy="%.0f" rx="%.0f" ry="%.0f" fill="#80cf5e" opacity="0.45"/>'%(*S(x,y),rr.uniform(50,120),rr.uniform(30,70))
+            X,Y=S(x,y); ex,ey=rr.uniform(50,120),rr.uniform(30,70)
+            if near(X,Y,130): b+='<ellipse cx="%.0f" cy="%.0f" rx="%.0f" ry="%.0f" fill="#80cf5e" opacity="0.45"/>'%(X,Y,ex,ey)
     return b
 def tiles():
     """12 vector tiles. Each keeps the full coordinate space (so the island lines up) but only includes nearby items;
     rotation centers are given in SVG user units, which is what the Scratch renderer expects."""
-    bg=background(); out=[]
+    out=[]
     items=sorted(ITEMS,key=lambda it:(it[4],-it[5]))
     for j in range(ROWS):
         for i in range(COLS):
             vx,vy=i*TILE,j*TILE
             wx1,wx2=vx-HW,vx+TILE-HW; wy2,wy1=HH-vy,HH-vy-TILE
             body=''.join(it[6] for it in items if it[2]>=wx1-10 and it[0]<=wx2+10 and it[3]>=wy1-10 and it[1]<=wy2+10)
-            svg_='<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="%d %d %d %d"><defs>%s</defs>%s%s</svg>'%(TILE,TILE,vx,vy,TILE,TILE,DEFS,bg,body)
+            syms=''.join(SYMS[s] for s in sorted(set(re.findall(r'href="#(\w+)"',body))))
+            svg_='<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="%d %d %d %d"><defs>%s%s</defs>%s%s</svg>'%(TILE,TILE,vx,vy,TILE,TILE,DEFS,syms,background(vx,vy),body)
             out.append((svg_,vx+TILE/2,vy+TILE/2,wx1+TILE/2,wy1+TILE/2))
     return out
 def full_preview(scale=0.3):
     items=sorted(ITEMS,key=lambda it:(it[4],-it[5]))
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d"><defs>%s</defs>%s%s</svg>'%(WW*scale,WH*scale,WW,WH,DEFS,background(),''.join(it[6] for it in items))
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d"><defs>%s%s</defs>%s%s</svg>'%(WW*scale,WH*scale,WW,WH,DEFS,''.join(SYMS.values()),background(),''.join(it[6] for it in items))
 def minimap(scale=0.05):
     """Simplified island for the HUD minimap (160x120)."""
     w,h=WW*scale,WH*scale; o='<rect x="0" y="0" width="%.0f" height="%.0f" rx="10" fill="#1f73c0"/>'%(w,h)
