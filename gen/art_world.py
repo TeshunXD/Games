@@ -70,14 +70,6 @@ def chief():   # Bandit Chief: fur-trimmed cape, iron pauldrons on a crimson coa
     helm+='<path d="M39.6 32 H44.4" stroke="#2a2e34" stroke-width="3.4" stroke-linecap="round"/><path d="M39.6 32 H44" stroke="#9aa1aa" stroke-width="1.4" stroke-linecap="round"/>'
     helm+='<path d="M27 25.4 Q30 23 34 23" stroke="#c4cad2" stroke-width="1.2" fill="none" stroke-linecap="round"/><circle cx="30.4" cy="32" r="1.4" fill="#c4cad2" stroke="#2a2e34" stroke-width="0.7"/>'
     return person("#9a2f24","#3e0e08","#c48a5a",beard("#2b1d16",True)+horns+helm,item=axe(),under=cape,shoulders=fur+paul,sleeve="#4a2a18",scale=1.55,brow="#1a0e08")
-def rook():    # Captain Rook: navy captain's coat with gold epaulettes, white beard, bicorne worn side to side
-    tails=ck_cel("M25 19 L11 21.4 Q8.6 32 11 42.6 L25 45 Z","#1b2748",20,24,k=0.9,line="#0a1024")+'<path d="M11 32 H21" stroke="#0a1024" stroke-width="1.2"/>'
-    ep=''.join(ck_cel("M24.6 %g Q30.5 %g 35.2 %g Q30.5 %g 24.6 %g Z"%(y,y-3.6*s,y,y+3.6*s,y),"#e9c24f",27,y-1.5*s,k=0.82,line="#7a5414",sw=1.2) for y,s in ((14.6,1),(49.4,-1)))
-    cuffs=''.join(ck_limb(x2-1.6,y2,x2+0.2,y2,7.8,"#e3b74a") for x1,y1,x2,y2 in (ARM_L,ARM_R))
-    hat=hair_cap("#d8d6d0",37)+ck_cel("M30 11.6 Q36.4 19 36.8 32 Q36.4 45 30 52.4 Q25.6 45 25.4 32 Q25.6 19 30 11.6 Z","#1c1c26",28,24,k=0.88,line="#06060a")
-    hat+='<path d="M31.2 14.6 Q35.4 21 35.6 32 Q35.4 43 31.2 49.4" stroke="#e0b84a" stroke-width="1.3" fill="none"/>'
-    hat+='<circle cx="34.6" cy="32" r="2.4" fill="#f4f1e8" stroke="#8a8478" stroke-width="0.8"/><circle cx="34.6" cy="32" r="0.9" fill="#c8312f"/>'
-    return person("#22305a","#0b1430","#f1c08e",beard("#ecebe6")+hat,under=tails,shoulders=ep+cuffs,brow="#8a8478")
 def ship_svg(locked):
     """starter sloop from above, bow to the right (220x84, centre 110,42): planked deck, stern cabin, mast + boom with
     a wind-filled mainsail, bowsprit with a jib, rudder, barrels and a coiled line"""

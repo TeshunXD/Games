@@ -75,8 +75,15 @@ am.script([clone_start(), setv("IsClone",1), setv("Ph",rnd(0,20)),
 # ---------- NPCs, ship and shop stands: every one is clickable from anywhere it is on screen (no proximity needed) ----------
 npc=sprite("NPC")
 st.lst("IndDY",[72,90,46])   # CLICK badge height above each stand
-for n,v in (("IsClone",0),("Idx",1),("Part",""),("Dir",90),("Hov",0),("VX",0),("VY",0),("WP",1),("PT",0),("G",0),("Near",0),("TX",0),("TY",0),("VD",0),("Mv",0)): npc.var(n,v)
-for i,f in enumerate((W.rook,N.mara,N.brin,N.venn,N.sera,N.hale)): npc.costume("npc%d"%(i+1),f(),32,32)
+for n,v in (("IsClone",0),("Idx",1),("Part",""),("Dir",90),("TD",90),("HD",180),("Hov",0),("VX",0),("VY",0),("WP",1),("PT",0),("G",0),("Near",0),
+            ("TX",0),("TY",0),("VD",0),("Mv",0),("Arr",0),("Sk",0),("ddx",0),("ddy",0),("Ok",0),("OkI",0),("OkC",0),("OkCY",0),("Sz",100),("Slot",0),("Best",0),("BY",0),("oI",0)): npc.var(n,v)
+# characters: 3 idle poses each (i1 rest, i2/i3 a gesture), Sera also has 4 stride frames for her stroll
+for i,f in enumerate(N.NPC_ART):
+    for p_ in N.IDLE_POSES: npc.costume("npc%d_%s"%(i+1,p_),f(p_),32,32)
+for p_ in N.SERA_WALK: npc.costume("npc5_%s"%p_,N.sera(p_),32,32)
+# idle timeline per NPC (one digit = one pose for 1/4 s); lengths differ so nobody moves in step with anyone else
+st.lst("IdleSeq",["1111111111112222333332222111111111","1111111111111223332211111111111","11111111111111112323232111111111111",
+                  "111111111122333221111111111111","111111111112222222211111111111333311111","1111111111111122332221111111111"])
 npc.costume("ship",W.ship_svg(False),110,42); npc.costume("ship_locked",W.ship_svg(True),110,42)
 STAND_ART=((N.stand_sword,50,52),(N.stand_style,48,70),(N.stand_fruit,64,32)); BOARD_C=(50,70)   # costume centres (also the Roof layer)
 for i,(f,cx_,cy_) in enumerate(STAND_ART):
@@ -94,53 +101,91 @@ npc.costume("room",svg(_rw,_rh,'<rect width="%d" height="%d" fill="#0c0a08"/><g 
     _rm[_rm.index('>')+1:_rm.rindex('</svg>')]+'</g>'),_rw/2,_rh/2)
 npc.costume("kade",SW.kade(),32,32); npc.costume("door_0",SW.door_glint(False),13,38); npc.costume("door_1",SW.door_glint(True),13,38)
 npc.costume("mat",SW.exit_mat(),23,9); npc.costume("seal_1",SW.seal(1),20,20); npc.costume("seal_2",SW.seal(2),20,20)
-# v0.11: chest + bounty board props, villagers (2-frame walk) and their greeting bubbles
+# v0.11: chest + bounty board props, villagers (standing + 4-frame walk) and their greeting bubbles
 npc.costume("chest_0",L.chest(False),32,40); npc.costume("chest_1",L.chest(True),32,40); npc.costume("board",L.bounty_board(),*BOARD_C)
 npc.costume("board_h",L.bounty_board().replace('stroke="#4a2c12" stroke-width="2.5"','stroke="#ffd34d" stroke-width="3.5"'),50,70)
-for k_ in range(len(L.VILLAGERS)):
-    for s_ in (0,1): npc.costume("vil%d_%d"%(k_+1,s_),L.villager(k_,s_),32,32)
+for k_ in range(len(N.VILLAGERS)):
+    for s_ in range(5): npc.costume("vil%d_%d"%(k_+1,s_),N.villager(k_,s_),32,32)
 for g_,line_ in enumerate(L.GREETINGS):
     c_=L.bubble(line_); npc.costume("bub_%d"%(g_+1),c_,int(c_.split('width="')[1].split('"')[0])/2,34)
-VILPATH=[[(-600,-245),(-300,-245)],[(150,-245),(450,-245)],[(-100,-420),(-100,-700)],[(-600,-520),(-250,-520)],[(-5,-170),(-195,-170),(-195,-330),(-5,-330)]]
+# villager routes follow the roads and step around the plaza planters, benches and lamps; the walk itself is collision
+# checked against the map (npc walk), so a route that meets a new obstacle slides along it or turns back instead of clipping
+_ring=[(round(-100+74*math.cos(math.radians(a_))),round(-250+74*math.sin(math.radians(a_)))) for a_ in range(90,-270,-45)]
+VILPATH=[[(-600,-265),(-300,-265)],[(150,-258),(450,-258)],[(-100,-420),(-100,-700)],[(-600,-520),(-250,-520)],_ring]
 st.lst("VPX",[p_[0] for w_ in VILPATH for p_ in w_]); st.lst("VPY",[p_[1] for w_ in VILPATH for p_ in w_])
 st.lst("VS",[1+sum(len(w_) for w_ in VILPATH[:k_]) for k_ in range(len(VILPATH))]); st.lst("VN",[len(w_) for w_ in VILPATH])
 st.lst("VilX",[w_[0][0] for w_ in VILPATH]); st.lst("VilY",[w_[0][1] for w_ in VILPATH]); st.lst("VilG",[0]*len(VILPATH))
-SERA_WALK=[(-5,-300),(60,-300)]
-STAND_Y={8:-212,9:402,10:-406}   # draw anchors (also in ACTORS)
+SERA_WALK=[ACTORS[4][5:7],(26,-344)]   # Sera strolls between the plaza edge and Venn's stall
+# y-sort: each character publishes what it shows (slot 1-6 NPCs, 7 Kade, 8+ villagers); one overlay clone layered above the
+# player redraws whichever character stands in front of (south of) the player while they overlap
+OVER_N=7+len(VILPATH)
+for n_ in ("ChC","ChX","ChY","ChD","ChS"): st.lst(n_,[""]*OVER_N if n_=="ChC" else [0]*OVER_N)
+st.lst("ChI",[i_+1 for i_ in range(NPC_COUNT)]+[KADE_I]+[0]*len(VILPATH))
 npc.script([flag(), setv("IsClone",0), hide()])
 clear_on_screen_change(npc)
 def mk(part,first,count): return [setv("Part",part), setv("Idx",first), repeat(count,[clone(), chv("Idx",1)])]
-npc.script([recv("Build NPCs"), if_(eq(V("IsClone"),0),mk("room",0,1)+mk("stand",8,3)+mk("prop",CHEST_I,6)+mk("vil",1,len(VILPATH))+mk("npc",1,NPC_COUNT+1)+mk("bub",1,len(VILPATH))+mk("name",1,NPC_COUNT)+mk("ind",8,3)+mk("mark",1,1)+mk("mark",6,1))])
+npc.script([recv("Build NPCs"), if_(eq(V("IsClone"),0),[clearl("ChC"), repeat(OVER_N,[addl("ChC","")])]+mk("room",0,1)+mk("stand",8,3)+mk("prop",CHEST_I,6)+mk("vil",1,len(VILPATH))+mk("npc",1,NPC_COUNT+1))])
+# labels (bubbles, nameplates, CLICK badges, quest marks) and the y-sort overlay are made after the player and the Roof
+# layer, so they sit above both
+npc.script([recv("Build Air"), if_(eq(V("IsClone"),0),mk("over",0,1)+mk("bub",1,len(VILPATH))+mk("name",1,NPC_COUNT)+mk("ind",8,3)+mk("mark",1,1)+mk("mark",6,1))])
 
-# villagers: walk their loop, pause at each point, stop + face + greet when the player comes close (bubble is its own clone)
+# walking: one collision test per step (the map's walk areas and solids, like the player and enemies), sliding along an
+# axis when the straight step is blocked; Arr=1 on arrival or after ~1.5 s stuck so the walker moves on
+define(npc,"npc walk",["x","y"],walk_body("Ok",6))
+define(npc,"npc step",["spd"],[setv("VD",mathop("sqrt",add(sq(sub(V("TX"),V("VX"))),sq(sub(V("TY"),V("VY")))))), setv("Arr",0),
+    ifelse(lt(V("VD"),Arg("spd")),[setv("VX",V("TX")), setv("VY",V("TY")), setv("Arr",1), setv("Mv",0)],[
+        setv("ddx",mul(div(sub(V("TX"),V("VX")),V("VD")),Arg("spd"))), setv("ddy",mul(div(sub(V("TY"),V("VY")),V("VD")),Arg("spd"))),
+        call("npc walk",add(V("VX"),V("ddx")),add(V("VY"),V("ddy"))),
+        ifelse(eq(V("Ok"),1),[chv("VX",V("ddx")), chv("VY",V("ddy")), setv("Sk",0)],[
+            call("npc walk",add(V("VX"),V("ddx")),V("VY")),
+            ifelse(eq(V("Ok"),1),[chv("VX",V("ddx")), setv("ddy",0)],[
+                call("npc walk",V("VX"),add(V("VY"),V("ddy"))),
+                ifelse(eq(V("Ok"),1),[chv("VY",V("ddy")), setv("ddx",0)],[chv("Sk",1), if_(gt(V("Sk"),45),[setv("Sk",0), setv("Arr",1)])])])]),
+        setv("Mv",1), if_(not_(and_(eq(V("ddx"),0),eq(V("ddy"),0))),[face(V("ddx"),V("ddy"),"TD"), setv("HD",V("TD"))])])])
+# turn toward TD a little each frame (shortest way round) instead of snapping
+turn=lambda k: [chv("Dir",mul(k,sub(mod(add(sub(V("TD"),V("Dir")),540),360),180))), setv("Dir",mod(V("Dir"),360))]
+publish=lambda x,y: [replace("ChC",V("Slot"),cname()), replace("ChX",V("Slot"),x), replace("ChY",V("Slot"),y), replace("ChD",V("Slot"),V("Dir")), replace("ChS",V("Slot"),V("Sz"))]
+unpublish=[if_(gt(V("Slot"),0),[replace("ChC",V("Slot"),"")])]
+# overlay: the character closest to the camera among those overlapping the player from the south
+define(npc,"find over",[],[setv("Best",0), setv("BY",V("PY")), setv("oI",1), repeat(OVER_N,[
+    if_(and_(not_(eq(item("ChC",V("oI")),"")),and_(lt(mathop("abs",sub(item("ChX",V("oI")),V("PX"))),34),
+        and_(lt(item("ChY",V("oI")),V("BY")),gt(item("ChY",V("oI")),sub(V("PY"),46))))),[setv("Best",V("oI")), setv("BY",item("ChY",V("oI")))]),
+    chv("oI",1)])])
+
+# villagers: walk their route, pause and look around at each point, stop + turn + greet when the player comes close
 vil_logic=[if_(eq(V("Paused"),0),[setv("VD",add(sq(sub(V("PX"),V("VX"))),sq(sub(V("PY"),V("VY"))))),
-    ifelse(lt(V("VD"),75*75),[if_(eq(V("Near"),0),[setv("G",rnd(1,len(L.GREETINGS))), setv("Near",1)]), face(sub(V("PX"),V("VX")),sub(V("PY"),V("VY")),"Dir"), setv("Mv",0)],[
+    ifelse(lt(V("VD"),75*75),[if_(eq(V("Near"),0),[setv("G",rnd(1,len(L.GREETINGS))), setv("Near",1)]), face(sub(V("PX"),V("VX")),sub(V("PY"),V("VY")),"TD"), setv("Mv",0)],[
         setv("Near",0), setv("Mv",0),
-        if_(gt(timer(),V("PT")),[setv("TX",item("VPX",add(item("VS",V("Idx")),sub(V("WP"),1)))), setv("TY",item("VPY",add(item("VS",V("Idx")),sub(V("WP"),1)))),
-            setv("VD",mathop("sqrt",add(sq(sub(V("TX"),V("VX"))),sq(sub(V("TY"),V("VY")))))),
-            ifelse(lt(V("VD"),1.5),[setv("WP",add(mod(V("WP"),item("VN",V("Idx"))),1)), setv("PT",add(timer(),div(rnd(12,35),10)))],[
-                chv("VX",mul(div(sub(V("TX"),V("VX")),V("VD")),1.1)), chv("VY",mul(div(sub(V("TY"),V("VY")),V("VD")),1.1)), setv("Mv",1),
-                face(sub(V("TX"),V("VX")),sub(V("TY"),V("VY")),"Dir")])])]),
+        ifelse(gt(timer(),V("PT")),[setv("TX",item("VPX",add(item("VS",V("Idx")),sub(V("WP"),1)))), setv("TY",item("VPY",add(item("VS",V("Idx")),sub(V("WP"),1)))),
+            call("npc step",1.1),
+            if_(eq(V("Arr"),1),[setv("WP",add(mod(V("WP"),item("VN",V("Idx"))),1)), setv("PT",add(timer(),div(rnd(12,35),10)))])],[
+            setv("TD",add(V("HD"),mul(55,mathop("sin",add(mul(timer(),70),mul(V("Idx"),90))))))])]),   # pausing: glance around
     ifelse(eq(V("Near"),1),[replace("VilG",V("Idx"),V("G"))],[replace("VilG",V("Idx"),0)]),
-    replace("VilX",V("Idx"),V("VX")), replace("VilY",V("Idx"),V("VY"))]),
-    ifelse(onscreen(V("VX"),V("VY")),[ifelse(eq(V("Mv"),1),[costume(join("vil",join(V("Idx"),join("_",mod(mathop("floor",mul(timer(),5)),2)))))],
-        [costume(join("vil",join(V("Idx"),"_0")))]), point(V("Dir")), scr(V("VX"),V("VY")), show()],[hide()])]
+    replace("VilX",V("Idx"),V("VX")), replace("VilY",V("Idx"),V("VY"))]+turn(0.22)),
+    ifelse(onscreen(V("VX"),V("VY")),[ifelse(eq(V("Mv"),1),[costume(join("vil",join(V("Idx"),join("_",add(1,mod(mathop("floor",mul(timer(),7)),4))))))],
+        [costume(join("vil",join(V("Idx"),"_0")))]), point(V("Dir")), scr(V("VX"),V("VY")), show()]+publish(V("VX"),V("VY")),[hide()]+unpublish)]
 bub_logic=[ifelse(and_(and_(gt(item("VilG",V("Idx")),0),eq(V("UIMode"),"")),onscreen(item("VilX",V("Idx")),item("VilY",V("Idx")),SCR_HW+90,SCR_HH+CULL)),[
     costume(join("bub_",item("VilG",V("Idx")))), scr(item("VilX",V("Idx")),add(item("VilY",V("Idx")),28)), show()],[hide()])]
-# Sera strolls by the fountain while nobody is near her or talking (moves her click point + E point with her)
-sera_walk=[if_(and_(and_(eq(V("Paused"),0),eq(V("UIMode"),"")),and_(not_(eq(V("NameI"),5)),gt(timer(),V("PT")))),[
-    ifelse(eq(V("WP"),2),[setv("TX",SERA_WALK[1][0])],[setv("TX",SERA_WALK[0][0])]), setv("VD",sub(V("TX"),item("NDX",5))),
-    ifelse(lt(mathop("abs",V("VD")),0.8),[setv("WP",sub(3,V("WP"))), setv("PT",add(timer(),div(rnd(25,50),10))), setv("Mv",0)],[
-        ifelse(gt(V("VD"),0),[setv("VD",0.7),setv("Dir",90)],[setv("VD",-0.7),setv("Dir",-90)]), setv("Mv",1),
-        replace("NDX",5,add(item("NDX",5),V("VD"))), replace("NX",5,item("NDX",5))])]),
-    if_(or_(eq(V("NameI"),5),not_(eq(V("UIMode"),""))),[setv("Mv",0)])]
+# Sera strolls by the plaza while nobody is near her or talking (her click point + E point move with her)
+sera_walk=[ifelse(and_(and_(eq(V("Paused"),0),eq(V("UIMode"),"")),not_(eq(V("NameI"),5))),[if_(gt(timer(),V("PT")),[
+    setv("TX",SERA_WALK[0][0]), setv("TY",SERA_WALK[0][1]), if_(eq(V("WP"),2),[setv("TX",SERA_WALK[1][0]), setv("TY",SERA_WALK[1][1])]),
+    setv("VX",item("NDX",5)), setv("VY",item("NDY",5)), call("npc step",0.75),
+    replace("NDX",5,V("VX")), replace("NDY",5,V("VY")), replace("NX",5,V("VX")), replace("NY",5,sub(V("VY"),25)),
+    if_(eq(V("Arr"),1),[setv("WP",sub(3,V("WP"))), setv("PT",add(timer(),div(rnd(25,50),10))), setv("Mv",0)])])],[setv("Mv",0)])]
 quest_ready=lambda: and_(and_(eq(V("QActive"),0),lt(V("QStep"),4)),not_(lt(V("Level"),item("QLevel",V("QStep")))))
 AX_=lambda: item("NDX",V("Idx")); AY_=lambda: item("NDY",V("Idx"))
-npc.script([clone_start(), setv("IsClone",1), front(), setv("WP",1), setv("PT",0),
-    if_(eq(V("Part"),"vil"),[setv("VX",item("VilX",V("Idx"))), setv("VY",item("VilY",V("Idx"))), forever(vil_logic)]),
+# attending = the player is close, hovering, or in this character's dialog/shop: turn to them and stand at rest
+attending=lambda i: or_(or_(eq(V("NearNPC"),i),eq(V("Hov"),1)),and_(not_(eq(V("UIMode"),"")),eq(V("TalkI"),i)))
+npc.script([clone_start(), setv("IsClone",1), front(), setv("WP",1), setv("PT",0), setv("Dir",180), setv("TD",180), setv("Sz",100), setv("Slot",0),
+    if_(eq(V("Part"),"vil"),[setv("Slot",add(7,V("Idx"))), setv("VX",item("VilX",V("Idx"))), setv("VY",item("VilY",V("Idx"))), forever(vil_logic)]),
     if_(eq(V("Part"),"bub"),[forever(bub_logic)]),
     # Kade's room: only drawn while the player is inside (its dark surround hides the ocean corner it sits in)
     if_(eq(V("Part"),"room"),[costume("room"), forever([ifelse(eq(V("InDoor"),1),[scr(RCX,RCY), show()],[hide()])])]),
+    if_(eq(V("Part"),"over"),[forever([call("find over"),
+        ifelse(gt(V("Best"),0),[setv("Idx",item("ChI",V("Best"))), costume(item("ChC",V("Best"))), point(item("ChD",V("Best"))), setsize(item("ChS",V("Best"))),
+            scr(item("ChX",V("Best")),item("ChY",V("Best"))),
+            ifelse(and_(gt(V("Idx"),0),and_(eq(V("HoverI"),V("Idx")),lt(sub(timer(),V("HoverT")),0.1))),[seteff("BRIGHTNESS",18)],[seteff("BRIGHTNESS",0)]), show()],[hide()])])]),
+    if_(and_(eq(V("Part"),"npc"),not_(eq(V("Idx"),SHIP_I))),[setv("Slot",V("Idx"))]), if_(and_(eq(V("Part"),"prop"),eq(V("Idx"),KADE_I)),[setv("Slot",7), setv("TD",200)]),
     forever([
     if_(and_(eq(V("Part"),"npc"),eq(V("Idx"),5)),sera_walk),
     ifelse(onscreen(AX_(),AY_(),SCR_HW+120,SCR_HH+100),[
@@ -148,17 +193,18 @@ npc.script([clone_start(), setv("IsClone",1), front(), setv("WP",1), setv("PT",0
         ifelse(and_(and_(eq(V("UIMode"),""),eq(V("Busy"),0)),touchmouse()),[setv("Hov",1), setv("HoverT",timer()), setv("HoverI",V("Idx"))],[setv("Hov",0)]),
         if_(eq(V("Part"),"npc"),[
             ifelse(eq(V("Idx"),SHIP_I),[ifelse(eq(V("QStep"),4),[costume("ship")],[costume("ship_locked")]), point(90)],[
-                costume(join("npc",V("Idx"))),
-                # idle: breathe, glance around; face the player when close or hovered; Sera faces where she walks
-                ifelse(or_(eq(V("NearNPC"),V("Idx")),eq(V("Hov"),1)),[face(sub(V("PX"),AX_()),sub(V("PY"),AY_()),"Dir")],[
-                    if_(not_(and_(eq(V("Idx"),5),eq(V("Mv"),1))),[setv("Dir",add(180,mul(28,mathop("sin",add(mul(timer(),35),mul(V("Idx"),77))))))])]),
-                point(V("Dir")), setsize(add(100,mul(2.5,mathop("sin",add(mul(timer(),160),mul(V("Idx"),60))))))]),
+                # rest: look about with the idle timeline; attending: turn to the player at rest; Sera walking: stride frames
+                ifelse(attending(V("Idx")),[face(sub(V("PX"),AX_()),sub(V("PY"),AY_()),"TD"), costume(join("npc",join(V("Idx"),"_i1")))],[
+                    ifelse(and_(eq(V("Idx"),5),eq(V("Mv"),1)),[setv("TD",V("HD")), costume(join("npc5_w",add(1,mod(mathop("floor",mul(timer(),6)),4))))],[
+                        setv("TD",add(180,mul(28,mathop("sin",add(mul(timer(),35),mul(V("Idx"),77)))))),
+                        costume(join("npc",join(V("Idx"),join("_i",letter(add(1,mod(mathop("floor",add(mul(timer(),4),mul(V("Idx"),7))),lenstr(item("IdleSeq",V("Idx"))))),item("IdleSeq",V("Idx")))))))])])]+
+                turn(0.25)+[setv("Sz",add(100,mul(1.5,mathop("sin",add(mul(timer(),160),mul(V("Idx"),60)))))), point(V("Dir")), setsize(V("Sz"))]),
             scr(AX_(),AY_())]),
         if_(eq(V("Part"),"prop"),[
             if_(eq(V("Idx"),CHEST_I),[costume(join("chest_",V("ChestOpen")))]),
             if_(eq(V("Idx"),BOARD_I),[ifelse(eq(V("Hov"),1),[costume("board_h")],[costume("board")])]),
-            if_(eq(V("Idx"),KADE_I),[costume("kade"), ifelse(or_(eq(V("NearNPC"),KADE_I),eq(V("Hov"),1)),[face(sub(V("PX"),AX_()),sub(V("PY"),AY_()),"Dir")],[setv("Dir",200)]),
-                point(V("Dir")), setsize(add(100,mul(2,mathop("sin",mul(timer(),120)))))]),
+            if_(eq(V("Idx"),KADE_I),[costume("kade"), ifelse(attending(KADE_I),[face(sub(V("PX"),AX_()),sub(V("PY"),AY_()),"TD")],[setv("TD",200)])]+turn(0.2)+[
+                setv("Sz",add(100,mul(2,mathop("sin",mul(timer(),120))))), point(V("Dir")), setsize(V("Sz"))]),
             if_(eq(V("Idx"),DOOR_I),[ifelse(or_(eq(V("Hov"),1),eq(V("NearNPC"),DOOR_I)),[costume("door_1")],[costume("door_0")])]),
             if_(eq(V("Idx"),EXIT_I),[costume("mat")]),
             if_(eq(V("Idx"),SEAL_I),[costume(join("seal_",add(1,mod(mathop("floor",mul(timer(),3)),2))))]),
@@ -178,11 +224,13 @@ npc.script([clone_start(), setv("IsClone",1), front(), setv("WP",1), setv("PT",0
             ifelse(or_(and_(eq(V("Part"),"mark"),eq(cname(),"au_0")),and_(eq(V("Part"),"prop"),or_(
                 and_(eq(V("Idx"),SEAL_I),or_(not_(eq(V("ShuQ"),1)),gt(add(sq(sub(V("PX"),AX_())),sq(sub(V("PY"),AY_()))),220*220))),
                 and_(or_(eq(V("Idx"),KADE_I),eq(V("Idx"),EXIT_I)),eq(V("InDoor"),0))))),[hide()],[show()])]),
+        # characters tell the overlay what they show (Kade only while the player is inside with him)
+        if_(gt(V("Slot"),0),[ifelse(and_(eq(V("Slot"),7),eq(V("InDoor"),0)),[replace("ChC",7,"")],publish(AX_(),AY_()))]),
         ifelse(eq(V("Hov"),1),[seteff("BRIGHTNESS",18)],[seteff("BRIGHTNESS",0)])],
-        [hide(), setv("Hov",0)])])])
+        [hide(), setv("Hov",0)]+unpublish)])])
 npc.costume("au_0",svg(4,4,''),2,2)
-# everything but quest markers and the villagers/bubbles (scenery) is clickable
-npc.script([clicked(), if_(and_(eq(V("IsClone"),1),not_(or_(eq(V("Part"),"mark"),or_(eq(V("Part"),"vil"),eq(V("Part"),"bub"))))),[setv("IReq",V("Idx"))])])
+# everything but quest markers and the villagers/bubbles (scenery) is clickable; the overlay passes clicks to the character it shows
+npc.script([clicked(), if_(and_(and_(eq(V("IsClone"),1),gt(V("Idx"),0)),not_(or_(eq(V("Part"),"mark"),or_(eq(V("Part"),"vil"),eq(V("Part"),"bub"))))),[setv("IReq",V("Idx"))])])
 # ---------- Enemies: one body + one health-bar clone per spawn slot ----------
 en=sprite("Enemy")
 for n,v in (("IsClone",0),("Role",""),("Slot",1),("T",1),("X",0),("Y",0),("HX",0),("HY",0),("HP",1),("MaxH",1),("State","dead"),
