@@ -77,7 +77,7 @@ nav("Open Menu","menu","Menu")
 nav("Open Options","options","Menu")
 nav("Open Creator","creator","Creator")
 st.script([recv("Open Game"), setv("Busy",1), bwait("Fade Out"), call("reset world"), setv("GameState","game"), backdrop("Sea"),
-    bwait("Show Screen"), bwait("Build Map"), bwait("Build Ambient"), bwait("Build NPCs"), bwait("Build Enemies"), bwait("Build Avatar"), bwait("Build Air"), bwait("Build HUD"),
+    bwait("Show Screen"), bwait("Build Map"), bwait("Build Ambient"), bwait("Build NPCs"), bwait("Build Enemies"), bwait("Build Avatar"), bwait("Build Roof"), bwait("Build Air"), bwait("Build HUD"),
     bwait("Build Text"), bwait("Fader Front"), bwait("Fade In"), setv("Busy",0)])
 
 st.script([recv("Menu Confirm"), if_(eq(V("Busy"),0),[
