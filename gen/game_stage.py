@@ -175,7 +175,25 @@ st.lst("BState",[0,0,0]); st.lst("BProg",[0,0,0]); st.lst("LastBP",[0,0,0]); st.
 st.lst("BGold",[b[4] for b in BOUNTIES]); st.lst("BXP",[b[5] for b in BOUNTIES]); st.lst("Mile",[0]*len(MILESTONES))   # queued notification costumes + priority (2 completion/reward, 1 new/available, 0 progress)
 st.lst("QTarget",[q[1] for q in QUESTS]); st.lst("QXP",[q[2] for q in QUESTS]); st.lst("QGold",[q[3] for q in QUESTS]); st.lst("QLevel",[q[4] for q in QUESTS])
 SOLIDS_ALL=M.SOLIDS+[(min(a[0],a[2]),min(a[1],a[3]),max(a[0],a[2]),max(a[1],a[3])) for a in ROOM_SOLIDS]
+_bx,_by=ACTORS[BOARD_I-1][5:7]; _cx,_cy=ACTORS[CHEST_I-1][5:7]
+SOLIDS_ALL+=[(_bx-36,_by-18,_bx+36,_by-9),(_cx-18,_cy-16,_cx+18,_cy+2)]   # bounty board posts, hidden chest (NPC-sprite props)
 st.lst("SX1",[s[0] for s in SOLIDS_ALL]); st.lst("SY1",[s[1] for s in SOLIDS_ALL]); st.lst("SX2",[s[2] for s in SOLIDS_ALL]); st.lst("SY2",[s[3] for s in SOLIDS_ALL])
+# spatial grid over the world: per cell, the rects that touch it (grown by `grow`), so a point test only scans its own cell
+GRID=160; GCOLS,GROWS=M.WW//GRID,M.WH//GRID
+def grid_lists(prefix,rects,grow):
+    starts,counts,flat=[],[],[]
+    for cy in range(GROWS):
+        for cx in range(GCOLS):
+            x1,y1=cx*GRID-M.HW,cy*GRID-M.HH; x2,y2=x1+GRID,y1+GRID
+            hit=[k+1 for k,r in enumerate(rects) if r[0]-grow<x2 and r[2]+grow>x1 and r[1]-grow<y2 and r[3]+grow>y1]
+            starts.append(len(flat)+1); counts.append(len(hit)); flat+=hit
+    st.lst(prefix+"S",starts); st.lst(prefix+"N",counts); st.lst(prefix+"I",flat)
+grid_lists("SG",SOLIDS_ALL,12)    # 12 >= every walker's pad
+def grid_cell(x,y,out):
+    """1-based grid cell of world point (x,y) into variable `out` (clamped to the world)"""
+    return [setv(out,mathop("floor",div(add(x,M.HW),GRID))), if_(lt(V(out),0),[setv(out,0)]), if_(gt(V(out),GCOLS-1),[setv(out,GCOLS-1)]),
+            setv(out+"Y",mathop("floor",div(add(y,M.HH),GRID))), if_(lt(V(out+"Y"),0),[setv(out+"Y",0)]), if_(gt(V(out+"Y"),GROWS-1),[setv(out+"Y",GROWS-1)]),
+            setv(out,add(add(V(out),mul(V(out+"Y"),GCOLS)),1))]
 WALKS=M.WALK_RECTS+[(RCX-ROOM_HW+6,RCY-ROOM_HH,RCX+ROOM_HW-6,RCY+ROOM_HH-16)]     # + Kade's room
 st.lst("WX1",[s[0] for s in WALKS]); st.lst("WY1",[s[1] for s in WALKS]); st.lst("WX2",[s[2] for s in WALKS]); st.lst("WY2",[s[3] for s in WALKS])
 st.lst("ZX",[z[1] for z in M.ZONES]); st.lst("ZY",[z[2] for z in M.ZONES]); st.lst("ZR",[z[3] for z in M.ZONES])
@@ -216,23 +234,52 @@ def sq(a): return mul(a,a)
 
 # walkable test shared by player (stage) and enemies (own copy): writes 1/0 into `out`
 def walk_body(out,pad):
-    """Island ellipse or a walk rect (quay, pier) -> then no solid rect may contain the point."""
-    X=lambda: Arg("x"); Y=lambda: Arg("y"); I=lambda: V(out+"I")
+    """Island ellipse or a walk rect (quay, pier) -> then no solid rect of the point's grid cell may contain it.
+    Uses the caller's variables out, outI, outC, outCY."""
+    X=lambda: Arg("x"); Y=lambda: Arg("y"); I=lambda: V(out+"I"); J=lambda: item("SGI",V(out+"I"))
     in_rect=lambda: and_(and_(gt(X(),add(item("WX1",I()),pad)),lt(X(),sub(item("WX2",I()),pad))),and_(gt(Y(),item("WY1",I())),lt(Y(),item("WY2",I()))))
     return [setv(out,0),
         ifelse(lt(add(sq(div(X(),M.ISLAND_RX)),sq(div(Y(),M.ISLAND_RY))),1),[setv(out,1)],[
             setv(out+"I",1), repeat(llen("WX1"),[if_(in_rect(),[setv(out,1)]), chv(out+"I",1)])]),
-        if_(eq(V(out),1),[
-            setv(out+"I",1),
-            repeat(llen("SX1"),[
-                if_(and_(and_(gt(X(),sub(item("SX1",I()),pad)),lt(X(),add(item("SX2",I()),pad))),
-                         and_(gt(Y(),sub(item("SY1",I()),pad)),lt(Y(),add(item("SY2",I()),pad)))),[setv(out,0), stop_script()]),
+        if_(eq(V(out),1),grid_cell(X(),Y(),out+"C")+[
+            setv(out+"I",item("SGS",V(out+"C"))),
+            repeat(item("SGN",V(out+"C")),[
+                if_(and_(and_(gt(X(),sub(item("SX1",J()),pad)),lt(X(),add(item("SX2",J()),pad))),
+                         and_(gt(Y(),sub(item("SY1",J()),pad)),lt(Y(),add(item("SY2",J()),pad)))),[setv(out,0), stop_script()]),
                 chv(out+"I",1)])])]
-st.var("WalkI",0)
+for n in ("WalkI","WalkC","WalkCY","MvD","MvOK","MvN"): st.var(n,0)
 define(st,"can walk",["x","y"],walk_body("Walk",10))
+# movement: each axis separately (slides along walls); a blocked step retries at 1/2 and 1/4 so the player ends flush
+# with the wall; a step blocked outright near a corner nudges sideways round it (no snagging on box edges)
+def slide(axis):
+    P="PX" if axis=="x" else "PY"
+    at=lambda d: (call("can walk",add(V("PX"),d),V("PY")) if axis=="x" else call("can walk",V("PX"),add(V("PY"),d)))
+    return [setv("MvOK",0), setv("MvD",Arg("d")),
+        repeat(3,[if_(eq(V("MvOK"),0),[at(V("MvD")), ifelse(eq(V("Walk"),1),[chv(P,V("MvD")), setv("MvOK",1)],[setv("MvD",div(V("MvD"),2))])])])]
+define(st,"slide x",["d"],slide("x"))
+define(st,"slide y",["d"],slide("y"))
+def nudge(axis,d):
+    """blocked along `axis` by d: find the free side within 18 px across it, then step that way"""
+    tst=(lambda o: call("can walk",add(V("PX"),d),add(V("PY"),o))) if axis=="x" else (lambda o: call("can walk",add(V("PX"),o),add(V("PY"),d)))
+    out=[setv("MvN",0)]
+    for o in (6,12,18):
+        out.append(if_(eq(V("MvN"),0),[tst(o), ifelse(eq(V("Walk"),1),[setv("MvN",1)],[tst(-o), if_(eq(V("Walk"),1),[setv("MvN",-1)])])]))
+    step=mul(V("MvN"),mathop("abs",d))
+    return out+[if_(not_(eq(V("MvN"),0)),[call("slide y" if axis=="x" else "slide x",step)])]
 define(st,"move player",["dx","dy"],[
-    call("can walk",add(V("PX"),Arg("dx")),V("PY")), if_(eq(V("Walk"),1),[chv("PX",Arg("dx"))]),
-    call("can walk",V("PX"),add(V("PY"),Arg("dy"))), if_(eq(V("Walk"),1),[chv("PY",Arg("dy"))])])
+    if_(not_(eq(Arg("dx"),0)),[call("slide x",Arg("dx")), if_(and_(eq(V("MvOK"),0),eq(Arg("dy"),0)),nudge("x",Arg("dx")))]),
+    if_(not_(eq(Arg("dy"),0)),[call("slide y",Arg("dy")), if_(and_(eq(V("MvOK"),0),eq(Arg("dx"),0)),nudge("y",Arg("dy")))])])
+# overhead layer: RoofOn = the player is under a roof/canopy/awning (rects OX*, grid OG* built with the Roof sprite);
+# RoofG eases the Roof sprite's ghost between 100 (hidden) and ROOF_GHOST
+ROOF_GHOST=50
+for n,v in (("RoofOn",0),("RoofG",100),("RfI",0),("RfC",0),("RfCY",0)): st.var(n,v)
+_RJ=lambda: item("OGI",V("RfI"))
+define(st,"roof check",[],[setv("RoofOn",0),
+    if_(eq(V("InDoor"),0),grid_cell(V("PX"),V("PY"),"RfC")+[setv("RfI",item("OGS",V("RfC"))),
+        repeat(item("OGN",V("RfC")),[
+            if_(and_(and_(gt(V("PX"),item("OX1",_RJ())),lt(V("PX"),item("OX2",_RJ()))),and_(gt(V("PY"),item("OY1",_RJ())),lt(V("PY"),item("OY2",_RJ())))),
+                [setv("RoofOn",1), stop_script()]),
+            chv("RfI",1)])])])
 define(st,"recalc stats",[],[
     setv("MaxHP",add(add(100,mul(8,sub(V("Level"),1))),mul(10,item("Stats",2)))),
     setv("XPNeed",add(60,mul(40,V("Level")))),
@@ -634,6 +681,8 @@ define(st,"game tick",[],[
     ifelse(eq(V("InDoor"),1),[setv("CamX",RCX), setv("CamY",RCY)],[
     setv("CamX",V("PX")), if_(gt(V("CamX"),M.HW-SCR_HW),[setv("CamX",M.HW-SCR_HW)]), if_(lt(V("CamX"),SCR_HW-M.HW),[setv("CamX",SCR_HW-M.HW)]),
     setv("CamY",V("PY")), if_(gt(V("CamY"),M.HH-SCR_HH),[setv("CamY",M.HH-SCR_HH)]), if_(lt(V("CamY"),SCR_HH-M.HH),[setv("CamY",SCR_HH-M.HH)])]),
+    call("roof check"),
+    ifelse(eq(V("RoofOn"),1),[chv("RoofG",-11), if_(lt(V("RoofG"),ROOF_GHOST),[setv("RoofG",ROOF_GHOST)])],[chv("RoofG",11), if_(gt(V("RoofG"),100),[setv("RoofG",100)])]),
     # zone banner: the last matching zone in the list wins, so specific zones override the big village circle (zone 1)
     setv("ZoneNow",0), setv("gI",1), repeat(len(M.ZONES),[
         if_(lt(add(sq(sub(item("ZX",V("gI")),V("PX"))),sq(sub(item("ZY",V("gI")),V("PY")))),sq(item("ZR",V("gI")))),[setv("ZoneNow",V("gI"))]), chv("gI",1)]),
