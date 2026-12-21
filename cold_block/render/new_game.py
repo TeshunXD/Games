@@ -2,8 +2,20 @@
 from props import *
 from human import cached, marcus, move
 W, H = 1136, 740
-REACH = {"spine03": (-4, 0, 6), "spine01": (-6, 0, 8), "neck01": (-10, 0, 6), "neck03": (-10, 0, 8), "head": (-12, 0, 10), "clavicle.L": (0, -10, 0), "upperarm01.L": (-62, -58, 10), "lowerarm01.L": (-40, -10, -30), "wrist.L": (-14, 0, -10),
-         "clavicle.R": (0, 6, 0), "upperarm01.R": (-38, -22, 0), "lowerarm01.R": (-72, 0, 28), "wrist.R": (-8, 0, 14), "upperleg01.R": (-8, 0, 0), "lowerleg01.R": (12, 0, 0)}
+AT, TURN = (.21, 1.94, 0), 238                                                       # where he stands, which way he faces
+SHOT = (-.44, .22, 1.40), (-.02, 2.2, 1.705), 33, 1.75, 2.4, -2
+NUT = Vector((-.24, 2.14, 1.90)); HANDLE = Vector((.62, 0, -.78)).normalized()              # the union on the brake pipe, and the spanner hanging off it
+LEAN = {"spine03": (-3, 0, 4), "spine01": (-4, 0, 4), "neck01": (-8, 0, 2), "neck03": (-8, 0, 4), "head": (-8, 0, 6), "clavicle.L": (0, -8, 0), "clavicle.R": (0, 12, 0), "upperleg01.R": (-10, 0, 0), "lowerleg01.R": (14, 0, 0)}
+def him():
+    turn = Matrix.Rotation(math.radians(-TURN), 3, "Z"); here = lambda v: turn @ (Vector(v) - Vector(AT)); way = lambda v: turn @ Vector(v)
+    f = Vector((.27, .74, .22)); return marcus(LEAN, 2, True, True, (("L", 62, 74), ("R", 58, 60)), reach=(("L", here(NUT + HANDLE * .235), way(f), way(HANDLE.cross(f)), way((-.15, -.45, -.9))), ("R", here((-.232, 2.33, 1.905)), way((-.25, 0, .97)), way((-.97, 0, -.25)), way((.6, .3, -.7)))), pushed=True)[1]
+def job(b):
+    """the brake pipe he is working on and the spanner on its union"""
+    pipe = painted_steel("brakepipe", "#3b3d3c", .75, False, .38); worn = plain("spanner", "#8d8f90", .25, 1); x, y, z = NUT
+    tube([(x, -1, z), (x, 1.0, z), (x, 2.5, z), (x, 2.62, z + .02), (x - .04, 2.72, z + .16), (x - .08, 2.75, z + .5)], .019, pipe); b.rod((x, y - .035, z), (x, y + .035, z), .034, worn, 6); b.rod((x, y + .035, z), (x, y + .075, z), .028, pipe, 20)
+    c = NUT + HANDLE * .02; side = Vector((HANDLE.z, 0, -HANDLE.x))
+    for s in (-1, 1): b.beam(NUT + side * s * .040 - HANDLE * .035, NUT + side * s * .040 + HANDLE * .045, .016, .020, worn, (0, 1, 0))
+    b.beam(NUT + HANDLE * .036, NUT + HANDLE * .072, .080, .018, worn, (0, 1, 0)); b.beam(NUT + HANDLE * .07, NUT + HANDLE * .33, .026, .012, worn, (0, 1, 0))
 
 def build():
     reset(9); world("#050607", "#050607", "#050607", .2); b = Batch("pit"); grease = painted_steel("grease", "#17181a", .55, False, .32); steel = painted_steel("under", "#2a2c2d", .8, False, .42); bright = plain("wornsteel", "#80807c", .22, 1); rubber = plain("rubber", "#0c0c0d", .5)
@@ -43,12 +55,12 @@ def build():
     for y in (4.1, 14.4): b.box(-1.0, y - .16, RZ + .42, 1.0, y + .16, RZ + .62, steel); [b.rod((s * .3, y, RZ + .62), (s * .3, y, FL), .09, rubber, 20) for s in (-1, 1)]
     rr = random.Random(4); y = 6.6
     while y < 12.4: L_ = rr.uniform(.6, 1.5); x0 = rr.choice((-.62, -.3, .05)); b.box(x0, y, FL - rr.uniform(.3, .62), x0 + rr.uniform(.45, .7), y + L_, FL - .1, rr.choice((steel, grease))); y += L_ + rr.uniform(.05, .5)
-    for x, z, r, m in ((-.36, FL - .30, .024, steel), (-.29, FL - .31, .017, bright), (.31, FL - .33, .03, steel), (.22, FL - .28, .014, rubber), (.40, FL - .27, .016, rubber)): tube([(x + rr.uniform(-.02, .02), q * 1.4 - 1, z + rr.uniform(-.025, .025)) for q in range(22)], r, m)
+    for x, z, r, m in ((-.36, FL - .30, .024, steel), (-.29, FL - .31, .017, grease), (.31, FL - .33, .03, steel), (.22, FL - .28, .014, rubber), (.40, FL - .27, .016, rubber)): tube([(x + rr.uniform(-.02, .02), q * 1.4 - 1, z + rr.uniform(-.025, .025)) for q in range(22)], r, m)
     for x0, y0, x1, y1, sg in ((-.5, 2.2, -.40, 3.0, .16), (.48, 2.5, .3, 3.5, .22), (-.1, 1.4, .25, 2.7, .14), (.1, 3.6, -.35, 5.0, .2), (-.45, .7, -.2, 1.9, .15)): hang((x0, y0, FL - .22), (x1, y1, FL - .30), sg, rr.uniform(.011, .021), rubber)
     # near the lens: a brake hose, out of focus
     tube([(.62, .52, 2.6), (.60, .55, 2.05), (.46, .60, 1.74), (.37, .66, 1.78), (.35, .72, 2.1)], .024, rubber)
     # the work light hooked on the brake arm, its cable, the spanner, a rag, a trolley further down
-    lx, ly, lz = -.34, 2.60, RZ + .40; b.box(lx - .035, ly - .02, lz - .22, lx + .035, ly + .025, lz + .02, plain("lampbody", "#a08a12", .5)); b.box(lx - .026, ly + .0, lz - .20, lx + .026, ly - .024, lz - .01, glow("led", "#fff3dc", 45)); area((lx, ly - .03, lz - .1), (.10, 1.75, 1.50), .06, 38, kelvin(4000), .18); hang((lx, ly, lz - .22), (-.66, 3.4, .5), .3, .006, rubber)
+    lx, ly, lz = -.34, 2.60, RZ + .40; b.box(lx - .035, ly - .02, lz - .22, lx + .035, ly + .025, lz + .02, plain("lampbody", "#a08a12", .5)); b.box(lx - .026, ly + .0, lz - .20, lx + .026, ly - .024, lz - .01, glow("led", "#fff3dc", 45)); area((lx, ly - .03, lz - .1), (.12, 1.75, 1.52), .06, 42, kelvin(4000), .18); hang((lx, ly, lz - .22), (-.66, 3.4, .5), .3, .006, rubber)
     b.box(-.5, 6.2, 0, .05, 6.9, .55, plain("trolley", "#5a1712", .45)); b.box(-.48, 6.22, .55, .03, 6.88, .60, steel); b.box(.32, 1.5, 0, .62, 2.3, .012, plain("card", "#6a5338", .9))
     # the shed either side, seen under the car: floor, columns, a second train, lamps over the far road
     shed = stone("shedwall", "#6a675c", snow=False); fl = stone("shedfloor", "#54514a", snow=False)
@@ -58,12 +70,12 @@ def build():
         for y in np.arange(.5, 36, 3.4): b.box(s * 6.2 - .06, y, 5.2, s * 6.2 + .06, y + 1.5, 5.26, glow("shedtube", "#fff2cc", 30))
     b.box(-7.6, 2, RZ + .55, -4.8, 30, RZ + 3.6, painted_steel("othertrain", "#8a8d8c", .3, False)); [b.rod((-5.6, y, RZ + .36), (-5.4, y, RZ + .36), .38, steel, 30) for y in (4, 6.1, 14, 16.1)]
     area((1.5, 2.2, RZ + .3), (.72, 3.0, RZ + .4), .3, 9, kelvin(3400)); area((-1.4, 2.6, RZ + .25), (-.2, 3.4, RZ + .7), .3, 8, kelvin(5200)); area((5.5, 4, 5), (0, 3, 1.9), 3, 700, kelvin(3400)); area((-4.5, 7, 4.8), (0, 4, 2), 3, 260, kelvin(5200))
-    b.done(.004)
-    ps = cached("pit", lambda: marcus(REACH, 2, True, True, (("L", 52), ("R", 60)))[1]); move(ps, (.16, 2.0, .0), 214)
+    job(b); b.done(.004)
+    move(cached("pit", him), AT, TURN)
     area((0, 9, 1.4), (0, 3, 1.2), .5, 14, kelvin(5000)); area((1.0, 1.2, RZ + .25), (.1, 2, 1.5), .5, 5, kelvin(6500), .2)          # what comes under the train from the shed floor
-    return camera((-.40, .16, 1.42), (-.03, 2.2, 1.70), 29, 1.75, 2.4, -2)
+    return camera(*SHOT)
 
 if __name__ == "__main__":
     pct = int(sys.argv[1]) if len(sys.argv) > 1 else 100; sm = int(sys.argv[2]) if len(sys.argv) > 2 else 260
     if "post" not in sys.argv: build(); render("new_game", W, H, sm, pct, bounces=8)
-    print(finish("new_game", os.path.join(STILLS, "new_game.jpg"), 568, 370, 1.75, ("#1c211c", 16, .5), grain=.014, vignette=.3))
+    print(finish("new_game", os.path.join(STILLS, "new_game.jpg"), 568, 370, 1.75, ("#1c211c", 16, .5), grain=.014, vignette=.3, shade=.62))

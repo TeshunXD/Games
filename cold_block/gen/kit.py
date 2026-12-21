@@ -1,9 +1,9 @@
-"""Drawing kit for Cold Block: glyph-path text, the Scene builder and shared scenery (skylines, buildings, snow).
+"""Drawing kit for Cold Block: glyph-path text, the Scene builder and the wrapper for rendered pictures.
 
 All text is drawn as outlines from gen/fonts/*.json, so it looks the same on every machine.
-Tile art is authored at 4x (ART) and scaled down inside the SVG, which keeps the numbers readable.
+Scenes are authored at 4x (ART) and scaled down inside the SVG, which keeps the numbers readable.
 """
-import json, math, os, random, re
+import base64, json, math, os, random, re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ART = 4                      # art units per stage unit
@@ -98,12 +98,6 @@ class Scene:
     def blur(s, d, dy=None):
         v = "%g" % d if dy is None else "%g %g" % (d, dy)
         return 'filter="%s"' % s._def(("b", v), lambda i: '<filter id="%s" x="-60%%" y="-60%%" width="220%%" height="220%%"><feGaussianBlur stdDeviation="%s"/></filter>' % (i, v))
-    def ripple(s, fx, fy, amount, seed=1, blur=""):
-        """displacement filter: turns a mirrored copy of the scenery into a reflection on wet asphalt"""
-        return 'filter="%s"' % s._def(("rp", fx, fy, amount, seed, blur), lambda i:
-            '<filter id="%s" x="0" y="0" width="100%%" height="100%%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="%g %g" numOctaves="2" seed="%d" result="n"/>'
-            '<feDisplacementMap in="SourceGraphic" in2="n" scale="%g" xChannelSelector="R" yChannelSelector="G"/>%s</filter>' % (
-                i, fx, fy, seed, amount, '<feGaussianBlur stdDeviation="%s"/>' % blur if blur else ""))
     def add(s, *parts):
         s.body.extend(parts); return s
     def rect(s, x, y, w, h, fill, extra=""): return '<rect x="%g" y="%g" width="%g" height="%g" fill="%s" %s/>' % (x, y, w, h, fill, extra)
@@ -111,63 +105,19 @@ class Scene:
         """soft light: a radial gradient, no filter"""
         g = s.rad([(0, col, a), (.25, col, a * .55), (.55, col, a * .16), (1, col, 0)])
         return '<ellipse cx="%g" cy="%g" rx="%g" ry="%g" fill="%s"/>' % (x, y, r, ry or r, g)
-    def noise(s, fx, fy, col, gain, cut, seed=3, octaves=3):
-        """a filter that fills its shape's box with blotches of one colour (grime, snow texture, wool)"""
-        r, g, b = [int(col[i:i + 2], 16) / 255 for i in (1, 3, 5)]
-        return 'filter="%s"' % s._def(("n", fx, fy, col, gain, cut, seed), lambda i: '<filter id="%s" x="0" y="0" width="100%%" height="100%%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="%g %g" numOctaves="%d" seed="%d"/>'
-            '<feColorMatrix type="matrix" values="0 0 0 0 %.3f  0 0 0 0 %.3f  0 0 0 0 %.3f  0 %g 0 0 %g" result="c"/><feComposite in="c" in2="SourceAlpha" operator="in"/></filter>' % (i, fx, fy, octaves, seed, r, g, b, gain, -cut))
-    def grain(s, amount=.10):
-        """fine film grain over the whole picture"""
-        return '<rect width="%g" height="%g" fill="#000" %s opacity="%g" style="mix-blend-mode:overlay"/>' % (s.w, s.h, s.noise(.42, .42, "#ffffff", 1.6, .62, 7, 2), amount)
     def svg(s, w=None, h=None):
         """the finished costume, scaled to w x h stage units"""
         w = w or s.w / ART; h = h or s.h / ART
         return css_transforms('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="%g" height="%g" viewBox="0 0 %g %g"><defs>%s</defs><g transform="scale(%g)">%s</g></svg>'
                               % (w, h, w, h, "".join(s.defs), w / s.w, "".join(s.body)))
 
+def still(name, x, y, w, h):
+    """a rendered picture from stills/. It sits inside an SVG because TurboWarp scales plain bitmap costumes with hard pixels"""
+    data = base64.b64encode(open(os.path.join(HERE, "stills", name + ".jpg"), "rb").read()).decode()
+    return '<image x="%g" y="%g" width="%g" height="%g" preserveAspectRatio="none" xlink:href="data:image/jpeg;base64,%s"/>' % (x, y, w, h, data)
 def P(d, fill, extra=""): return '<path d="%s" fill="%s" %s/>' % (d, fill, extra)
 def L(d, col, w, extra=""):
     """a stroked line; round caps unless extra sets stroke-linecap"""
     return '<path d="%s" fill="none" stroke="%s" stroke-width="%g"%s stroke-linejoin="round" %s/>' % (d, col, w, "" if "linecap" in extra else ' stroke-linecap="round"', extra)
 def G(body, extra=""): return "<g %s>%s</g>" % (extra, body)
 def E(cx, cy, rx, ry, fill, extra=""): return '<ellipse cx="%g" cy="%g" rx="%g" ry="%g" fill="%s" %s/>' % (cx, cy, rx, ry, fill, extra)
-
-# ---------------- shared scenery ----------------
-def skyline(rng, x0, x1, base, hmin, hmax, col, wmin=26, wmax=80, lit=None, density=.12, win=(5, 7, 12, 15), roof=True):
-    """a row of buildings standing on y=base; lit = window colours"""
-    out = '<g fill="%s">' % col; wins = {}; x = x0
-    while x < x1:
-        w = rng.uniform(wmin, wmax); h = rng.uniform(hmin, hmax); top = base - h
-        out += '<path d="M%.0f %.0fV%.0fh%.0fV%.0fz"/>' % (x, base, top, w + 1, base)
-        if roof:
-            r = rng.random()
-            if r < .28:      # water tank
-                tx = x + w * rng.uniform(.2, .6)
-                out += '<path d="M%.0f %.0fv-12h18v12zM%.0f %.0fl9 -7l9 7z"/><path d="M%.0f %.0fv8h2v-8zm14 0v8h2v-8z"/>' % (tx, top - 7, tx, top - 19, tx + 1, top - 8)
-            elif r < .5:     # stair bulkhead
-                out += '<path d="M%.0f %.0fv-9h%.0fv9z"/>' % (x + w * .15, top + 1, w * .3)
-            elif r < .7:     # aerial
-                a = rng.uniform(16, 40); out += '<path d="M%.0f %.0fv-%.0fh1.6v%.0fz"/>' % (x + w * .6, top, a, a)
-        if lit:
-            ww, wh, sx, sy = win
-            yy = top + sy * .7
-            while yy < base - wh:
-                xx = x + sx * .5
-                while xx < x + w - ww - 2:
-                    if rng.random() < density: wins.setdefault(rng.choice(lit), []).append("M%.0f %.0fh%gv%gh-%gz" % (xx, yy, ww, wh, ww))
-                    xx += sx
-                yy += sy
-        x += w
-    out += "</g>"
-    for c, ds in wins.items(): out += '<path d="%s" fill="%s"/>' % ("".join(ds), c)
-    return out
-
-def flakes(rng, w, h, n, col="#ffffff", rmin=1.2, rmax=3.2, op=.7, y0=0):
-    """falling snow, one path"""
-    d = ""
-    for _ in range(n):
-        r = rng.uniform(rmin, rmax); d += "M%.0f %.0fa%.1f %.1f 0 1 0 %.1f 0a%.1f %.1f 0 1 0 -%.1f 0" % (rng.uniform(0, w), rng.uniform(y0, h), r, r, 2 * r, r, r, 2 * r)
-    return P(d, col, 'opacity="%g"' % op)
-
-def poly(pts, fill, extra=""): return P("M" + "L".join("%.1f %.1f" % p for p in pts) + "z", fill, extra)
-def lerp(a, b, t): return a + (b - a) * t

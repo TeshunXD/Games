@@ -1,4 +1,6 @@
-Google Inc.
+Font outlines in this folder were converted from these typefaces, all under the SIL Open Font License 1.1:
+  label.json, logo.json   Big Shoulders Display (Bold, Black). Copyright 2019 The Big Shoulders Project Authors (https://github.com/xotypeco/big_shoulders)
+  body.json, text.json    Albert Sans (Bold, Medium). Copyright 2021 The Albert Sans Project Authors (https://github.com/usted/Albert-Sans)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

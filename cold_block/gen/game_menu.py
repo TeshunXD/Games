@@ -9,7 +9,6 @@ sx = lambda x: x - SCR_HW                       # screen px -> stage coordinates
 sy = lambda y: SCR_HH - y
 def cost(t, name, c): t.costume(name, c.data, c.cx, c.cy)
 def itemnum(l, v): return B("data_itemnumoflist", {"ITEM": v}, {"LIST": LF(l)})
-def neg(x): return sub(0, x)
 def sin(x): return mathop("sin", x)
 def sound(n): return B("sound_play", {"SOUND_MENU": Menu("sound_sounds_menu", "SOUND_MENU", n)} if isinstance(n, str) else {"SOUND_MENU": Dyn(n, Menu("sound_sounds_menu", "SOUND_MENU", ""))})
 def sound_wait(n): return B("sound_playuntildone", {"SOUND_MENU": Menu("sound_sounds_menu", "SOUND_MENU", n)})
@@ -96,8 +95,8 @@ define(st, "layout", [], [
 refresh = lambda: [call("layout"), bcast("Refresh")]
 def go(p): return [setv("NextPage", p), setv("Busy", 1), bcast("Go")]
 st.script([recv("Go"), setv("HovTab", 0), setv("HovHint", ""),
-    if_(and_(eq(V("NextPage"), "h"), full_motion()), [bcast("Train"), wait(0.4)]),
-    bcast("Page Out"), wait(0.17), setv("Page", V("NextPage")), call("layout"), bcast("Page In"),
+    if_(and_(eq(V("NextPage"), "h"), full_motion()), [bcast("Train"), repeat(12, [wait(0)])]),
+    bwait("Page Out"), setv("Page", V("NextPage")), call("layout"), bcast("Page In"),
     if_(eq(V("Page"), "h"), [bcast("Start Intro")]), wait(0.2), setv("Busy", 0)])
 
 define(st, "select tile", ["n"], [if_(not_(eq(V("Sel"), Arg("n"))), [
@@ -165,7 +164,7 @@ define(st, "hover", [], hover); define(st, "click", [], click)
 
 st.script([flag(), setv("Page", ""), setv("NextPage", "s"), setv("Busy", 1), ifelse(eq(V("HasSave"), 1), [setv("Sel", 2)], [setv("Sel", 1)]),
     setv("SelD", 1), setv("Row", 1), setv("BackTo", 2), setv("LastDir", 0), setv("WasDown", 1), setv("MX", mousex()), setv("MY", mousey()),
-    bcast("Apply Settings"), bcast("Boot"), wait(0.1), bcast("Go"), forever([call("read input")])])
+    bcast("Apply Settings"), bcast("Boot"), wait(0.1), bcast("Go"), forever([call("read input"), wait(0)])])
 
 # ================ background light ================
 gl = sprite("Glow"); gl.var("Mood", 0); gl.var("Gh", 100); gl.var("Want", 0)
@@ -182,8 +181,8 @@ gl.script([recv("Refresh"), *ease_glow]); gl.script([recv("Page In"), *ease_glow
 
 # ================ the menu ================
 mn = sprite("Menu"); mn.var("K", 0); mn.var("On", 0); mn.var("Dim", 0); mn.var("Aim", 0); mn.var("Fd", 0); mn.var("I2", 0)
-for i, f in enumerate((T.new_game, T.continue_, T.collectibles, T.progress, T.settings), 1):
-    s = f(); mn.costume("tile%d" % i, s.svg(), s.w / ART / 2, s.h / ART / 2)
+for i, (pic, w, h) in enumerate(T.TILES, 1):
+    mn.costume("tile%d" % i, pic, w / 2, h / 2)
     s = T.LIGHTS[i - 1](); mn.costume("lite%d" % i, s.svg(), s.w / ART / 2, s.h / ART / 2)
 cost(mn, "labels1", U.labels(True)); cost(mn, "labels0", U.labels(False)); cost(mn, "logo", U.logo())
 for shape in range(3):

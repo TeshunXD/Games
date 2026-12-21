@@ -1,6 +1,5 @@
 """Menu chrome: everything that is not a picture. Coordinates are screen pixels on the 960x540 stage, y down.
 crop() turns a screen region into a costume whose sprite sits at (0, 0), so nothing needs positioning in the scripts."""
-import random
 from kit import *
 import world as Wd
 
@@ -33,22 +32,18 @@ def glow(i):
     return crop(-30, -20, W + 60, H + 40, E(590, -20, 330, 200, g(t, .62)) + E(915, 78, 200, 200, g(r, .8)) + E(860, 560, 300, 130, g(b, .7)) + E(150, 590, 260, 110, g(b, .35)), s)
 
 # ---------------- logo ----------------
-def logo_mark(x, y, w, col="#f4efe4", window=True):
-    """two justified lines; the O of the second line is a lit window. (x, y) = top left; returns (svg, height)"""
-    s1, s2, k = Wd.LOGO; f = font("logo"); cap = f["cap"] / f["upm"]; out = ""; yy = y
-    for n, line in enumerate((s1, s2)):
-        size = w / text_w(line, 1, "logo"); h = size * cap
-        out += text(x, yy + h, line, size, col, "logo")
-        if n == 1 and window:
-            ox = x + text_w(line[:k], size, "logo"); ow = text_w(line[k], size, "logo"); wx, wy, ww, wh = ox + ow * .345, yy + h * .17, ow * .31, h * .66
-            out += '<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" fill="#ffb347"/><rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" fill="#ffe2a6"/>' % (wx, wy, ww, wh, wx, wy, ww, wh * .42) + P("M%.2f %.2fh%.2fv%.2fh-%.2fz" % (wx, wy + wh * .43, ww, h * .055, ww), "#1a1210")
-            glow_at = (wx + ww / 2, wy + wh / 2)
-        yy += h + w * .052
-    return out, yy - w * .052 - y, glow_at
 def logo():
-    s = Scene(100, 80); m, h, g = logo_mark(842.2, 53.6, 68)
-    worn = s._def(("worn",), lambda i: '<filter id="%s" x="0" y="0" width="100%%" height="100%%"><feTurbulence type="fractalNoise" baseFrequency=".32 .5" numOctaves="3" seed="12"/><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 16 0 0 -11" result="n"/><feComposite in="SourceGraphic" in2="n" operator="out"/></filter>' % i)
-    return crop(822, 40, 110, 80, s.glow(g[0], g[1], 30, "#ffa53d", .5) + G(m, 'filter="%s"' % worn), s)
+    """the title as a stop on a train's destination roll: painted cloth lit from behind, with the next name just showing"""
+    x, y, w, h = 834, 45, 82, 73; pad = 8; s = Scene(110, 90); f = font("logo"); cap = f["cap"] / f["upm"]; yy = y + 8.4
+    s.defs.append('<clipPath id="win"><rect x="%g" y="%g" width="%g" height="%g"/></clipPath>' % (x + 2, y + 2, w - 4, h - 4))
+    lit = "#fbf1d8"; b = s.rect(x, y, w, h, "#07070a") + s.rect(x + 2, y + 2, w - 4, h - 4, s.rad([(0, "#26242a"), (1, "#101014")], .46, .44, .7)); t = ""
+    for line in Wd.LOGO:
+        size = (w - 2 * pad) / text_w(line, 1, "logo"); t += text(x + pad, yy + size * cap, line, size, lit, "logo"); yy += size * cap + 3.6
+    size = (w - 2 * pad) / text_w(Wd.NEXT_STOP, 1, "logo"); b += G(t + text(x + pad, yy + 1.6 + size * cap, Wd.NEXT_STOP, size, lit, "logo", extra='opacity=".62"'), 'clip-path="url(#win)"')
+    b += s.rect(x + 2, yy - .5, w - 4, .6, "#000", 'opacity=".55"') + s.rect(x + 2, yy + .1, w - 4, .4, "#fff", 'opacity=".10"')                      # the crease where the cloth was last folded
+    b += s.rect(x + 2, y + 2, w - 4, h - 4, s.rad([(0, "#07070a", 0), (.5, "#07070a", .02), (1, "#07070a", .46)], .45, .40, .74))                         # the lamp behind it sits a little left of the middle
+    b += '<rect x="%g" y="%g" width="%g" height="%g" fill="none" stroke="#3b3a40" stroke-width="1.2"/>' % (x + .6, y + .6, w - 1.2, h - 1.2) + s.rect(x + 2, y + 2, w - 4, 1.6, "#000", 'opacity=".6"')
+    return crop(x - 4, y - 4, w + 8, h + 8, b, s)
 
 # ---------------- tabs, headings ----------------
 def keycap_tab(cx, y, c):

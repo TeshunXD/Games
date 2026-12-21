@@ -37,7 +37,7 @@ const ok = (name, got, want) => { n++; const g = JSON.stringify(got), w = JSON.s
     await g.move(498, 380); await g.click(870, 491); ok('click Select hint opens the selected tile (moving there re-selects nothing)', await page(), 'p'); await g.tap('Escape');
     // a resting pointer must not fight the keys
     await g.move(...TILE[0]); await g.tap('ArrowRight'); await g.step(20); ok('resting mouse leaves key selection alone', await sel(), 2);
-    ok('Continue locked: note shown, tile dimmed', [(await shown()).includes('labels0'), await ghost('Menu', 'tile2')], [true, 26]);
+    ok('Continue locked: note shown, tile dimmed', [(await shown()).includes('labels0'), await ghost('Menu', 'tile2')], [true, 12]);
 
     // ---- tabs
     await g.tap('e'); ok('E opens The City', [await page(), (await shown()).includes('tabs_c0')], ['c', true]); await g.tap('q'); ok('Q returns', [await page(), (await shown()).some(c => /^tabs_s/.test(c))], ['s', true]);
@@ -51,8 +51,17 @@ const ok = (name, got, want) => { n++; const g = JSON.stringify(got), w = JSON.s
     const hits = { p: await g.get('HitP'), a: await g.get('HitA'), x0: await g.get('HitX0'), x1: await g.get('HitX1'), y0: await g.get('HitY0'), y1: await g.get('HitY1') };
     const mid = a => { const i = hits.a.findIndex((v, k) => v === a && hits.p[k] === (a[0] === 'd' ? 'c' : 'e')); return [(hits.x0[i] + hits.x1[i]) / 2 + 480, 270 - (hits.y0[i] + hits.y1[i]) / 2]; };
     for (let i = 1; i <= 10; i++) { await g.move(...mid('d' + i)); const c = await shown(); ok('hover place ' + i, [await g.get('SelD'), c.includes('card' + i), c.includes('spot' + i + '_1'), c.includes('ctx_c' + i), c.includes('seen0')], [i, true, true, true, true]); }
-    await g.setItem('Places', 10, 1); await g.tap('ArrowUp'); await g.move(...mid('d10')); await g.step(3); ok('visited badge reads the Places list', (await shown()).includes('seen1'), true); await g.setItem('Places', 10, 0);
+    await g.setItem('Places', 10, 1); await g.move(...mid('d1')); await g.move(...mid('d10')); await g.step(3); ok('visited badge reads the Places list', (await shown()).includes('seen1'), true); await g.setItem('Places', 10, 0);
     await g.tap('Escape'); ok('Esc leaves The City', await page(), 's');
+
+    // ---- six frames a second: pages still arrive whole
+    await g.slow(140); const slowTap = async key => { await g.call('keyDown', key); await g.slowStep(2); await g.call('keyUp', key); await g.slowStep(45); };
+    for (const [i, p, part] of [[1, 'h', 'hint_h'], [3, 'o', 'page_o'], [4, 'p', 'page_p'], [5, 'e', 'page_e']]) {
+        await g.set('Sel', i); await slowTap('Enter'); const o = (await g.sprites('Intro'))[0];
+        ok('slow machine: ' + p + ' arrives whole', [await page(), (await shown()).some(c => c.startsWith(part)), o.visible], [p, true, p === 'h']);
+        await slowTap('Escape'); ok('slow machine: back from ' + p, [await page(), (await shown()).includes('tabs_s0'), (await g.sprites('Intro'))[0].visible], ['s', true, false]);
+    }
+    await g.slow(0);
 
     // ---- Settings: keys, mouse, and the real effect of each
     await g.set('Sel', 5); await g.tap('Enter');

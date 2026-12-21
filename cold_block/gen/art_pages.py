@@ -80,13 +80,11 @@ def spot(i, col):
 
 VH = 122                                        # height of the picture on a place card
 def card(i):
-    import art_places as Pl
-    s = Pl.scene(i); name, short, desc = Wd.PLACES[i]
-    b = '<rect x="%d" y="%d" width="%d" height="%d" fill="#1a1922"/>' % (CX, TOP, CW, BOT - TOP) + G("".join(s.body), 'transform="translate(%d %d) scale(%g)"' % (CX, TOP, CW / s.w))
-    b += '<rect x="%d" y="%d" width="%d" height="%d" fill="#1a1922"/>' % (CX, TOP + VH, CW, BOT - TOP - VH)
+    name, short, desc = Wd.PLACES[i]
+    b = '<rect x="%d" y="%d" width="%d" height="%d" fill="#1a1922"/>' % (CX, TOP, CW, BOT - TOP) + still("places/" + name.lower().split(" county")[0].replace(" ", "_"), CX, TOP, CW, VH)
     b += text(CX + 16, TOP + VH + 27, name, 19, CREAM, "label", track=1.05) + text(CX + 16, TOP + VH + 42, short, 9.6, WHITE, "body")
     b += para(CX + 16, TOP + VH + 62, desc, 9.8, CW - 32, "#bdbac4", 1.5)[0]
-    return crop(CX, TOP, CW, BOT - TOP, b, s)
+    return crop(CX, TOP, CW, BOT - TOP, b)
 def seen(v):
     t = "Visited" if v else "Not visited yet"; w = text_w(t, 7, "body") + 8
     return crop(CX + 14, BOT - 30, w + 4, 18, '<rect x="%g" y="%g" width="%.1f" height="15" rx="2.2" fill="%s" stroke="#a5a3a8" stroke-width=".7"/>' % (CX + 16, BOT - 29, w, "#3a3627" if v else "none") + text(CX + 20, BOT - 19, t, 7, CREAM if v else MUTE, "body"))
@@ -99,13 +97,13 @@ def collect_page():
     s = Scene(W, H); b = ""; R = random.Random(2)
     for r in range(FROW):
         y = TOP + r * SP
-        b += s.rect(X0, y, X1 - X0, SH, s.lin([(0, "#241a15"), (.5, "#1b1412"), (1, "#241a15")]))
+        b += s.rect(X0, y, X1 - X0, SH, s.lin([(0, "#6a4a35"), (.5, "#533828"), (1, "#5f4230")]))
         b += P("".join("M%.1f %.1fh6v4.6h-6zM%.1f %.1fh6v4.6h-6z" % (x, y + 3.2, x, y + SH - 7.8) for x in [X0 + 5 + k * 11.98 for k in range(72)]), INK)
         for c in range(FCOL):
             i = r * FCOL + c; x, fy = _frame_xy(i)
-            b += s.rect(x, fy, FW, FH, s.lin([(0, "#0b0a0c"), (1, "#121013")], 0, 0, 1, 1)) + '<rect x="%.2f" y="%.2f" width="%g" height="%g" fill="none" stroke="#3a2a20" stroke-width=".8"/>' % (x, fy, FW, FH)
-            b += text(x + FW / 2, fy + FH / 2 + 5.5, str(i + 1), 16, "#3b332f", "label", "middle")
-            b += text(x + FW - 2, y + 11.6, "%d" % (i + 1), 5.4, "#d98d3c", "label", "end") + (text(x + 2, y + 11.6, "SAFETY FILM  400", 5.4, "#d98d3c", "label", track=.5) if c % 3 == 0 else P("M%.1f %.1fl4 -2v4z" % (x + 2, y + 9.7), "#d98d3c"))
+            b += s.rect(x, fy, FW, FH, s.lin([(0, "#17110f"), (1, "#241a16")], 0, 0, 1, 1)) + '<rect x="%.2f" y="%.2f" width="%g" height="%g" fill="none" stroke="#7d5a42" stroke-width=".8"/>' % (x, fy, FW, FH)
+            b += text(x + FW / 2, fy + FH / 2 + 5.5, str(i + 1), 16, "#6b5546", "label", "middle")
+            b += text(x + FW - 2, y + 11.6, "%d" % (i + 1), 5.4, "#f0b36a", "label", "end") + (text(x + 2, y + 11.6, "SAFETY FILM  400", 5.4, "#f0b36a", "label", track=.5) if c % 3 == 0 else P("M%.1f %.1fl4 -2v4z" % (x + 2, y + 9.7), "#f0b36a"))
     return crop(X0, TOP, X1 - X0, BOT - TOP, b, s)
 def frame(i):
     """a frame once it has been found: developed, with Danny's title for it"""
@@ -173,7 +171,7 @@ def costumes(add, glyphs):
     """add every sub-screen costume the menu switches to"""
     n = len(Wd.PLACES)
     add("page_c", city_map()); add("page_o", collect_page()); add("page_p", progress_page()); add("page_e", settings_page())
-    add("head_o", heading("COLLECTIBLES", "Danny shot one last roll. The camera was pawned and the prints went everywhere.")); add("head_p", heading("PROGRESS", "What the game is keeping track of.")); add("head_e", heading("SETTINGS", "Changes apply right away."))
+    add("head_o", heading("COLLECTIBLES", "The police gave back the camera and a contact sheet. Danny had already given the prints away.")); add("head_p", heading("PROGRESS", "What the game is keeping track of.")); add("head_e", heading("SETTINGS", "Changes apply right away."))
     add("ctx_o", context("DANNY'S LAST ROLL", "Frames show up here as you find them")); add("ctx_p", context("PROGRESS", "Counts go up as you play"))
     for i, (name, short, _d) in enumerate(Wd.PLACES, 1):
         add("card%d" % i, card(i - 1)); add("ctx_c%d" % i, context(name, "District of " + Wd.CITY if i <= len(Wd.DISTRICTS) else "Outside the city"))
