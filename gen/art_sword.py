@@ -4,6 +4,7 @@
 # Every directional costume faces RIGHT (Scratch direction 90); the game points it.
 import math, random
 from lib import svg, txt, shade, ck_cel, ck_ball, ck_limb, ck_fist
+from art_fx import shape, line, grp, D, ribbon, arcpts, head, lens, wedge, burst, star4
 from art_world import person, ICONS, hair_cap, beard
 from art_npc import _bust
 from art_quest import _card, _bar, _chips, GOLD
@@ -137,51 +138,62 @@ def _crescent(cx,cy,R,a_lead,a_tail,w,col,op,rim=None):
     s='<polygon points="%s" fill="%s" opacity="%.2f"/>'%(pts(outer+inner[::-1]),col,op)
     if rim: s+='<polyline points="%s" fill="none" stroke="%s" stroke-width="1.4" opacity="%.2f"/>'%(pts(outer[:9]),rim,min(1,op+0.15))
     return s
+def _brush(cx,cy,R,a_lead,a_tail,w,col,light,ink,op,hair=True):
+    """an inked brush crescent: blunt at the leading edge, tapering to a point at the tail, a light edge along the outside"""
+    if abs(a_lead-a_tail)<2: return ""
+    b=shape(D(ribbon(arcpts(cx,cy,R,a_lead,a_tail,16),lambda t:w*head(t))),col,ink,1.5)
+    b+=shape(D(ribbon(arcpts(cx,cy,R+w*0.2,a_lead,a_lead+(a_tail-a_lead)*0.6,9),lambda t:w*0.32*head(t))),light)
+    if hair:   # two thin speed hairs riding the stroke
+        for o,s0,s1 in ((-w*0.95,0.12,0.6),(w*0.85,0.2,0.75)):
+            b+=line(arcpts(cx,cy,R+o,a_lead+(a_tail-a_lead)*s0,a_lead+(a_tail-a_lead)*s1,8),light,1.2,0.7)
+    return grp(b,op)
 TR_R={"rusty":34,"sailor":40,"saber":46,"shusui":54}
 def trail(k,kind,f):
     """kind A (right->left), B (left->right), W wide, H heavy cleave, T thrust. f 1..5"""
     main,light,dark=SW_COL[k]; R=TR_R[k]; S=200
+    fill=main if k!="shusui" else "#2b1838"
     if kind=="T":
-        ln=[0.45,0.9,1.0,1.0,1.0][f-1]; op=[0.9,0.9,0.75,0.45,0.2][f-1]; L=R+18
-        b='<polygon points="%s" fill="%s" opacity="%.2f"/>'%(pts([(110,96),(100+L*ln,100),(110,104)]),main if k!="shusui" else "#3a2450",op)
-        b+='<path d="M112 100 L%.1f 100" stroke="%s" stroke-width="1.6" opacity="%.2f"/>'%(100+L*ln,light,op)
-        return svg(S,S,b)
+        ln=[0.45,0.9,1.0,1.0,1.0][f-1]; op=[0.95,0.95,0.75,0.45,0.2][f-1]; L=R+18; tip=(100+L*ln,100)
+        b=shape(D(wedge((108,100),tip,11)),fill,dark,1.5)+line([(112,100),(tip[0]-6,100)],light,1.6)
+        if f in (2,3): b+=shape(D(star4(tip[0],100,9 if f==2 else 6,0.24)),"#ffffff",dark,1)
+        return svg(S,S,grp(b,op))
     span={"A":(100,-100),"B":(-100,100),"W":(130,-130),"H":(155,-115)}[kind]
     p=min(1,f/3.4); lead=span[0]+(span[1]-span[0])*p; tail=span[0]+(span[1]-span[0])*max(0,p-0.6)
     if f>=4: tail=span[0]+(span[1]-span[0])*min(1,(f-3)*0.45)
-    w={"A":9,"B":9,"W":12,"H":17}[kind]; op=[0.85,0.9,0.85,0.55,0.25][f-1]
+    w={"A":11,"B":11,"W":14,"H":20}[kind]; op=[0.9,0.95,0.9,0.6,0.28][f-1]
     Rk=R+(8 if kind=="W" else 14 if kind=="H" else 0)
-    fill=main if k!="shusui" else "#2b1838"
-    b=_crescent(100,100,Rk,lead,tail,w,fill,op,rim=light)
-    if kind=="H" and k=="shusui": b+=_crescent(100,100,Rk+7,lead,tail,4,"#7fe0d8",op*0.7)
+    b=""
+    if kind=="H" and k=="shusui": b+=_brush(100,100,Rk+8,lead,tail,6,"#7fe0d8","#e6fffb","#1f5f5a",op*0.8,False)
+    b+=_brush(100,100,Rk,lead,tail,w,fill,light,dark,op)
     return svg(S,S,b)
 def impact(k,f):
-    """per-sword hit effect, 64x64, 5 frames"""
-    main,light,dark=SW_COL[k]; rnd=random.Random(7); t=f/5; b=''
-    if k=="rusty":      # dull sparks + rust flakes
-        for i in range(7):
-            a=rnd.uniform(0,360); r=6+22*t; l=5*(1-t)+1
-            x,y=P(32,32,a,r); x2,y2=P(32,32,a,r+l)
-            b+='<path d="M%.1f %.1f L%.1f %.1f" stroke="%s" stroke-width="2.2" stroke-linecap="round" opacity="%.2f"/>'%(x,y,x2,y2,"#ffc46b" if i%2 else "#9a4a1e",1-t*0.8)
-        b+='<circle cx="32" cy="32" r="%.1f" fill="#ffd39a" opacity="%.2f"/>'%(7*(1-t)+1,0.8*(1-t))
-    elif k=="sailor":   # water splash
-        b+='<circle cx="32" cy="32" r="%.1f" fill="none" stroke="#9fd8ff" stroke-width="%.1f" opacity="%.2f"/>'%(6+20*t,3*(1-t)+0.6,1-t)
+    """per-sword hit effect, 64x64, 5 frames: a bright pop, then the sword's own debris flies out and fades"""
+    main,light,dark=SW_COL[k]; rnd=random.Random(7); t=f/5; c=32; b=''
+    if k=="rusty":      # dull orange sparks + rust flakes
+        if f==1: b+=shape(D(burst(c,c,13,5,7,0,3)),"#ffe2b0",dark,1.5)
+        sp=" ".join(D(wedge(P(c,c,a,4+18*t),P(c,c,a,12+22*t-6*t*t),3.4*(1-t)+1)) for a in (rnd.uniform(0,360) for _ in range(7)))
+        b+=shape(sp,"#ffc46b",dark,0.8,1-t*0.7)
+        b+=shape(" ".join(D([P(x,y,a,2.2) for a in (20,110,200,290)]) for x,y in (P(c,c,rnd.uniform(0,360),8+20*t) for _ in range(4))),"#9a4a1e",op=1-t)
+    elif k=="sailor":   # water splash: ring and flung droplets
+        if f==1: b+=shape(D(burst(c,c,13,6,8,10,4)),"#ffffff",dark,1.5)
+        b+=circ_ring(c,c,6+20*t,3.4*(1-t)+0.8,light,1-t)
         for i in range(6):
-            a=i*60+15; x,y=P(32,32,a,8+18*t)
-            b+='<ellipse cx="%.1f" cy="%.1f" rx="2.6" ry="1.8" fill="#4fb0ff" opacity="%.2f" transform="rotate(%d %.1f %.1f)"/>'%(x,y,1-t*0.8,a,x,y)
+            a=i*60+15; x,y=P(c,c,a,8+18*t); r=3.2*(1-t*0.5)
+            d="M%.1f %.1f Q%.1f %.1f %.1f %.1f A%.1f %.1f 0 1 1 %.1f %.1f Z"%(P(x,y,a,r*2.4)+P(x,y,a+40,r*1.1)+P(x,y,a+90,r)+(r,r)+P(x,y,a-90,r))
+            b+=shape(d,main,dark,1,1-t*0.7)
     elif k=="saber":    # sharp star glint
-        s=12*(1-abs(t-0.4))+4
-        b+='<path d="M32 %.1f L34 30 L%.1f 32 L34 34 L32 %.1f L30 34 L%.1f 32 L30 30 Z" fill="#ffffff" opacity="%.2f"/>'%(32-s,32+s,32+s,32-s,1-t*0.7)
-        b+='<circle cx="32" cy="32" r="%.1f" fill="none" stroke="#c9d8ff" stroke-width="1.4" opacity="%.2f"/>'%(4+16*t,1-t)
-    else:               # shusui: dark cross-cut with a pale-teal rim, ink motes
-        L=26*min(1,t*2)
+        s=13*(1-abs(t-0.4))+4
+        b+=shape(D(star4(c,c,s,0.2)),"#ffffff",dark,1.3,1-t*0.6)+shape(D(star4(c+9*t,c-9*t,s*0.45,0.2,45)),"#ffffff",dark,1,1-t)
+        b+=circ_ring(c,c,4+16*t,1.6,"#c9d8ff",1-t)
+    else:               # shusui: dark cross-cut rimmed in pale teal, ink droplets
+        L=30*min(1,t*2)
         for a in (35,-35):
-            x1,y1=P(32,32,a+180,L/2); x2,y2=P(32,32,a,L/2)
-            b+='<path d="M%.1f %.1f L%.1f %.1f" stroke="#7fe0d8" stroke-width="%.1f" stroke-linecap="round" opacity="%.2f"/>'%(x1,y1,x2,y2,5*(1-t)+1.5,1-t*0.6)
-            b+='<path d="M%.1f %.1f L%.1f %.1f" stroke="#1b1724" stroke-width="%.1f" stroke-linecap="round" opacity="%.2f"/>'%(x1,y1,x2,y2,3*(1-t)+1,1-t*0.5)
+            pl=[P(c,c,a+180,L/2),P(c,c,a,L/2)]
+            b+=shape(D(ribbon(pl,lambda u:(6*(1-t)+2.4)*lens(u)+0.3)),"#1b1724","#7fe0d8",1.4,1-t*0.5)
         for i in range(5):
-            x,y=P(32,32,i*72+20,10+14*t); b+='<circle cx="%.1f" cy="%.1f" r="1.8" fill="#2b1838" opacity="%.2f"/>'%(x,y,1-t)
+            x,y=P(c,c,i*72+20,10+14*t); b+=shape(D(burst(x,y,2.6,1.4,4,i*20,i)),"#2b1838",op=1-t)
     return svg(64,64,b)
+def circ_ring(cx,cy,r,w,col,op): return '<circle cx="%.1f" cy="%.1f" r="%.1f" fill="none" stroke="%s" stroke-width="%.1f" opacity="%.2f"/>'%(cx,cy,r,col,w,max(0,op))
 
 # ---------------------------------------------------------------- ability effects
 def toss(f):          # Rusty Cutlass "Cutlass Toss": the blade spinning flat (70x70)

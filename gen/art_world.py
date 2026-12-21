@@ -1,5 +1,6 @@
 # Art for Open Seas: Driftwood Cay map, NPCs, enemies, fx, HUD, panels, glyph font. All original vector art.
 import math, random, re
+import art_fx as FXK
 from lib import svg, txt, esc, shade, SCR_W, SCR_H, ck_cel, ck_ball, ck_limb, ck_fist, ck_head, ck_torso, ck_shadow, ARM_L, ARM_R, FIST_L, FIST_R
 
 # ---------- characters (64x64 facing right, like the player; drawn with the character kit in lib.py) ----------
@@ -130,13 +131,17 @@ def gear_fruit(col):
 
 # ---------- fx ----------
 def fx_slash(col="#ffffff"):
-    return svg(80,80,'<path d="M40 6 A34 34 0 0 1 40 74" fill="none" stroke="%s" stroke-width="7" stroke-linecap="round" opacity="0.9"/><path d="M46 14 A26 26 0 0 1 46 66" fill="none" stroke="%s" stroke-width="3" stroke-linecap="round" opacity="0.6"/>'%(col,col))
+    """enemy blade swipe: an inked brush crescent facing right (80x80, centre 40,40)"""
+    b=FXK.shape(FXK.D(FXK.ribbon(FXK.arcpts(40,40,30,-82,82,16),lambda t:9*FXK.lens(t)+0.4)),col,shade(col,0.42),1.6,0.95)
+    return svg(80,80,b+FXK.line(FXK.arcpts(40,40,22,-60,60,10),col,2,0.6))
 def fx_punch():
-    b=''.join('<path d="M30 30 L%.1f %.1f" stroke="#fff4c9" stroke-width="3" stroke-linecap="round"/>'%(30+20*math.cos(math.radians(a)),30+20*math.sin(math.radians(a))) for a in range(-60,61,30))
-    return svg(60,60,'<circle cx="30" cy="30" r="12" fill="#ffd34d" opacity="0.8"/>'+b)
+    """melee hit pop: a comic impact star (60x60, centre 30,30, reads from any direction)"""
+    b=FXK.shape(FXK.D(FXK.burst(30,30,22,10,9,8,2,0.25)),"#ffd34d","#7a4a10",2)
+    b+=FXK.shape(FXK.D(FXK.burst(30,30,12,6,7,20,5,0.2)),"#fff4c9")
+    return svg(60,60,b)
 def fx_spark():
-    b=''.join('<path d="M20 20 L%.1f %.1f" stroke="#ffe680" stroke-width="2.5" stroke-linecap="round"/>'%(20+16*math.cos(math.radians(a)),20+16*math.sin(math.radians(a))) for a in range(0,360,45))
-    return svg(40,40,b+'<circle cx="20" cy="20" r="5" fill="#fff"/>')
+    b=FXK.shape(FXK.D(FXK.burst(20,20,15,5,8,0,6,0.18)),"#ffe680","#8a6a10",1.3)
+    return svg(40,40,b+'<circle cx="20" cy="20" r="4" fill="#fff"/>')
 def fx_arc():
     """Heavy Swing telegraph: red wedge (radius 80) in front of the Chief; rotation center at its tip."""
     b='<path d="M0 90 L%.1f %.1f A80 80 0 0 1 %.1f %.1f Z" fill="#ff2a2a" fill-opacity="0.45" stroke="#ff1a1a" stroke-width="4" stroke-dasharray="10 5"/>'%(
