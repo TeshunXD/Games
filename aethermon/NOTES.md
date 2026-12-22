@@ -88,6 +88,16 @@ The build needs Python and Pillow. `gen/make_font.py` is only for changing the t
 
 The song (`gen/audio/theme_a.mp3`, `theme_b.mp3`) and `builds/` are not in the repository, because the repository is public and the song's rights are not ours. In a fresh checkout, get the song from the owner and run `python3 tools/theme.py song.mp3` before building.
 
+## The first area
+
+`docs/STORY_PART_1.md` is the order of events. `render/layout.py` is the map in metres (one valley: town, river, dig, lab, Route 1), `render/nature.py` and `render/town.py` build it in Blender with `cold_block/render/`. The camera leans 28 degrees, more than Cold Block's streets, because front doors matter here. Not in the game yet.
+
+```bash
+pip install bpy numpy pillow scipy
+export CB_RENDER_CACHE=/some/folder/outside/the/repo
+cd render && python3 town.py home 89 113 31 46.5 40 20 1      # name, x0 x1 y0 y1 in metres, pixels per metre, samples, grass (0 = none)
+```
+
 ## How it works
 
 - **One sprite, one loop, no clones.** `tick` (in `gen/game.py`) works out what is on screen and writes the picture list, back to front: `DC` costume number, `DX DY` place, `DS` size, `DG` ghost, `DB` brightness, `DR` turn, `DN` how many. Only when the list differs from the last one does `paint` stamp all of it with the pen, so a still screen costs nearly nothing. The pen must be in high quality mode, which the TurboWarp comment in the project turns on.
