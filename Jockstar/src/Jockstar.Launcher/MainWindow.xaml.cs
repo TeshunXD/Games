@@ -139,10 +139,9 @@ public sealed partial class MainWindow : Window
             Svc.Settings.Changed += () => Ui.Post(OnSettingsChanged);
             Svc.Updates.Changed += () => Ui.Post(UpdateLauncherBanner);
             Svc.Saves.Changed += id => Ui.Post(() => OnSaveChanged(id));
-            var timer = App.Queue.CreateTimer();
-            timer.Interval = TimeSpan.FromMinutes(15);
-            timer.Tick += (_, _) => { if (_entered) _ = Refresh(false); };
-            timer.Start();
+            _refresh.Interval = TimeSpan.FromMinutes(15);
+            _refresh.Tick += (_, _) => { if (_entered) _ = Refresh(false); };
+            _refresh.Start();
         }
         Side.Start();
         Friends.Start();
@@ -412,6 +411,8 @@ public sealed partial class MainWindow : Window
         else list.Children.Add(FlyoutRow("\uE8F1", "All news", "", () => Nav.To("news")));
         OpenFlyout(NewsButton, "Announcements", list);
     }
+
+    void Settings_Click(object sender, RoutedEventArgs e) => Nav.To("settings");
 
     void Bell_Click(object sender, RoutedEventArgs e)
     {

@@ -130,7 +130,7 @@ public sealed partial class ProfilePage : UserControl, IPage, INotifyPropertyCha
                 if (GameStore.Find(p.FeaturedGameId) is not { } f) return null;
                 var got = _unlocked.Count(a => a.GameId == f.Id);
                 var info = Make.Stack(6, Make.Text(f.Title, "Section"), Make.Text(f.Game.Tagline, "Small", true));
-                if (Mine) info.Children.Add(Make.Text(f.PlayTime + (f.Entry.PlaySeconds > 0 ? " played" : ""), "Small", brush: "TextBrush"));
+                if (Mine) info.Children.Add(Make.Text(f.PlayedText, "Small", brush: "TextBrush"));
                 if (f.Game.Achievements.Count > 0)
                 {
                     info.Children.Add(Make.Text($"{got} of {f.Game.Achievements.Count} achievements", "Small", brush: "TextBrush"));

@@ -101,10 +101,10 @@ public sealed class GameVm(LibraryEntry entry) : ObservableObject
     };
     public string PrimaryGlyph => State switch
     {
-        GameState.Ready or GameState.Launching => "\uE768",
+        GameState.Ready or GameState.Launching => "\uF5B0",
         GameState.Running => "\uE71A",
         GameState.Downloading => "\uE769",
-        GameState.Paused => "\uE768",
+        GameState.Paused => "\uF5B0",
         GameState.ComingSoon or GameState.Queued => "\uE823",
         GameState.NeedsRepair => "\uE90F",
         GameState.Offline => "\uE7BA",
@@ -125,6 +125,7 @@ public sealed class GameVm(LibraryEntry entry) : ObservableObject
     /// <summary>The square on the wide tile uses the play triangle for a running game too, in blue for installs.</summary>
     public string TileAction => char.ToUpper(PrimaryLabel[0]) + PrimaryLabel[1..].ToLowerInvariant() + " " + Title;
 
+    public string PlayedText => Entry.PlaySeconds > 0 ? PlayTime + " played" : PlayTime;
     public string PlayTime => Entry.PlaySeconds > 0 ? Fmt.Hours(Entry.PlaySeconds) : "Not played yet";
     public string LastPlayed => Entry.LastPlayedAt is null ? "Never played" : "Last played " + Lower(Fmt.Day(Entry.LastPlayedAt));
     public string LastPlayedShort => Fmt.Day(Entry.LastPlayedAt);

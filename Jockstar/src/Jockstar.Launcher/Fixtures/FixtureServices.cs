@@ -22,7 +22,7 @@ sealed class FixtureServices : IAccountService, ILibraryService, IDownloadServic
     readonly string _data = Environment.GetEnvironmentVariable("JOCKSTAR_DATA") ?? Path.GetTempPath();
     readonly List<LibraryEntry> _few = [], _many = [];
 
-    public bool Many, SignedIn = true, Failing;
+    public bool Many, SignedIn = true;
 
     FixtureServices()
     {
@@ -100,7 +100,7 @@ sealed class FixtureServices : IAccountService, ILibraryService, IDownloadServic
     // Account
     Profile _profile;
     public Profile? Current => SignedIn ? _profile : null;
-    public bool Online => !Failing;
+    public bool Online => true;
     public bool DevOverride => true;
     event Action? AccountChanged;
     event Action? IAccountService.Changed { add => AccountChanged += value; remove => AccountChanged -= value; }

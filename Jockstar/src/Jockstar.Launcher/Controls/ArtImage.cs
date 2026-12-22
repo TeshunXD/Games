@@ -16,6 +16,7 @@ public sealed partial class ArtImage : Grid
 
     readonly Image _image = new() { Opacity = 0, OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(160) } };
     Grid? _fallback;
+    TextBlock? _name;
     string? _url, _title;
     int _version;
     bool _loaded;
@@ -25,7 +26,11 @@ public sealed partial class ArtImage : Grid
         Children.Add(_image);
         Loaded += (_, _) => { _loaded = true; Refresh(); };
         Unloaded += (_, _) => _loaded = false;
-        SizeChanged += (_, e) => Clip = new RectangleGeometry { Rect = new(0, 0, e.NewSize.Width, e.NewSize.Height) };
+        SizeChanged += (_, e) =>
+        {
+            Clip = new RectangleGeometry { Rect = new(0, 0, e.NewSize.Width, e.NewSize.Height) };
+            FitName();
+        };
     }
 
     public string? Url { get => _url; set { if (_url == value && _image.Source != null) return; _url = value; Refresh(); } }
@@ -87,8 +92,12 @@ public sealed partial class ArtImage : Grid
     {
         if (Kind == "plain") return;
         if (_fallback == null) Children.Insert(0, _fallback = BuildFallback());
+        FitName();
         _fallback.Visibility = Visibility.Visible;
     }
+
+    /// <summary>A small tile only shows the drawing. Its title stands next to it.</summary>
+    void FitName() { if (_name != null) _name.Visibility = Ui.Show(ActualWidth >= (Kind == "wide" ? 210 : 100)); }
 
     static readonly string[] Tones = ["#31465C", "#4A3B57", "#54413A", "#2F4F4A", "#5A4A2C", "#3C4660", "#573A44", "#3F5139"];
 
@@ -118,7 +127,7 @@ public sealed partial class ArtImage : Grid
         }
         g.Children.Add(new Viewbox { Child = Shapes.Star(new SolidColorBrush(Theme.Alpha(Theme.Mix(tone, Color.FromArgb(255, 255, 255, 255), 0.4), 0.16))), Margin = new(12), Stretch = Stretch.Uniform });
         if (Kind == "cover" || Kind == "wide")
-            g.Children.Add(new TextBlock
+            g.Children.Add(_name = new TextBlock
             {
                 Text = title.ToUpperInvariant(), TextWrapping = TextWrapping.Wrap, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 4, TextAlignment = TextAlignment.Center,
                 FontFamily = Ui.Res<FontFamily>("DisplayFont"), FontWeight = Microsoft.UI.Text.FontWeights.Bold, FontSize = Kind == "wide" ? 22 : 17, CharacterSpacing = 30,

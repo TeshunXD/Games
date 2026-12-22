@@ -26,7 +26,7 @@ public sealed partial class NewsCard : Button
             art.Children.Add(new Border
             {
                 Background = Ui.Brush("InstallBrush"), CornerRadius = new(2), Padding = new(6, 1, 6, 2), Margin = new(8), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
-                Child = new TextBlock { Text = "NEW", FontSize = 10.5, FontWeight = Microsoft.UI.Text.FontWeights.Bold }
+                Child = new TextBlock { Text = "NEW", FontSize = 10.5, FontWeight = Microsoft.UI.Text.FontWeights.Bold, Foreground = Ui.Brush("OnAccentBrush") }
             });
         p.Children.Add(art);
         p.Children.Add(new TextBlock { Text = n.Title, Style = Ui.Style("Body"), TextWrapping = TextWrapping.Wrap, MaxLines = 2, LineHeight = 18, Foreground = Ui.Brush(read ? "Text2Brush" : "TextBrush") });

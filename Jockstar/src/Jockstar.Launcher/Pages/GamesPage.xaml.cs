@@ -15,6 +15,7 @@ public sealed partial class GamesPage : UserControl, IPage
     public GamesPage()
     {
         InitializeComponent();
+        Scroller.SizeChanged += (_, e) => Column.Width = Math.Min(Column.MaxWidth, e.NewSize.Width);
         Loaded += (_, _) => GameStore.Changed += Rebuild;
         Unloaded += (_, _) => GameStore.Changed -= Rebuild;
     }

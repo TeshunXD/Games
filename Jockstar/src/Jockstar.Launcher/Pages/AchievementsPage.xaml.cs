@@ -166,7 +166,7 @@ public sealed partial class AchievementsPage : UserControl, IPage
     void BuildCompare()
     {
         FriendsBox.Visibility = Visibility.Visible;
-        FriendsText.Text = $"{Fmt.Count(_friends.Count, "friend")} {(_friends.Count == 1 ? "has" : "have")} achievements in this game";
+        FriendsText.Text = $"{Fmt.Count(_friends.Count, "friend")} {(_friends.Count == 1 ? "plays" : "play")} this game";
         var picked = Picked;
         var pick = Make.Row(6);
         foreach (var f in picked) pick.Children.Add(new Avatar { Size = 22, Id = f.User.Avatar });

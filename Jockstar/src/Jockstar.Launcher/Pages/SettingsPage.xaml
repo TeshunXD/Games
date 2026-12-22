@@ -11,7 +11,7 @@
       </StackPanel>
     </Border>
     <ScrollViewer x:Name="Scroller" Grid.Column="1" VerticalScrollBarVisibility="Auto">
-      <StackPanel MaxWidth="760" HorizontalAlignment="Left" Padding="36,18,36,40">
+      <StackPanel Width="740" HorizontalAlignment="Left" Padding="36,18,36,40">
         <TextBlock x:Name="Heading" Style="{StaticResource PageTitle}" Margin="0,0,0,8"/>
         <StackPanel x:Name="Rows" MinWidth="640"/>
       </StackPanel>

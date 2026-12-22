@@ -72,9 +72,9 @@
             </Grid.ColumnDefinitions>
             <TextBlock Text="Show global stats" Style="{StaticResource Body}" VerticalAlignment="Center"/>
             <ToggleSwitch x:Name="GlobalToggle" Grid.Column="1" OnContent="" OffContent="" MinWidth="0" Toggled="Global_Toggled" AutomationProperties.AutomationId="AchievementsGlobal" AutomationProperties.Name="Show global stats"/>
-            <ComboBox x:Name="FilterBox" Grid.Column="3" MinWidth="170" SelectionChanged="Filter_Changed" AutomationProperties.AutomationId="AchievementsFilter" AutomationProperties.Name="Show"/>
-            <ComboBox x:Name="SortBox" Grid.Column="4" MinWidth="150" SelectionChanged="Filter_Changed" AutomationProperties.AutomationId="AchievementsSort" AutomationProperties.Name="Sort by"/>
-            <TextBox x:Name="SearchBox" Grid.Column="5" Width="200" PlaceholderText="Search" TextChanged="Search_TextChanged" AutomationProperties.AutomationId="AchievementsSearch" AutomationProperties.Name="Search achievements"/>
+            <ComboBox x:Name="FilterBox" Grid.Column="3" MinWidth="170" VerticalAlignment="Center" SelectionChanged="Filter_Changed" AutomationProperties.AutomationId="AchievementsFilter" AutomationProperties.Name="Show"/>
+            <ComboBox x:Name="SortBox" Grid.Column="4" MinWidth="150" VerticalAlignment="Center" SelectionChanged="Filter_Changed" AutomationProperties.AutomationId="AchievementsSort" AutomationProperties.Name="Sort by"/>
+            <TextBox x:Name="SearchBox" Grid.Column="5" Width="200" Height="32" VerticalAlignment="Center" PlaceholderText="Search" TextChanged="Search_TextChanged" AutomationProperties.AutomationId="AchievementsSearch" AutomationProperties.Name="Search achievements"/>
           </Grid>
           <Border Background="{StaticResource InsetBrush}" Padding="16,14,16,6" CornerRadius="2">
             <StackPanel>

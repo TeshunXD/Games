@@ -279,7 +279,28 @@
     <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
     <Setter Property="Height" Value="4"/>
     <Setter Property="MinHeight" Value="4"/>
-    <Setter Property="CornerRadius" Value="1"/>
+    <Setter Property="CornerRadius" Value="2"/>
+    <Setter Property="Background" Value="#0D1013"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ProgressBar">
+          <Grid x:Name="LayoutRoot" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+            <VisualStateManager.VisualStateGroups>
+              <VisualStateGroup x:Name="CommonStates">
+                <VisualState x:Name="Determinate"/>
+                <VisualState x:Name="Indeterminate">
+                  <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                    <DoubleAnimation Storyboard.TargetName="IndeterminateProgressBarIndicator" Storyboard.TargetProperty="Opacity" From="0.15" To="0.9" Duration="0:0:0.8"/>
+                  </Storyboard>
+                </VisualState>
+              </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+            <Rectangle x:Name="IndeterminateProgressBarIndicator" Fill="{TemplateBinding Foreground}" Opacity="0"/>
+            <Rectangle x:Name="DeterminateProgressBarIndicator" Fill="{TemplateBinding Foreground}" HorizontalAlignment="Left"/>
+          </Grid>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
   </Style>
   <Style x:Key="Field" TargetType="TextBox">
     <Setter Property="Height" Value="36"/>

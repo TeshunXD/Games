@@ -52,6 +52,10 @@
                   AutomationProperties.Name="Notifications" AutomationProperties.AutomationId="OpenNotifications" ToolTipService.ToolTip="Notifications">
             <FontIcon x:Name="BellIcon" Glyph="&#xEA8F;" Style="{StaticResource Icon}" FontSize="13"/>
           </Button>
+          <Button x:Name="SettingsButton" Style="{StaticResource QuietButton}" Height="24" Width="32" Padding="0" CornerRadius="2" Background="{StaticResource ElevatedBrush}" Click="Settings_Click"
+                  AutomationProperties.Name="Settings" AutomationProperties.AutomationId="OpenSettings" ToolTipService.ToolTip="Settings">
+            <FontIcon Glyph="&#xE713;" Style="{StaticResource Icon}" FontSize="13"/>
+          </Button>
           <Button x:Name="AccountButton" Style="{StaticResource QuietButton}" Height="24" Padding="0,0,8,0" CornerRadius="2" Background="{StaticResource ElevatedBrush}" AutomationProperties.Name="Account" AutomationProperties.AutomationId="AccountMenu">
             <StackPanel Orientation="Horizontal" Spacing="7">
               <c:Avatar x:Name="AccountAvatar" Size="24"/>

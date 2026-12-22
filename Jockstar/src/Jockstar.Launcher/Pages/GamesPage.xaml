@@ -2,7 +2,7 @@
              xmlns:c="using:Jockstar.Launcher.Controls" xmlns:l="using:Jockstar.Launcher">
   <Grid Background="{StaticResource ContentBrush}">
     <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto">
-      <StackPanel MaxWidth="1180" Padding="24,20,24,32">
+      <StackPanel x:Name="Column" MaxWidth="1180" Padding="24,20,24,32">
         <Button x:Name="Feature" Style="{StaticResource BareButton}" HorizontalAlignment="Stretch" Height="360" CornerRadius="3" Click="Feature_Click" Visibility="Collapsed">
           <Grid>
             <c:ArtImage x:Name="FeatureArt" Kind="wide" DecodeWidth="1400" Stretch="UniformToFill"/>

@@ -129,7 +129,7 @@ sealed partial class ShotRunner(MainWindow window, nint hwnd, string folder)
         await Capture(PropertiesDialog.Show(g, "Cloud saves"), "dialog-properties-cloud");
         await Capture(InstallDialog.Show(g), "dialog-install");
         await Capture(SaveConflictDialog.Show(g), "dialog-save-conflict");
-        await Capture(ScreenshotViewer.Show(g, 0), "dialog-screenshot");
+        if (g.Game.Screenshots.Count > 0) await Capture(ScreenshotViewer.Show(g, 0), "dialog-screenshot");
         await Capture(GameActions.Uninstall(g), "dialog-uninstall");
         await Capture(Dialog.Redeem(), "dialog-redeem");
         var menu = GameActions.Menu(g);

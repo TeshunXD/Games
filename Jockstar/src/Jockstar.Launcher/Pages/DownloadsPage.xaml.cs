@@ -102,7 +102,7 @@ public sealed partial class DownloadsPage : UserControl, IPage
             tools.Children.Add(b);
         }
         if (d.State == DownloadState.Downloading) Tool("\uE769", "Pause", () => Svc.Downloads.Pause(d.GameId));
-        if (d.State == DownloadState.Paused) Tool("\uE768", "Resume", () => Svc.Downloads.Resume(d.GameId));
+        if (d.State == DownloadState.Paused) Tool("\uF5B0", "Resume", () => Svc.Downloads.Resume(d.GameId));
         if (d.State is DownloadState.Queued or DownloadState.Paused) Tool("\uE74A", "Move to top", () => Svc.Downloads.MoveToTop(d.GameId));
         if (d.State == DownloadState.Failed) Tool("\uE72C", "Retry", () => _ = Ui.Try(() => Svc.Downloads.EnqueueAsync(d.GameId)));
         if (d.State is not (DownloadState.Completed or DownloadState.Verifying or DownloadState.Installing)) Tool("\uE711", "Cancel", () => Svc.Downloads.Cancel(d.GameId));

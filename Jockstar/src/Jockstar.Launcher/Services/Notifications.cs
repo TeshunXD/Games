@@ -129,10 +129,7 @@ public static class Toasts
             card.OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(180) };
             Ui.Post(() => card.Opacity = 1);
         }
-        var timer = App.Queue.CreateTimer();
-        timer.Interval = TimeSpan.FromSeconds(error ? 9 : 6);
-        timer.IsRepeating = false;
-        timer.Tick += (_, _) => Remove();
-        timer.Start();
+        async void Expire() { await Task.Delay(error ? 9000 : 6000); Remove(); }
+        Expire();
     }
 }

@@ -35,6 +35,7 @@ static class SaveConflictDialog
                 Make.Text("Saved on " + m.DeviceName, "Small", true),
                 Make.Text(Fmt.Size(m.Size), "Small"));
             if (!string.IsNullOrEmpty(m.Summary)) p.Children.Add(Make.Text(m.Summary, "Small", true, "TextBrush"));
+            p.Children.Add(new Border { Background = Ui.Brush("SelectedBrush"), CornerRadius = new(2), Padding = new(0, 7, 0, 8), Margin = new(0, 8, 0, 0), Child = new TextBlock { Text = "Use this copy", Style = Ui.Style("Body"), HorizontalAlignment = HorizontalAlignment.Center } });
             p.Padding = new(16, 14, 16, 16);
             var b = Make.Click(p, $"{title}, {Fmt.DateTime_(m.ModifiedAt)}, {m.DeviceName}", id, () => { local = isLocal; d.Hide(); });
             b.Background = Ui.Brush("ElevatedBrush");

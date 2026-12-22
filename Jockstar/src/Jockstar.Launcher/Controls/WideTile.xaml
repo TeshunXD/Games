@@ -18,7 +18,7 @@
       </Button>
       <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
         <TextBlock Text="{x:Bind Vm.Title, Mode=OneWay}" Style="{StaticResource Body}" FontWeight="SemiBold"/>
-        <TextBlock Style="{StaticResource Small}"><Run Text="Time played "/><Run Text="{x:Bind Vm.PlayTime, Mode=OneWay}"/></TextBlock>
+        <TextBlock Style="{StaticResource Small}"><Run Text="{x:Bind Vm.PlayedText, Mode=OneWay}"/></TextBlock>
         <TextBlock Text="{x:Bind Vm.LastPlayed, Mode=OneWay}" Style="{StaticResource Tiny}"/>
         <ProgressBar Style="{StaticResource ThinBar}" Margin="0,3,0,0" Foreground="{StaticResource InstallBrush}" Value="{x:Bind Vm.Progress, Mode=OneWay}" Visibility="{x:Bind Vm.BusyVisible, Mode=OneWay}"/>
       </StackPanel>
