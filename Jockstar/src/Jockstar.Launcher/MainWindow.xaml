@@ -96,11 +96,12 @@
       <Grid.ColumnDefinitions>
         <ColumnDefinition x:Name="SidebarColumn" Width="Auto"/>
         <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
       </Grid.ColumnDefinitions>
       <s:Sidebar x:Name="Side" Visibility="Collapsed"/>
       <ContentPresenter x:Name="PageHost" Grid.Column="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
-      <s:FriendsPanel x:Name="Friends" Grid.ColumnSpan="2" HorizontalAlignment="Right" Visibility="Collapsed"/>
-      <StackPanel x:Name="ToastHost" Grid.ColumnSpan="2" Margin="16" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+      <s:FriendsPanel x:Name="Friends" Grid.ColumnSpan="3" HorizontalAlignment="Right" Visibility="Collapsed"/>
+      <StackPanel x:Name="ToastHost" Grid.ColumnSpan="3" Margin="16" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
     </Grid>
 
     <Grid x:Name="StatusBar" Grid.Row="3" Height="46" Background="{StaticResource NavBrush}" Padding="8,0" Visibility="Collapsed">

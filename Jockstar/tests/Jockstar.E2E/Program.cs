@@ -133,13 +133,22 @@ Step("stop", () =>
 }, "play");
 Step("no plaintext on disk", () =>
 {
+    var web = Path.Combine(data, "webview") + Path.DirectorySeparatorChar;
+    var until = DateTime.UtcNow.AddSeconds(15);
+    // The browser processes hold their cache files open for a moment after the game stops.
+    while (Process.GetProcessesByName("msedgewebview2").Length > 0 && DateTime.UtcNow < until) Thread.Sleep(250);
+    int files = 0, webFiles = 0; long bytes = 0; var locked = new List<string>();
     foreach (var f in Directory.GetFiles(data, "*", SearchOption.AllDirectories))
     {
         byte[] b;
         try { using var s = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); b = new byte[s.Length]; s.ReadExactly(b); }
-        catch (IOException) { continue; }
+        catch (IOException) { locked.Add(Path.GetRelativePath(data, f)); continue; }
+        files++; bytes += b.Length; if (f.StartsWith(web, StringComparison.OrdinalIgnoreCase)) webFiles++;
         Check(b.AsSpan().IndexOf("\"isStage\":true"u8) < 0 && b.AsSpan().IndexOf(Encoding.Unicode.GetBytes("\"isStage\":true")) < 0, "project data found in " + Path.GetRelativePath(data, f));
     }
+    Console.WriteLine($"         scanned {files} files ({webFiles} browser files), {bytes / 1024} KB, locked: {string.Join(", ", locked)}");
+    Check(webFiles > 0, "no browser files were scanned");
+    Check(!locked.Any(f => f.StartsWith("webview", StringComparison.OrdinalIgnoreCase)), "browser files were locked: " + string.Join(", ", locked));
 }, "play");
 Step("achievements page", () => { Click("GameAchievements"); Thread.Sleep(2500); });
 Step("profile page", () => { Click("NavProfile"); Thread.Sleep(2500); });
@@ -165,7 +174,7 @@ Step("window size is remembered", () =>
 Step("altered package is refused", () =>
 {
     var bytes = File.ReadAllBytes(package);
-    using (var s = File.Open(package, FileMode.Open, FileAccess.ReadWrite)) for (long i = 200; i < s.Length; i += 50_000) { s.Position = i; s.WriteByte((byte)(bytes[i] ^ 0xFF)); }
+    using (var s = File.Open(package, FileMode.Open, FileAccess.ReadWrite)) for (long i = 5_000; i < s.Length; i += 50_000) { s.Position = i; s.WriteByte((byte)(bytes[i] ^ 0xFF)); }
     Click("GamePrimaryAction");
     Thread.Sleep(10000);
     Shot("altered-package");

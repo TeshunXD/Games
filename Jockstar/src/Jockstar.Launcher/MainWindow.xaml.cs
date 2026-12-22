@@ -55,6 +55,7 @@ public sealed partial class MainWindow : Window
         if (File.Exists(icon)) AppWindow.SetIcon(icon);
 
         RestoreBounds();
+        Body.SizeChanged += (_, _) => PlaceFriends();
         TitleBar.SizeChanged += (_, _) => UpdateDragRegions();
         AccountTools.SizeChanged += (_, _) => UpdateDragRegions();
         Activated += (_, e) => _foreground = e.WindowActivationState != WindowActivationState.Deactivated;
@@ -225,6 +226,7 @@ public sealed partial class MainWindow : Window
         ForwardButton.IsEnabled = Nav.CanForward;
         var element = (FrameworkElement)page;
         if (!ReferenceEquals(PageHost.Content, page)) PageHost.Content = page;
+        if (!WideBody) ShowFriends(false);
         page.Open(name == "grid" ? "grid" : Nav.Arg(route));
         if (Theme.Motion) Animate(element, back);
         else element.Opacity = 1;
@@ -495,6 +497,13 @@ public sealed partial class MainWindow : Window
     void Downloads_Click(object s, RoutedEventArgs e) => Nav.To("downloads");
     void Friends_Click(object s, RoutedEventArgs e) => ShowFriends(Friends.Visibility != Visibility.Visible);
     public void ShowFriends(bool on) { if (_entered) Friends.Toggle(on); }
+    bool WideBody => Body.ActualWidth >= 1200;
+    // In a wide window the panel has its own column. In a narrow one it covers the page and closes on navigation.
+    void PlaceFriends()
+    {
+        Grid.SetColumn(Friends, WideBody ? 2 : 0);
+        Grid.SetColumnSpan(Friends, WideBody ? 1 : 3);
+    }
     public void OpenChat(UserSummary user) { ShowFriends(true); Friends.OpenChat(user); }
     public bool IsChatOpen(string userId) => IsForeground && Friends.IsChatOpen(userId);
 
