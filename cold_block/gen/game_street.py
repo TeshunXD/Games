@@ -33,7 +33,7 @@ names("OnRd Hop RtN GoalX GoalY GoalRd TurnK TurnFt  MarkFt Lane AheadS Honk Kin
 names("Who1 Bt BtEnd BtT AnT Skip Cut RdI RdT Heard StX StY StH GunOn CopLit CopGo Drove GoalDue")
 for n in ("Anim", "TailWord", "DoorWord", "GoalW"): st.var(n, "")
 lst("CopGh", [100, 100]); lst("TrX", []); lst("TrY", [])
-HOME_X, HOME_Y = 18, 109.75                                                                                      # Marcus's own street end: where "home" is until he hears something
+HOME_X, HOME_Y = D.MARCUS_STOP                                                                                  # in front of his own house: where "home" is until he hears something
 PICK_X, PICK_Y = D.PICKUP; PARK_X, PARK_Y = D.PARK; LAND_X, LAND_Y = D.RAY_LANDS; GATE_X, GATE_Y = D.GATE; ALLEY_X = D.ALLEY[0]
 for n, v in (("VhX", 0), ("VhY", 0), ("VhH", 0), ("VhL", 0), ("VhW", 0)): lst(n, [v] * VEHICLES)
 for n in ("TgI", "TgE", "TgV", "TgH"): lst(n, [0] * 6)
@@ -70,10 +70,22 @@ def walk(who, points, speed, heading=0):                                        
     first = len(WAY_X) + 1; WAY_X.extend(p[0] for p in points); WAY_Y.extend(p[1] for p in points)
     return [replace("TgI", who, first), replace("TgE", who, len(WAY_X)), replace("TgV", who, speed), replace("TgH", who, heading), replace("PFix", who, "")]
 define(st, "dress person", ["who", "name", "look"], code("Name[who] = name; Look[who] = look; PFix[who] = ''", "who name look"))
+# may he take the step to NX, NY? He waits for whoever is still walking across his way and has a higher number, so two never wait for each other. While the
+# player has the controls, he waits for the car and for Marcus as well
+define(st, "way free", ["who"], code("""
+    Ok = 1
+    if IS == "v": street_spot(NX, NY, .38)
+    for SpI in range(1, 7):
+        if SpI != who and PGh[SpI] < 97 and (SpI > who and TgV[SpI] != 0 or SpI == 1 and IS != "c"):
+            SpF = sq((NX - PX[SpI]) / OUT_X) + sq((NY - PY[SpI]) / OUT_Y)
+            if SpF < 1.02 and SpF < sq((PX[who] - PX[SpI]) / OUT_X) + sq((PY[who] - PY[SpI]) / OUT_Y): Ok = 0
+""", "who"))
 define(st, "move person", ["who"], code("""
     if TgV[who] != 0:
         I = TgI[who]; MovX = PathX[I] - PX[who]; MovY = PathY[I] - PY[who]; R = sqrt(sq(MovX) + sq(MovY)); S = abs(TgV[who]) * T
         if R > S:
+            NX = PX[who] + MovX / R * S; NY = PY[who] + MovY / R * S; way_free(who)
+            if Ok == 0: stand(who); return
             heading_of(MovX, MovY); PX[who] += MovX / R * S; PY[who] += MovY / R * S
             if TgV[who] > 0: turn_to(who, Q, .3 * DT); stride(who, S, 0)
             else: turn_to(who, TgH[who], .2); stride(who, 0 - S, 0)                                             # stepping back

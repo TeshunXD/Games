@@ -1,14 +1,14 @@
 # Everything that lies over the picture while the game runs: subtitles, objectives, prompts, the map, the pause screen.
 # Exec'd by game_intro.py. The stage decides (procs below, called from "intro tick" and the menu's input loop), the sprites show it.
 #
-# Bottom centre belongs to one voice at a time. Word is a subtitle (with its speaker's name) and always goes first; Obj is the objective,
-# 0 none, else its number in world.OBJECTIVES. It shows for a while when it changes and after somebody has spoken, comes back when the
-# player stands still, stays up at the wires, and is on the pause screen.
-for n, v in (("Obj", 0), ("ObjT", 0), ("ObjG", 100), ("SayT", 0), ("HudG", 100), ("Walked", 0), ("Idle", 0), ("Goal", 0), ("GoalFt", 0), ("PRow", 1), ("CarG", 100), ("FigY", 0)): st.var(n, v)
+# Bottom centre holds two things, each in its own place: Word is a subtitle (with its speaker's name), and above it stands Obj, the objective,
+# 0 none, else its number in world.OBJECTIVES. The objective is up as long as the player has something to do, whoever speaks, and changes only
+# when there is a new one. In scenes that play by themselves there is none. It is on the pause screen too.
+for n, v in (("Obj", 0), ("ObjG", 100), ("SayT", 0), ("HudG", 100), ("Walked", 0), ("Idle", 0), ("Goal", 0), ("GoalFt", 0), ("PRow", 1), ("CarG", 100), ("FigY", 0)): st.var(n, v)
 lst("DigitW", Hu.DIGIT_W); lst("FigX", [sx(Hu.FEET_X)] * 4)                                                   # where each digit of the distance starts, and what follows them
 define(st, "begin hud", [], [setv(n, v) for n, v in (("Obj", 0), ("ObjG", 100), ("SayT", 0), ("HudG", 100), ("Walked", 0), ("Idle", 0), ("Goal", 0))])
-define(st, "objective", ["n"], [if_(not_(eq(V("Obj"), Arg("n"))), [setv("Obj", Arg("n")), setv("ObjT", 0), setv("ObjG", 100), *sfx("move")])])
-define(st, "say timer", [], [if_(gt(V("SayT"), 0), [chv("SayT", div(V("DT"), -30)), if_(not_(gt(V("SayT"), 0)), [if_(eq(V("Word"), "nudge"), [call("objective", 2)]), setv("Word", ""), setv("ObjT", 0)])])])
+define(st, "objective", ["n"], [if_(not_(eq(V("Obj"), Arg("n"))), [setv("Obj", Arg("n")), setv("ObjG", 100), *sfx("move")])])
+define(st, "say timer", [], [if_(gt(V("SayT"), 0), [chv("SayT", div(V("DT"), -30)), if_(not_(gt(V("SayT"), 0)), [if_(eq(V("Word"), "nudge"), [call("objective", 2)]), setv("Word", "")])])])
 # where to go: while he searches, every place he has not looked at yet, and the way to the nearest; none of them is given away
 REAR = Sn.CARS_X[0][1]
 define(st, "guide", [], [setv("Goal", 0), setv("R", 999), setv("I", 1), repeat(len(Sn.SPOTS), [
@@ -16,21 +16,19 @@ define(st, "guide", [], [setv("Goal", 0), setv("R", 999), setv("I", 1), repeat(l
     replace("Marked", V("I"), V("Q")), if_(eq(V("Q"), 1), [setv("S", sqrt(add(sq(sub(item("PX", 1), item("MarkX", V("I")))), sq(sub(item("PY", 1), sub(item("MarkY", V("I")), mul(4.02 - Sn.SPOTS[0][1], lt(V("Obj"), 5)))))))), if_(lt(V("S"), V("R")), [setv("R", V("S")), setv("Goal", V("I"))])]), chv("I", 1)]),
     call("lay digits", rround(mul(V("R"), 3.2808)), sx(Hu.FEET_X), sy(Hu.FEET_Y))])
 define(st, "lay digits", ["feet", "x", "y"], [setv("GoalFt", Arg("feet")), setv("FigY", Arg("y")), replace("FigX", 1, Arg("x")), *[replace("FigX", n + 1, add(item("FigX", n), item("DigitW", add(1, letter(n, V("GoalFt")))))) for n in (1, 2, 3)]])
-HELP = 5                                                                                                       # seconds of standing still before the reminders come back
+HELP = 5                                                                                                       # seconds of standing still before the key prompts come back
 define(st, "hud", [], [
     ifelse(eq(V("Area"), 2), [call("street hud")], [ifelse(scene("w", "i"), [ease("HudG", 0, .2), call("guide")], [setv("HudG", 100)])]),
-    if_(scene("w"), [chv("ObjT", div(V("DT"), 30)), chv("Walked", V("Go1")), ifelse(gt(V("Go1"), .012), [setv("Idle", 0)], [chv("Idle", div(V("DT"), 30))]), if_(gt(V("Idle"), HELP), [setv("ObjT", 8)]),
+    if_(scene("w"), [chv("Walked", V("Go1")), ifelse(gt(V("Go1"), .012), [setv("Idle", 0)], [chv("Idle", div(V("DT"), 30))]),
         ifelse(or_(lt(V("Walked"), 9), gt(V("Idle"), HELP)), [setv("Hint", join("keys_move", V("HasTab")))], [setv("Hint", join("keys_walk", V("HasTab")))])]),
-    setv("Q", 100), if_(ands(gt(V("Obj"), 0), scene("w", "p", "v"), or_(lt(V("ObjT"), 10), scene("p"))), [setv("Q", 0)]),
-    ifelse(eq(V("Word"), ""), [ease("ObjG", V("Q"), .3)], [setv("ObjG", 100)])])
+    setv("Q", 100), if_(and_(gt(V("Obj"), 0), scene("w", "i", "p", "v", "g")), [setv("Q", 0)]), ease("ObjG", V("Q"), .3)])
 # in the street: the map stays up on foot and at the wheel; the car card and the turn box come and go with the car
 define(st, "street hud", [], code("""
     if IS == "v" or IS == "w" or IS == "g": ease(HudG, 0, .2)
     else: ease(HudG, 100, .3)
     if IS == "v":
-        ease(CarG, 0, .2); lay_digits(TurnFt, TURN_X, TURN_Y); ObjT += T; Idle += T
+        ease(CarG, 0, .2); lay_digits(TurnFt, TURN_X, TURN_Y); Idle += T
         if Speed > .6: Idle = 0; Drove += T
-        if Idle > HELP: ObjT = 8
         # every key for his first seconds at the wheel and whenever he sits there at a loss; standing still, how to get out; on the move, nothing
         if Drove < 7 or Idle > HELP: Hint = join("keys_movecar", HasTab); ease(HintG, 0, .3)
         else:
@@ -60,10 +58,10 @@ define(st, "pause choice", [], chain([(1, [call("resume")]), (2, [setv("Page", "
 # ================ the map ================
 PANEL, ROUTE, SPOT, HERO, FIG, FEET = 1, 2, 3, 9, 10, 13                                                       # clones: SPOT to 8 the places, FIG to 12 the digits
 lst("DotX", [on_x(s[0]) for s in Sn.SPOTS]); lst("DotY", [on_y(s[1]) for s in Sn.SPOTS]); goal_x, goal_y = item("DotX", V("Goal")), item("DotY", V("Goal"))        # the places on the map; when the line is fixed the first of them becomes the stairs
-# ---- at the wheel: 1 the car card, 2 the turn box, 3 and 4 how much is left of the engine and the fuel; then over the place itself: 5 a ring with a picture, 6 to 8 the feet
+# ---- at the wheel: 1 the car card, 2 the turn box, 3 and 4 the rings of the engine and the fuel, 9 to 12 how much is left of them, two arcs each; then over the place itself: 5 a ring with a picture, 6 to 8 the feet
 def drive_art(t):
     [t.var(n, 0) for n in ("X", "Y", "N1", "W1")]; cost(t, "card", Dr.card()); [cost(t, "turn%d" % i, Dr.turn(i)) for i in range(1, 5)]
-    for k in ("engine", "fuel"): [t.costume("%s%d" % (k, n), *Dr.ring(k, n)) for n in range(Dr.STEPS + 1)]
+    for c in range(3): [t.costume("%s%d" % (k, c), *Dr.ring(k, c)) for k in ("engine", "fuel")]; [t.costume("arc%d%d" % (i, c), *Dr.arc(a, c)) for i, a in enumerate(Dr.ARCS, 1)]
     for k in Dr.MARKS: t.costume("mark_" + k, *Dr.mark(k))
     for c in [*"0123456789", "ft"]: t.costume("digit" + c, *Hu.figure(c))
     define(t, "mark part", [], code("""
@@ -79,19 +77,33 @@ def drive_art(t):
         if K == 7: X += DigitW[letter(1, MarkFt) + 1]
         gotoxy(X, Y); show()
     """))
+    define(t, "ring part", [], code("""
+        X = Cond; Y = 0
+        if K == 4 or K > 10: X = Fuel
+        if X < 33.3: Y = 1
+        if X < 16.7: Y = 2
+        if K < 5:
+            if K == 3: costume(join("engine", Y))
+            else: costume(join("fuel", Y))
+        else:
+            W1 = SHORTEST; N1 = 1
+            for _ in range(LONGER):
+                if W1 * 2 <= X: W1 = W1 * 2; N1 += 1
+            costume(join("arc", N1, Y))
+            if K % 2 == 0: point(90 + (X - W1) * 3.6)
+    """.replace("SHORTEST", str(Dr.ARCS[0])).replace("LONGER", str(len(Dr.ARCS) - 1))))
 LIFT, FT_W = 34, round(Hu.text_w("ft", Hu.DIGIT, "body") + 3.5, 2)
-actor_sprite("Drive Hud", 8, drive_art, code("""
+actor_sprite("Drive Hud", 12, drive_art, code("""
     if Paused == 1: hide()
     else:
-        if K > 4: mark_part()
+        if K > 4 and K < 9: mark_part()
         else:
             if CarG > 97: hide()
             else:
                 ghost(CarG); show()
                 if K == 2: costume(join("turn", TurnK))
-                if K == 3: costume(join("engine", floor(Cond / 100 * STEPS + .5)))
-                if K == 4: costume(join("fuel", floor(Fuel / 100 * STEPS + .5)))
-""".replace("STEPS", str(Dr.STEPS))), [gotoxy(0, 0), costume("card"), *[if_(eq(V("K"), 3 + i), [gotoxy(sx(Dr.RING_X[i]), sy(Dr.RING_Y))]) for i in (0, 1)]], start="Start Street")
+                if K > 2: ring_part()
+"""), [gotoxy(0, 0), costume("card"), *[if_(ors(eq(V("K"), 3 + i), eq(V("K"), 9 + 2 * i), eq(V("K"), 10 + 2 * i)), [gotoxy(sx(Dr.RING_X[i]), sy(Dr.RING_Y))]) for i in (0, 1)]], start="Start Street")
 def map_art(t):
     [t.var(n, 0) for n in ("X", "Y", "N1", "L1", "F1", "S1", "Q1")]; t.costume("map1", *Hu.yard_map()); t.costume("map2", *Dr.district_map()); [t.costume("bar%d" % i, *Dr.bar(b)) for i, b in enumerate(Dr.BARS, 1)]; t.costume("arrow", *Hu.arrow()); t.costume("ft", *Hu.figure("ft"))
     for b in (0, 1): t.costume("dot%d" % b, *Hu.dot(b))

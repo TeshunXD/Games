@@ -6,13 +6,11 @@ SCENES = {5: Wd.ALLEY, 7: Wd.ARRIVE, 9: Wd.PORCH, 11: Wd.AFTER_PAPER}
 BEATS = [b for s in SCENES.values() for b in s]; first_of = {k: 1 + sum(len(s) for j, s in SCENES.items() if j < k) for k in SCENES}
 reading = lambda line: round(max(1.5, .9 + .048 * len(line)), 2)
 lst("BtLen", [reading(b[1]) if b[0] else b[1] for b in BEATS]); lst("BtWho", [b[0] for b in BEATS]); lst("BtAct", [b[2] for b in BEATS])
-lst("RdLen", [round(max(1.35, .75 + .042 * len(r[1])), 2) if r else 1.6 for r in Wd.RIDE]); lst("RdOn", [1 if r else 0 for r in Wd.RIDE])
-MAIL = 1 + next(i for i, r in enumerate(Wd.RIDE) if r and "mailbox" in r[1]); RIDE_N = len(Wd.RIDE)               # the scene in front of the house waits until this much has been said
-MUST = next(i for i in range(MAIL, RIDE_N) if Wd.RIDE[i] is None) + 1                                            # number of the blank after it
+lst("RdLen", [round(max(1.35, .75 + .042 * len(r[1])), 2) for r in Wd.RIDE]); RIDE_N = len(Wd.RIDE)
 
 # ================ on the street: from the stairs to the car, to the alley, to the porch ================
 define(st, "begin street", [], code("""
-    Step = 2; CarX = START_X; CarY = START_Y; CarH = START_H; CVX = 0; CVY = 0; CarW = 0; Speed = 0; Steer = 0; Vf = 0; Gas = 0; Cond = 84; Fuel = 41; Lit = 0; OnKerb = 0; Out = 0; Shake = 0; Slide = 0; Braking = 0
+    Step = 2; CarX = START_X; CarY = START_Y; CarH = START_H; CVX = 0; CVY = 0; CarW = 0; Speed = 0; Steer = 0; Vf = 0; Gas = 0; Cond = 84; Fuel = FUEL; Lit = 0; OnKerb = 0; Out = 0; Shake = 0; Slide = 0; Braking = 0
     Zm = ZOOM_FOOT; Reach = 2.2; LeadX = 0; LeadY = 0; VX = 0; VY = 0; Loading = 1; TailWord = "tail"; DoorWord = ""; GoalW = "car"; OnRd = 1; RtN = 0; GunOn = 0; CopLit = 0; CopGo = 0; Anim = ""; Skip = 0; Cut = 0; Bt = 0; Drove = 0; Honk = 0; Kind = 0; HintG = 0; WgF = 0; WgB = 0; Slim = 0; Near = 0; RoofG = 0
     RdI = 0; RdT = 5; Heard = 0; Lane = 0; Aside = 0; Walked = 0; Idle = 0; HudG = 100; Obj = 0; ObjG = 100; TurnK = 1; TurnFt = 0
     for I in range(1, 7): place_person(I, STAIR_X, STAIR_Y, 270); PGh[I] = 100; PSx[I] = 0; PSy[I] = 0
@@ -55,13 +53,16 @@ define(st, "aim", [], code("""
         if Step == 4: GoalX = LAND_X; GoalY = LAND_Y; GoalW = "noise"; GoalDue = 8
         if Step == 8: GoalX = GATE_X; GoalY = 124.6; GoalW = "door"; GoalDue = 10
     MarkFt = round(sqrt(sq(GoalX - MovX) + sq(GoalY - MovY)) * 3.2808)
-    if GoalDue != Obj and Word == "": objective(GoalDue)
+    if GoalDue != Obj: objective(GoalDue)
 """))
 # ---- driving: what happens where
+define(st, "at the alley", [], code("""
+    dress_person(3, "ray", 0); dress_person(4, "lot1", 1); dress_person(5, "lot2", 1); dress_person(6, "lot3", 1)
+    place_person(3, 169.7, LAND_Y, 180); place_person(4, 170.9, LAND_Y, 180); place_person(5, 172.8, 60.85, 180); place_person(6, 173, 63.85, 180)
+"""))
 define(st, "on the way", [], code("""
     if Step == 3 and (OnRd == 1 and CarX > 148 or OnRd == 2 and CarY > 20 or OnRd == 3):
-        Step = 4; dress_person(3, "ray", 0); dress_person(4, "lot1", 1); dress_person(5, "lot2", 1); dress_person(6, "lot3", 1)
-        place_person(3, 170.2, LAND_Y, 180); place_person(4, 171.7, LAND_Y, 180); place_person(5, 172.4, 60.9, 180); place_person(6, 172.5, 64.1, 180)
+        Step = 4; at_the_alley()
     if Step == 4 and Heard == 0 and Word == "": Heard = 1; Word = "shout"; SayT = 2.6; loud("shout")
     if Step == 4 and Speed < 1.2 and abs(CarX - PICK_X) < 4 and abs(CarY - PICK_Y) < 6: begin_scene(5)
     if Step == 6: ride_talk()
@@ -69,15 +70,13 @@ define(st, "on the way", [], code("""
 define(st, "ride talk", [], code("""
     S = 0
     if Speed < 1.2 and abs(CarX - PARK_X) < 6 and abs(CarY - PARK_Y) < 4: S = 1
-    if S == 1 and Word == "" and RdI >= MUST - 1: begin_scene(7); return
-    if Speed > 1 or Word != "" or S == 1: RdT -= T                                                               # they talk while the street goes by, not while the car stands
-    if RdT < 0 and RdI <= RIDE_N:
-        if S == 1 and RdI < MAIL and (RdI == 0 or RdOn[RdI] == 0): RdI = MAIL - 1                                 # already there: only what has to be said
-        RdI += 1; Word = ""
-        if RdI <= RIDE_N:
-            RdT = RdLen[RdI]
-            if RdOn[RdI] == 1: Word = join("ride", RdI)
-            else: ObjT = 9
+    if RdI <= RIDE_N:
+        if Speed > 1 or Word != "" or S == 1: RdT -= T                                                           # they talk while the street goes by; parked at his house they still finish, because the pistol matters there
+        if RdT < 0:
+            RdI += 1; Word = ""
+            if RdI <= RIDE_N: RdT = RdLen[RdI]; Word = join("ride", RdI)
+    else:
+        if S == 1: begin_scene(7)
 """))
 # ---- on foot: Ray keeps a few steps behind, along the way Marcus took, and makes room when Marcus comes back
 define(st, "ray follows", [], code("""
@@ -109,17 +108,19 @@ fix = lambda who, pose: [replace("PFix", who, pose)]
 anim = lambda n: [setv("Anim", n), setv("AnT", 0)]
 gone = lambda *who: [replace("PGh", w, 100) for w in who]
 face = lambda who, h: [replace("TgH", who, h)]
+chg = lambda l, who, d: replace(l, who, add(item(l, who), d))
+COP1, COP2, RAY_BACK, RAY_UP = (41.3, 125.1), (43.8, 125.1), (43.9, 120), (44.05, 122.2)                        # on the porch, and Ray behind Marcus, then beside the steps
 WHEEL = (PICK_X - 1.75, PICK_Y + .2); SEAT = (PICK_X + 1.75, PICK_Y + .1)                                         # beside the two front doors at the alley
 ACTS = {
     # ---- the alley
     "shove": [*anim("shove"), *cam(166.6, 60.8, .98)],
-    "gather": [*walk(4, [(168.9, LAND_Y)], 1.2, 180), *walk(5, [(169.9, 60.8)], 1.3, 180), *walk(6, [(170.2, 64.1)], 1.3, 180)],
+    "gather": [*walk(4, [(169.3, LAND_Y)], 1.2, 180), *walk(5, [(172.1, 60.85)], 1.3, 180), *walk(6, [(172.4, 63.85)], 1.3, 180)],
     "point": fix(4, "point"),
-    "leave": [*walk(4, [(182, 62.6)], 1.75), *walk(5, [(182, 61.2)], 1.7), *walk(6, [(182, 64)], 1.6)],
-    "Marcus gets out": [setv("DoorWord", "_open"), *sfx3("door"), *at(1, *WHEEL, 90), *walk(1, [(161.95, 60.6), (162.5, 61.6)], 2.1, 15)],
+    "leave": [*walk(6, [(173, 63.15), (183.3, 63.1)], 1.75), *walk(5, [(183.3, 60.8)], 1.75), *fix(4, "")],                    # past the bins to the far end, out of the picture; there "street tick" takes them away. Curtis goes last, with room between them
+    "Marcus gets out": [*walk(4, [(181, 62)], 1.75), setv("DoorWord", "_open"), *sfx3("door"), *at(1, *WHEEL, 90), *walk(1, [(161.95, 60.6), (162.5, 61.6)], 2.1, 15)],
     "get up": anim("get up"),
     "laugh": anim("laugh"),
-    "to the car": [setv("DoorWord", "_open2"), *walk(3, [(165.7, 60.4), SEAT], 2.3, 180), *walk(1, [(161.9, 60.4), WHEEL], 2.2, 0)],
+    "to the car": [setv("Anim", ""), setv("DoorWord", "_open2"), *walk(3, [(165.7, 60.4), SEAT], 2.3, 180), *walk(1, [(161.9, 60.4), WHEEL], 2.2, 0)],
     "get in": [*anim("get in"), *cam(PICK_X, PICK_Y + 1, .9)],
     # ---- in front of the house
     "look at the house": cam(GATE_X, 121.2, .84),
@@ -127,19 +128,21 @@ ACTS = {
     "get out": [setv("DoorWord", "_open2"), *sfx3("door"), *dress(1, "marcusgun", 3), *at(1, PARK_X - .15, PARK_Y - 1.95, 270), *at(3, PARK_X - .1, PARK_Y + 1.75, 90), *cam(PARK_X, 114.4, .95)],
     "shut the doors": [setv("DoorWord", ""), *sfx3("door")],
     # ---- the porch
-    "up to the steps": [*anim("steps"), *walk(1, [(GATE_X, 122.4)], 2.2, 90), *walk(3, [(GATE_X + 1.3, 120.9)], 2.4, 90), *cam(GATE_X - .4, 123.8, .98)],
+    "up to the steps": [*anim("steps"), *walk(1, [(GATE_X, 121.5), (GATE_X, 122.4)], 2.2, 90), *cam(GATE_X - .4, 123.8, .98),
+        ifelse(lt(item("PX", 3), 40.4), walk(3, [(40.6, 120.8), (43.6, 119.7), RAY_BACK], 2.4, 90), [*walk(3, [(GATE_X, 116.2), (GATE_X, 118.2), (43.6, 119.7), RAY_BACK], 2.4, 90),       # round the boxes, or in by the gate if he is still outside
+            ifelse(gt(item("PY", 3), 117.8), [chg("TgI", 3, 2)], [if_(lt(absv(sub(item("PX", 3), GATE_X)), .5), [chg("TgI", 3, 1)])])])],
     "aim": [*dress(1, "marcus", 0), *fix(1, "aim_4")],
-    "police": [*anim("police"), *dress(5, "cop1", 2), *dress(6, "cop2", 2), *at(5, 42.35, 126.2, 270), *at(6, 42.75, 126.9, 270), *walk(5, [(41.3, 125.2)], 3.2, 270), *walk(6, [(42.8, 126), (43.8, 125.3)], 3.2, 270), call("cruiser comes"), *sfx3("whoop"), *cam(GATE_X - 1.2, 118.9, .72)],
+    "police": [*anim("police"), *dress(5, "cop1", 2), *dress(6, "cop2", 2), *at(5, 42.4, 127, 270), *at(6, 42.5, 128.6, 270), *walk(5, [(42.2, 126.4), COP1], 3.2, 270), *walk(6, [(42.7, 126.4), COP2], 3.2, 270), call("cruiser comes"), *sfx3("whoop"), *cam(GATE_X - 1.2, 118.9, .72)],      # one behind the other out of the hall
     "put it down": anim("put down"),
     "step back": [*cam(GATE_X - .2, 124, 1), *fix(1, ""), *walk(1, [(41.1, 121)], -1.1, 90)],
-    "take the gun": [*anim("take"), *fix(6, ""), *walk(6, [(43.1, 124.3), (GATE_X + .3, 123.5)], 1.8, 270)],
-    "walk off": [*walk(6, [(43.8, 125)], 1.5, 270), *sfx3("radio")],
-    "Ray steps up": walk(3, [(44, 122.2)], 1.7, 100),
+    "take the gun": [*anim("take"), *fix(6, ""), *walk(6, [(42.8, 124.75), (42.8, 123.5)], 1.8, 270)],
+    "walk off": [*walk(6, [(42.8, 124.75), COP2], 1.5, 270), *sfx3("radio")],
+    "Ray steps up": walk(3, [RAY_UP], 1.7, 100),
     "hold it up": [*fix(5, "paper"), *sfx3("paper")],
     # ---- after the paper
-    "lower the paper": [*fix(5, ""), *walk(5, [(41.1, 125)], 1, 270), *walk(6, [(43.95, 125)], 1, 270), *walk(1, [(40.75, 120.9)], 1.1, 90), *walk(3, [(44.3, 121.8)], 1.1, 100),                    # room for what is carried between them
+    "lower the paper": [*fix(5, ""), *walk(5, [(41.1, 125)], 1, 270), *walk(6, [(43.9, 125)], 1, 270), *walk(1, [(40.75, 120.9)], 1.1, 90), *walk(3, [(44.3, 121.8)], 1.1, 100),                    # room for what is carried between them
         *cam(GATE_X - .2, 122.8, .94)],
-    "carry": [*dress(4, "movertv", 4), *at(4, 42.5, 126.4, 270), *walk(4, [(42.55, 123), (42.5, 117.2), (43, 114.7), (47.6, 114.6), (50.5, 107), (54.2, 104.6)], 1.7), 
+    "carry": [*dress(4, "movertv", 4), *at(4, 42.5, 127, 270), *walk(4, [(42.55, 123), (42.5, 117.2), (43, 114.7), (47.6, 114.6), (50.5, 107), (54.2, 104.6)], 1.7), 
         *dress(2, "moverbox", 4), *at(2, 42.5, 128.4, 270), *walk(2, [(42.55, 123), (42.5, 117.2), (43, 114.7), (47.6, 114.6), (50.5, 107)], 1.7), *sfx3("shuffle")],
     "look at Ray": [*face(1, 10), *face(3, 190)],
 }
@@ -158,17 +161,17 @@ define(st, "begin scene", ["step"], code("""
 """, "step"))
 define(st, "set scene", [], [setv("CVX", 0), setv("CVY", 0), setv("CarW", 0), setv("Speed", 0), setv("Steer", 0), if_(eq(V("Cut"), 1), [setv("CarX", V("StX")), setv("CarY", V("StY")), setv("CarH", V("StH"))]), setv("BtT", 0), setv("Hint", "keys_talk"),
     *chain([
-        (5, [setv("Bt", first_of[5]), setv("BtEnd", first_of[5] + len(Wd.ALLEY)), *gone(1), *dress(3, "ray", 0), *at(3, 169.7, LAND_Y, 180), *at(4, 170.9, LAND_Y, 180), *at(5, 172, 60.9, 180), *at(6, 172.2, 64.1, 180), *cam(166.6, 60.8, .98)]),
+        (5, [setv("Bt", first_of[5]), setv("BtEnd", first_of[5] + len(Wd.ALLEY)), *gone(1), call("at the alley"), *cam(166.6, 60.8, .98)]),
         (7, [setv("Bt", first_of[7]), setv("BtEnd", first_of[7] + len(Wd.ARRIVE)), *cam(PARK_X, PARK_Y + 1.5, .92)]),
         (9, [setv("Bt", first_of[9]), setv("BtEnd", first_of[9] + len(Wd.PORCH))]),
         (11, [setv("Bt", first_of[11]), setv("BtEnd", first_of[11] + len(Wd.AFTER_PAPER))])], "Step"),
     call("say beat"), call("act")])
 define(st, "say beat", [], [ifelse(gt(item("BtWho", V("Bt")), 0), [setv("Word", join("say", V("Bt")))], [setv("Word", "")])])
-# ... and what it leaves behind, the same whether it was watched or skipped
+# ... and what it leaves behind, the same whether it was watched or skipped. Whoever is still walking when it was only hurried along finishes that by himself
 define(st, "finish scene", [], [setv("Word", ""), setv("Hint", ""), setv("Anim", ""), setv("CarX", V("StX")), setv("CarY", V("StY")), setv("CarH", V("StH")), setv("DoorWord", ""), *chain([
-    (5, [setv("Step", 6), *gone(1, 3, 4, 5, 6), setv("RdI", 0), setv("RdT", 3), *to_scene("v")]),
-    (7, [setv("Step", 8), *dress(1, "marcusgun", 3), *at(1, PARK_X - .15, PARK_Y - 1.95, 200), *at(3, PARK_X - .1, PARK_Y + 1.95, 90), clearl("TrX"), clearl("TrY"), setv("Lit", 0), setv("Walked", 0), setv("Idle", 0), *to_scene("w")]),
-    (9, [setv("Step", 10), setv("GunOn", 0), call("cruiser comes"), *dress(1, "marcus", 0), *at(1, 41.1, 121, 90), *at(3, 44, 122.2, 100), *dress(5, "cop1", 2), *dress(6, "cop2", 2), *at(5, 41.35, 124.8, 270), *at(6, 43.75, 124.9, 270), *fix(5, "paper"), *to_scene("q")]),
+    (5, [setv("Step", 6), *gone(1, 3), if_(eq(V("Skip"), 1), gone(4, 5, 6)), setv("RdI", 0), setv("RdT", 3), *to_scene("v")]),
+    (7, [setv("Step", 8), *dress(1, "marcusgun", 3), *at(1, PARK_X - .15, PARK_Y - 1.95, 200), *at(3, PARK_X - .1, PARK_Y + 1.75, 90), clearl("TrX"), clearl("TrY"), setv("Lit", 0), setv("Walked", 0), setv("Idle", 0), *to_scene("w")]),
+    (9, [setv("Step", 10), if_(eq(V("Skip"), 1), [setv("GunOn", 0), call("cruiser comes"), *dress(1, "marcus", 0), *at(1, 41.1, 121, 90), *at(3, *RAY_UP, 100), *dress(5, "cop1", 2), *dress(6, "cop2", 2), *at(5, *COP1, 270), *at(6, *COP2, 270), *fix(5, "paper")]), *to_scene("q")]),
     (11, [setv("CopLit", 0), setv("Card", "card_end"), *to_scene("x")])], "Step")])
 define(st, "scene talk it out", [], code("""
     S = .1 * DT; ease(CarX, StX, S); ease(CarY, StY, S); ease(CarH, CarH + (StH - CarH + 540) % 360 - 180, S)
@@ -225,8 +228,8 @@ define(st, "street tick", [], code("""
     for Who1 in range(2, 7):
         if PGh[Who1] < 97 or TgV[Who1] != 0:                                                                     # 1 is Marcus, who walks himself
             if IS != "w" or Who1 != 3 or Step != 8: move_person(Who1)
-            if Step == 5 and Who1 > 3 and PX[Who1] > 175: PGh[Who1] = (PX[Who1] - 175) * 18                       # the dark at the back of the alley
-            if Who1 == 2: PGh[2] = (PY[2] > 126.5) * 100                                                          # the second worker is still in the hall
+            if PX[Who1] > 178 and (abs(PX[Who1] - CamX) * UX > SCR_HW + 50 or abs(PY[Who1] - CamY) * UY > SCR_HH + 60): PGh[Who1] = 100; TgV[Who1] = 0        # the far end of the alley, once it is out of the picture
+            if Step > 8 and Who1 != 3: PGh[Who1] = (PY[Who1] > 126.5) * 100                                       # still in the hall behind Ray's door
             street_light(Who1)
     if IS == "c" or IS == "q": move_person(1)
     street_light(1); mark_vehicles()

@@ -6,6 +6,7 @@ GRIP, SLIP, BASE_, LOCK = 7.8, 2.6, 2.75, 34                                    
 CIRCLES = [(0, 0, .95), (1.48, 0, .95), (-1.48, 0, .95), (2.1, .6, .34), (2.1, -.6, .34), (-2.1, .6, .34), (-2.1, -.6, .34)]      # the shape of the car: along it, across it, radius
 for i, n in enumerate(("CkF", "CkR", "CkQ")): lst(n, [c[i] for c in CIRCLES])
 NEAR_MAX = 24
+FUEL, PER_METRE = 75, .08                                                                                        # percent in the tank as he sets off, and what a metre costs
 for n in ("NrX", "NrY", "NrL", "NrW", "NrS", "NrC", "NrV"): lst(n, [0] * NEAR_MAX)
 define(st, "add near", ["x", "y", "l", "w", "h", "v"], code("""
     if NearN < NEAR_MAX:
@@ -122,7 +123,7 @@ define(st, "drive car", [], code("""
     if Q != OnKerb:
         OnKerb = Q
         if Speed > 1.5: loud("thump"); Shake += Speed * .12
-    Fuel -= Speed * T * .02 + T * .006; high(Fuel, 4)                                    # the needle stops at reserve: he cannot be stranded on this drive
+    Fuel -= Speed * T * PER_METRE; high(Fuel, 4)                                               # by the metre and nothing else. It stops at reserve: he cannot be stranded on this drive
 """.replace("ON_ROAD", on_road)))
 define(st, "roll on", ["n"], code("""
     for _ in range(n): roll(T / n)

@@ -221,7 +221,7 @@ define(st, "scene look", [], [
     call("turn to", 1, 90, .3), ifelse(lt(mod(V("IT"), .7), .35), [replace("PPose", 1, "r1")], [replace("PPose", 1, "r2")]),
     if_(gt(V("IT"), .8), [ifelse(eq(V("Found"), Sn.FAULT), [if_(eq(item("Checked", Sn.FAULT), 0), [setv("Word", join("find", Sn.FAULT)), setv("SayT", 3.2)]), replace("Checked", Sn.FAULT, 1), call("objective", 4), bcast("Open Box"), *to_scene("p")],
         [if_(eq(item("Checked", V("Found")), 0), [replace("Checked", V("Found"), 1), *[if_(eq(V("Found"), i), sfx3(n)) for i, n in ((1, "carrier"), (2, "relay"), (3, "relay"), (4, "lift"))]]),
-         replace("PPose", 1, "s2"), setv("Word", join("find", V("Found"))), setv("Hint", "keys_find"), if_(or_(press(), eq(V("Act"), 6)), [setv("Word", ""), setv("ObjT", 0), *to_scene("w")])])])])
+         replace("PPose", 1, "s2"), setv("Word", join("find", V("Found"))), setv("Hint", "keys_find"), if_(or_(press(), eq(V("Act"), 6)), [setv("Word", ""), *to_scene("w")])])])])
 
 # ---- the junction box
 ROWY = [sy(r) for r in Sn.BOX_ROWS]

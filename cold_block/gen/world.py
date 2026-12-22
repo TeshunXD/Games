@@ -87,10 +87,10 @@ FINDS = [
     ("Open the junction box", "There it is. Four wires, all shaken loose."),
     ("Listen at the speaker", "Dead quiet, not even a hiss. The break is ahead of it."),
 ]
-# objectives: a short order with its {key word}. 1 searching, 2 after a while without finding it, 3 the cover is found, 4 at the wires, 5 the line is fixed,
-# 6 on the avenue, 7 driving, 8 the noise, 9 Ray is in the car, 10 his door is open, 11 whenever he has left the car on the way
+# objectives: a short order with its {key word}, in its own place above what is said. 1 searching, 2 after a while without finding it, 3 the cover is found, 4 at the wires, 5 the line is fixed,
+# 6 on the avenue, 7 driving to his own house, 8 the noise, 9 Ray is in the car, 10 his door is open, 11 whenever he has left the car on the way
 OBJECTIVES = ["Check the {train} for the fault", "Follow the {crackling} along car 127", "Fix the {call line}", "Match each {wire} to its tag", "Take the {stairs} down to the street",
-              "Get in your {car}", "Drive {home}", "See what's going on in the {alley}", "Take {Ray} home", "Get to the {porch}", "Get back in your {car}"]
+              "Get in your {car}", "Drive {home}", "See what's going on in the {alley}", "Drive to {Ray's house}", "Get to the {porch}", "Get back in your {car}"]
 NUDGE = (1, "Something's crackling, back along 127.")                   # Marcus, when the search takes long
 CAR_NO = ("127", "113")                                                 # rear car, front car, as on the map
 WIRES = [("TALK", "#b5392c", "plain"), ("CALL", "#d9a63a", "bands"), ("BELL", "#3f74b8", "line"), ("LAMP", "#d8d2c0", "dots")]        # tag, colour, pattern
@@ -102,40 +102,29 @@ STREET_TITLE = ("2:05 AM", "Clocked out", "Gant Avenue, Port Solana")
 CAR = ("BRANNOCK", "MARCUS'S '89 WARDEN")                                  # make, whose car and model
 TURNS = ("Turn left", "Turn right", "Turn around", "Pull over")
 # what is said. Who speaks (their number in SPEAKERS; 0 nobody, and then how many seconds pass), the line, and what happens as it starts (game_home.py)
-SHOUT = (7, "Get him up. Get him up!")
+SHOUT = (7, "Where's the packs? Where's the packs?!")
 ALLEY = [
     (0, 1.9, "shove"),
-    (4, "You said the first, Ray. Then you said the fifteenth.", "gather"),
-    (3, "I'm good for it.", ""),
-    (4, "Your mom's porch light is out. You know that?", ""),
-    (4, "She goes down those steps at five, in the dark.", ""),
-    (4, "New Year's. Or one of us goes by and changes that bulb.", "point"),
+    (4, "This the sixth time you said you was bringing the packs!", "gather"),
+    (3, "I know, Curtis. I'm going to bring them.", ""),
+    (4, "You said that five times. You ain't brought one.", ""),
+    (4, "You got till New Year's. All of them.", "point"),
+    (4, "If you don't, we're going after your family. Your mom first.", ""),
     (0, 1.7, "leave"),
     (1, "Ray?", "Marcus gets out"),
     (0, 1.2, "get up"),
     (3, "Marcus! Hey. You're up late.", "laugh"),
-    (1, "Who the hell was that?", ""),
-    (3, "Curtis? We were in choir.", "laugh"),
-    (1, "He threw you out of an alley.", ""),
-    (3, "He was like that in choir.", ""),
+    (1, "Who was that?", ""),
+    (3, "That's just Curtis. We're cool.", "laugh"),
+    (1, "He threw you in the street.", ""),
+    (3, "He's playing around. It's nothing.", ""),
     (1, "Get in the car, Ray.", "to the car"),
     (0, 1.0, "get in"),
-    (3, "You got napkins in here?", ""),
-    (1, "Glove box. No, wait.", ""),
-    (3, "There's a gun in your glove box.", ""),
 ]
-# on the way: a blank between two exchanges. Arriving early ends the talk at the next one
-RIDE = [
-    (1, "They cut the guard at the yard. I walk out at two."), (3, "You ever use it?"), (1, "I've used the napkins."), None,
-    (1, "How much do you owe them?"), (3, "You see the game?"), (1, "I was under a train. How much?"), (3, "It's handled."), None,
-    (1, "What happened to your car?"), (3, "It's in the shop."), (1, "Which shop?"), (3, "Does the heat go any higher?"), None,
-    (1, "Your mailbox won't shut, Ray."), (3, "It's coupons."), (1, "Coupons don't come certified."), None,
-    (3, "This the car you taught me in?"), (1, "You hit a church."), (3, "Slowly."),
-]
+# all they say on the way. Then it is quiet
+RIDE = [(3, "You got napkins in here?"), (1, "Glove box."), (3, "There's a gun in your glove box."), (1, "It's registered. I walk home at two in the morning."), (3, "All right.")]
 ARRIVE = [
-    (3, "Thanks for this. I mean it.", ""),
-    (1, "You'd do it for me.", ""),
-    (3, "I don't have a car.", ""),
+    (3, "Thanks for the ride.", ""),
     (0, 1.6, "look at the house"),
     (3, "My door's open.", ""),
     (1, "You leave it like that?", ""),
@@ -165,8 +154,8 @@ AFTER_PAPER = [
     (5, "Three notices, Mr. Vale. You signed for one.", "lower the paper"),
     (0, 3.2, "carry"),
     (0, 1.6, "look at Ray"),
-    (1, "Coupons.", ""),
-    (3, "Some of it was coupons.", ""),
+    (1, "Three notices, Ray?", ""),
+    (3, "I was going to handle it.", ""),
     (0, 1.8, ""),
 ]
 THE_END = ("END OF CHAPTER ONE", "That's as far as it goes for now. The next part starts on Ray's lawn.")

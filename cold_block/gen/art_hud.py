@@ -11,8 +11,8 @@ def outlined(x, y, s, size, col, face="body", anchor="start", w=2.6):
     under = 'stroke="%s" stroke-width="%.1f" stroke-linejoin="round"' % (EDGE, w * 1000 * (2 if face == "label" else 1) / size)
     return text(x, y, s, size, EDGE, face, anchor, extra=under) + text(x, y, s, size, col, face, anchor)
 
-# ---------------- bottom centre: a subtitle or an objective, never both ----------------
-LEFT, RIGHT, FLOOR = 40, 920, 500        # the map starts at LEFT, prompts end at RIGHT, and both share a baseline with the middle
+# ---------------- bottom centre: a subtitle, and above it the objective, each in its own place ----------------
+LEFT, RIGHT, FLOOR, ORDER = 40, 920, 500, 447        # the map starts at LEFT, prompts end at RIGHT, and both share a baseline with the subtitle; the objective stands on ORDER
 def bar(): return crop(0, 380, W, 160, '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#07070b" stop-opacity="0"/><stop offset=".42" stop-color="#07070b" stop-opacity=".42"/><stop offset="1" stop-color="#07070b" stop-opacity=".8"/></linearGradient></defs><rect y="380" width="960" height="160" fill="url(#g)"/>')
 def pool():
     """the dark under a subtitle while the map is up: it stops short of the map"""
@@ -23,11 +23,11 @@ def line(who, s, map_up=True):
     w = text_w(s, 17, "body"); assert MID - w / 2 > (YARD.x + YARD.w + 12 if map_up else 200) and MID + w / 2 < 750, s                # clear of the map, clear of the prompts
     return crop(MID - w / 2 - 6, 456, w + 12, 50, text(MID, 473, Wd.SPEAKERS[who - 1], 13, CREAM, "label", "middle", track=.9) + outlined(MID, FLOOR - 5, s, 17, WHITE, anchor="middle", w=1.8))
 def objective(s, beside):
-    """a command in outlined white, its {key word} in the accent colour; beside: the prompts it shares the line with"""
+    """a command in outlined white, its {key word} in the accent colour; beside: the prompts to the right of it"""
     a, rest = s.split("{"); b, c = rest.split("}"); z = 20; w = text_w(a + b + c, z, "body"); x = MID - w / 2; out = ""
-    assert MID + w / 2 + 24 < min(prompt_layout(n)[0][0] for n in beside), s
-    for part, col, before in ((a, WHITE, ""), (b, ACCENT, a), (c, WHITE, a + b)): out += outlined(x + text_w(before, z, "body"), FLOOR, part, z, col)
-    return crop(x - 6, FLOOR - 22, w + 12, 34, out)
+    assert MID - w / 2 > YARD.x + YARD.w + 12 and MID + w / 2 + 24 < min(prompt_layout(n)[0][0] for n in beside), s
+    for part, col, before in ((a, WHITE, ""), (b, ACCENT, a), (c, WHITE, a + b)): out += outlined(x + text_w(before, z, "body"), ORDER, part, z, col)
+    return crop(x - 6, ORDER - 22, w + 12, 30, out)
 
 # ---------------- prompts ----------------
 K = 1.25                                 # prompts in the game are a little larger than the menu's

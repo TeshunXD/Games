@@ -42,14 +42,12 @@ def turn(i):
     return crop(LEFT - 1, y - 1, BOX_W + 2, TURN_H + 2, panel(y, TURN_H, plate) + d + text(LEFT + 13, y + 17.5, Wd.TURNS[i - 1], 14.5, WHITE, "body"))
 def card():
     y = CARD_Y; make, name = Wd.CAR; return crop(LEFT - 1, y - 1, BOX_W + 2, CARD_H + 2, panel(y, CARD_H, "") + text(LEFT + 13, y + 18, make, 10.5, MUTE, "label", track=1.6) + text(LEFT + 13, y + 35.5, name, 14.5, CREAM, "label", track=.6))
-RING, STEPS = 11.5, 24                   # radius of a ring, and in how many steps it empties
+RING = 11.5                              # radius of a ring
 RING_X = (LEFT + BOX_W - 58, LEFT + BOX_W - 24); RING_Y = CARD_Y + CARD_H / 2
-def ring(kind, n):
-    """n of STEPS left: light, amber under a third, red under a sixth"""
-    col = "#ff5d49" if n <= STEPS / 6 else "#ffb14a" if n <= STEPS / 3 else "#e9eef8"; c = 17; a = 2 * math.pi * n / STEPS - .001
-    b = '<circle cx="%d" cy="%d" r="%g" fill="none" stroke="#39404f" stroke-width="2.6"/>' % (c, c, RING)
-    if n: b += L("M%d %gA%g %g 0 %d 1 %.2f %.2f" % (c, c - RING, RING, RING, a > math.pi, c + RING * math.sin(a), c - RING * math.cos(a)), col, 2.6)
-    return svg_(34, 34, b + Ic.mark(kind, c - 7, c - 7, 14, col, outline=False)), c, c
+RING_COL = ("#e9eef8", "#ffb14a", "#ff5d49")                                                                    # light, amber under a third, red under a sixth
+ARCS = [3.125, 6.25, 12.5, 25, 50]                                                                              # what is left is two arcs that overlap, one from the top and one that ends where it ends: so it follows every metre with a handful of pictures
+def ring(kind, col): c = 17; return svg_(34, 34, '<circle cx="%d" cy="%d" r="%g" fill="none" stroke="#39404f" stroke-width="2.6"/>' % (c, c, RING) + Ic.mark(kind, c - 7, c - 7, 14, RING_COL[col], outline=False)), c, c
+def arc(percent, col): c = 17; a = 2 * math.pi * percent / 100 - .001; return svg_(34, 34, L("M%d %gA%g %g 0 0 1 %.2f %.2f" % (c, c - RING, RING, RING, c + RING * math.sin(a), c - RING * math.cos(a)), RING_COL[col], 2.6)), c, c
 
 # ---------------- over a place in the street: a ring with a picture, and the feet under it ----------------
 MARKS = {"car": "car", "home": "house", "noise": "M-6.6 -2h2.8l4 -3.6v11.2l-4 -3.6h-2.8zM2.2 -2.8q1.8 2.8 0 5.6l-1 -.8q1.2 -2 0 -4zM4.4 -5q3.2 5 0 10l-1.1 -.8q2.6 -4.2 0 -8.4z", "door": "M-4.4 6.4V-6.4H4.4V6.4zM2.4 -.2a1 1 0 1 0 0 1.2z"}                      # from the shared signs, or drawn here
