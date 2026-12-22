@@ -88,12 +88,15 @@ def pause_rect(i): return ROW_X, ROW_Y + ROW_DY * i, ROW_X + ROW_W, ROW_Y + ROW_
 def pause_rows(): return crop(ROW_X, ROW_Y, ROW_W, ROW_DY * len(Wd.PAUSE_ROWS), "".join(text(ROW_X + 15.5, ROW_Y + ROW_DY * i + 29, n, 21, CREAM, "label", track=1.1) for i, (n, _) in enumerate(Wd.PAUSE_ROWS)))
 def pause_bar(col): return crop(0, 0, ROW_W, ROW_DY - 3, '<rect width="%g" height="%g" fill="#fff" fill-opacity=".07"/><rect x="1" y="1" width="%g" height="%g" fill="none" stroke="%s" stroke-width="2"/>' % (ROW_W, ROW_DY - 3, ROW_W - 2, ROW_DY - 5, col), own=True)
 def controls_page(tab):
-    rows = Ct.page(tab); y0, dy = 158, 40; k = 1.55; b = "".join(text(x, 142, s, 11.2, MUTE, "text") for x, s in ((230, "Keyboard"), (590, "Mouse")))
-    for i, (what, keys, note, mouse) in enumerate(rows):
-        y = y0 + dy * i; base = y + dy / 2 + 5; sv, w = caps(230, keys, k, base)
-        b += '<rect x="54" y="%g" width="852" height=".9" fill="#3b3a44"/>' % y + text(54.8, base, what, 13, WHITE, "body") + sv + text(230 + w + 12, base, note, 11.6, "#c9c6d0", "body") + text(590, base, mouse, 11.6, "#c9c6d0", "body")
-    b += '<rect x="54" y="%g" width="852" height=".9" fill="#3b3a44"/>' % (y0 + dy * len(rows)) + (text(54.8, 494.6, Ct.NO_TAB, 11.2, MUTE, "text") if not tab else "")
-    return crop(50, 126, 860, 376, b)
+    y, dy, k = 118, 24.7, 1.35; b = "".join(text(x, y + 13, s, 11.2, MUTE, "text") for x, s in ((262, "Keyboard"), (610, "Mouse")))
+    for group, rows in Ct.page(tab):
+        b += text(54.8, y + 13, group.upper(), 11.5, CREAM, "label", track=.9); y += 18
+        for what, keys, note, mouse in rows:
+            base = y + dy / 2 + 4.6; sv, w = caps(262, keys, k, base)
+            b += '<rect x="54" y="%g" width="852" height=".9" fill="#3b3a44"/>' % y + text(54.8, base, what, 13, WHITE, "body") + sv + text(262 + w + 12, base, note, 11.6, "#c9c6d0", "body") + text(610, base, mouse, 11.6, "#c9c6d0", "body"); y += dy
+        y += 4
+    b += text(54.8, 500, Ct.NO_TAB, 10.6, MUTE, "text") if not tab else ""
+    return crop(50, 116, 860, 390, b)
 def pause_costumes(add):
     """everything the pause screen switches between; the Settings page is the menu's own"""
     add("head_u", heading(*Wd.PAUSED)); add("head_k", heading("CONTROLS", "Keyboard and mouse.")); add("head_e", heading(*Wd.SETTINGS_HEAD)); add("page_u", pause_rows()); add("page_e", Pg.settings_page())

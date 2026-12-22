@@ -1,6 +1,6 @@
 # Cold Block: notes
 
-A new TurboWarp game (960x540, 30 FPS): the main menu and the playable intro. COLD BLOCK is a working title. Nothing after the intro is built yet.
+A new TurboWarp game (960x540, 30 FPS): the main menu, the intro at the station and the drive home. COLD BLOCK is a working title. The game stops at the end card after the warrant.
 
 ## Build and test
 
@@ -11,6 +11,8 @@ python3 ../tools/audit.py builds/Cold_Block.sb3     # must print CLEAN
 (cd ../tests && npm install)         # once; the tests borrow the repo's TurboWarp player
 node tests/check.js                  # plays the menu with keys and mouse
 node tests/intro.js                  # plays the intro twice (keys, then mouse) and tries to break it; a few minutes
+node tests/drive.js                  # plays the drive home from the stairs to the end card and tries to break it; under two minutes
+node tests/drive.js poles traffic    # only these parts: story replay handling crashes poles traffic guide talk skip mouse leave
 node tests/shots.js                  # screenshots/*.png at 2x
 node tests/package.js                # builds/Cold_Block.html, one standalone page
 node tests/tab.js                    # opens that page and checks with real key events that Tab pauses and the page keeps the focus
@@ -26,7 +28,9 @@ The build needs only Python. It reuses the block DSL in `../gen/lib.py` and chan
 - `gen/game_hud.py`: objective, subtitles, map, prompts, pause screen. `gen/art_hud.py`: their pictures and where they sit.
 - `gen/stills/`: finished pictures (JPEG at 2x display size). `render/`: the 3D scenes they come from.
 - `gen/game_intro.py`: the intro. `gen/art_intro.py`: its pictures and words. `gen/station.py`: every measurement of the station, shared by the renderer and the game. `gen/map/`: rendered map tiles, people and cars; `index.json` holds each picture's size and place.
-- `gen/sound_intro.py`: the intro's sounds, made the same way as `gen/sound.py`.
+- `gen/sound_intro.py`, `gen/sound_drive.py`: the sounds of the two parts, made the same way as `gen/sound.py`.
+- The drive home: `gen/district.py` holds the streets' measurements, solid things, lamps and buildings, shared by the renderer and the game. `gen/game_street.py`: every name it uses, collision, light, camera, tiles. `gen/game_drive.py`: the car, traffic, the route, the vehicles on screen. `gen/game_home.py`: the scenes and the tick. `gen/art_drive.py`: district map, turn box, car card, markers.
+- `gen/pyblocks.py`: `code("""...""")` turns a few lines of Python-like text into blocks. The drive home is written in it.
 - `gen/sound.py`: makes the music, city sound and clicks from scratch into `gen/audio/` (needs numpy and lameenc; only when a sound changes).
 
 ## Game state the menu reads
@@ -40,7 +44,7 @@ The build needs only Python. It reuses the block DSL in `../gen/lib.py` and chan
 
 New Game (and Continue, once there is a save) runs the train wipe, switches to page `h` and broadcasts `Start Intro`. `Page Out` removes everything the intro made. `IS` holds the scene: `t` title, `d` talk, `w` walk, `i` looking, `p` junction box, `b` the line comes back, `x` end card, `z` leaving.
 
-**Next scene:** `Intro Done` is broadcast once, behind a black screen, after the line is fixed. Today it brings up the end card. Search for WHERE THE NEXT SCENE PLUGS IN in `game_intro.py` and replace that.
+When the line is fixed he is told to take the stairs, and at the top of them (`Near` 7) the drive home begins; see below.
 
 ### Objectives, speech and the map
 
@@ -69,9 +73,26 @@ How it is put together, meant to be reused for later maps:
 - **People.** 16 headings, 8 walk frames; the sprite turns the last few degrees itself. Frames follow the distance walked, so feet do not slide, walking or running (`SPEED`, `RUN`). Walt only has the headings he uses.
 - **Loading.** The title card is a closed sheet. Behind it the camera crosses the map once, so every tile is on the graphics card before anything is seen.
 
+## The drive home
+
+`Area` is 1 at the station and 2 in the street. On the stairs the screen goes black, `Leave Station` removes the station's clones, `begin street` resets everything and `Start Street` makes the street's. The same tick runs both (`intro tick` calls `street tick`), and walking, people, subtitles, objectives, prompts, snow and pause are the station's own code: `UX`, `UY`, `Zm` say how many stage units a metre is right now, and `free spot` asks `street spot` when `Area` is 2.
+
+- **Scenes** (`IS`): `s` stairs, `w` on foot, `g` in or out at the car door, `v` driving, `c` a scene with lines, `q` the paper, `x` end card. **Steps** (`Step`): 2 to the car, 3 driving home, 4 shouting ahead, 5 the alley, 6 taking Ray home, 7 in front of his house, 8 up to the porch, 9 the police, 10 the paper, 11 after it. `aim` looks up the goal and the objective from these every frame, so they are right whatever the player does.
+- **Scenes with lines** are tables in `world.py` (`ALLEY`, `ARRIVE`, `PORCH`, `AFTER_PAPER`): who, what, and the name of what starts with it. The names are the keys of `ACTS` in `game_home.py`; the build stops if the two differ. Skipping runs the remaining acts at once, so everybody ends where watching would have left them. The paper cannot be skipped unseen.
+- **The talk in the car** (`RIDE`) moves on only while the car does. A blank is a pause in which the objective shows. The scene at the house waits for the line being said and always for the part about the mail.
+- **The car.** Seven circles against rotated boxes (`push out`), only those within reach, from an 8 m grid. Steps are at most 0.3 m, so a slow frame cannot jump a wall. If he is wedged in and has tried both pedals, the circles shrink by 0.22 m until he is out (`Slim`). `Cond` falls with hard knocks, down to 12, and lowers the top speed. `Fuel` drains by the metre and stops at 4, so he cannot be stranded.
+- **Traffic.** Three cars at most, on one path with a point every metre (`WAY`): from Alder Street round both corners to the station, on the right-hand side, rolling up to the stop lines. `next kind` picks the model so that no two of them are alike at the same time. They wait at a stop line while he clears the crossing (unless he sits there), come in and go out of sight, keep their distance, and stop for Marcus and for his car. None starts while he is near either closed end, and none drives through a scene.
+- **The way there.** `Hop` holds, for each pair of streets, which crossing to make for, so `find route` is a few looks per frame and always starts where the car is. The turn box, the line on the map and the feet all come from it.
+- **Key prompts at the wheel.** All of them for the first seven seconds of driving and after five seconds of standing; only Get out and Pause when he has just stopped; none on the move (`street hud`, `HintG`).
+- **On foot** `slip` looks 0.72 m to the side in the street (0.42 at the station), enough for a pole, a sign or a tree. Ray follows the way Marcus walked, 2.3 m behind, and steps back when Marcus comes at him.
+- **Tiles.** `game_street.py` colours the ground and overhead tiles at build time so that a handful of clones show whatever the camera can see. All are drawn once behind the title card. The overhead ones fade under the elevated tracks and at the porch.
+- **What gives the police away before the porch:** the City Marshal's van at the south kerb east of the house, a couch and a mattress on the sidewalk beside it, and boxes, a lamp and a fridge in the yard. The cruiser stands dark, out of view, until "Police!".
+- **Tests.** `g.street(where)` in `tests/session.js` starts at `stairs`, `street`, `drive`, `noise`, `alley`, `ride`, `arrive`, `yard`, `porch`, `paper` or `after`; `g.car(x, y, heading, speed)` puts the car somewhere; `g.drive(points)` drives it with the keys.
+- `CB_ART=/folder:/folder python3 gen/build.py out.sb3` looks for pictures, their json and `district.py` in those folders first.
+
 ## The cast of the drive home
 
-Pictures for the next scene, all prefixed `c_`, with sizes and anchors in `gen/map/cast.json`: name -> `[w, h, x, y]` in stage units. `x, y` is the anchor inside the picture from its top left corner, as for the beams in `index.json`, so it goes straight in as the rotation centre. Files are twice that size (the warrant 2.5 times, `c_cop_red` and `c_cop_blue` half, the beams once). Pictures are cropped tight, because every one costs texture memory.
+Pictures for the drive home, all prefixed `c_`, with sizes and anchors in `gen/map/cast.json`: name -> `[w, h, x, y]` in stage units. `x, y` is the anchor inside the picture from its top left corner, as for the beams in `index.json`, so it goes straight in as the rotation centre. Files are twice that size (the warrant 2.5 times, `c_cop_red` and `c_cop_blue` half, the beams once). Pictures are cropped tight, because every one costs texture memory.
 
 - **Names:** people are `c_{who}_{heading}_{frame}`: heading 0-15 counter-clockwise from east as for Marcus, frames `w1`-`w8`, `s1`, `s2` (or a single `s`). One-off poses have no heading: `c_ray_fall_1`-`6`, `c_ray_up_1`-`3`, `c_ray_laugh_1`-`2`, `c_lot1_shove_1`-`2`, `c_lot1_point` and so on. `render/cast.py` `poses()` is the full list.
 - **People:** `render/cast.py`, 78 units per metre like `walkers.py`, whose light, rim and outline it uses. Anchor: the ground between the feet; in the fall it is under the hips, so the pictures only hold the pose and the game moves him. `Actor.solve` lays hands on things (a pistol, the ground, a box) in any pose. The men of Lot 40 share one thing, a scarf in parking-lot yellow.
@@ -120,6 +141,8 @@ python render/export_district.py           # cuts the cached renders into gen/ma
 - 146 clones while walking (13 of them the map, 7 the words), 183 with the junction box open, 195 if it is paused there. About 44 MB of textures if every intro picture is loaded at 960x540; a larger window or a dense screen loads sharper copies and needs up to about four times that. Largest single picture: 968x548.
 - Measured on a 4-core 2.1 GHz Xeon server with no graphics card. Script and draw calls while walking: 0.6 ms per frame (median), 2.7 ms at the 95th percentile, out of 33 ms.
 - Frame rate there is held back by drawing in software: 25 FPS walking at 960x540 (the menu gives 24), and a steady 30 in a 480x270 window with the same game work. It has not been measured on a Chromebook.
+
+The drive home: 164 clones driving, 176 at most. Script per frame while driving with traffic: 0.4 to 0.9 ms (median), 0.7 to 4.6 ms at the 95th percentile over several runs; with the draw calls about 2 and 7 ms, one frame of 44 ms at worst. The same machine, with two renders running beside it.
 
 ## Rendering a picture again
 

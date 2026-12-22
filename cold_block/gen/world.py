@@ -77,7 +77,7 @@ TALK = [
     (2, "See you after Christmas. Tell Danny he still owes me a thermos.", 0),
     (1, "I'll tell him. Drive slow.", 0),
 ]
-SPEAKERS = ("MARCUS", "WALT")
+SPEAKERS = ("MARCUS", "WALT", "RAY", "CURTIS", "OFFICER DUNN", "OFFICER PRATT", "VOICE IN THE ALLEY")
 # the places to look, in the order of station.SPOTS: what the prompt says, what Marcus says about it
 FINDS = [
     ("Call the train from the cab", "Car 113 answers loud and clear. Nothing from 127."),
@@ -87,12 +87,88 @@ FINDS = [
     ("Open the junction box", "There it is. Four wires, all shaken loose."),
     ("Listen at the speaker", "Dead quiet, not even a hiss. The break is ahead of it."),
 ]
-# objectives: a short order with its {key word}. 1 searching, 2 after a while without finding it, 3 the cover is found, 4 at the wires
-OBJECTIVES = ["Check the {train} for the fault", "Follow the {crackling} along car 127", "Fix the {call line}", "Match each {wire} to its tag"]
+# objectives: a short order with its {key word}. 1 searching, 2 after a while without finding it, 3 the cover is found, 4 at the wires, 5 the line is fixed,
+# 6 on the avenue, 7 driving, 8 the noise, 9 Ray is in the car, 10 his door is open, 11 whenever he has left the car on the way
+OBJECTIVES = ["Check the {train} for the fault", "Follow the {crackling} along car 127", "Fix the {call line}", "Match each {wire} to its tag", "Take the {stairs} down to the street",
+              "Get in your {car}", "Drive {home}", "See what's going on in the {alley}", "Take {Ray} home", "Get to the {porch}", "Get back in your {car}"]
 NUDGE = (1, "Something's crackling, back along 127.")                   # Marcus, when the search takes long
 CAR_NO = ("127", "113")                                                 # rear car, front car, as on the map
 WIRES = [("TALK", "#b5392c", "plain"), ("CALL", "#d9a63a", "bands"), ("BELL", "#3f74b8", "line"), ("LAMP", "#d8d2c0", "dots")]        # tag, colour, pattern
 AFTER = (1, "There you are.")
-INTRO_END = ("END OF THE INTRO", "The line holds. The next scene starts here once it's built.")
-PAUSED = ("PAUSED", "Gant Yard station")
-PAUSE_ROWS = [("RESUME", "Back to the platform"), ("CONTROLS", "Every key, and what the mouse does"), ("SETTINGS", "Sound, brightness and motion"), ("QUIT TO MENU", "The intro starts over next time")]
+CLOCK_OUT, GET_IN = "Clock out and go down", "Get in"              # prompts at the top of the stairs and at the car door
+
+# ---------------- the drive home ----------------
+STREET_TITLE = ("2:05 AM", "Clocked out", "Gant Avenue, Port Solana")
+CAR = ("BRANNOCK", "MARCUS'S '89 WARDEN")                                  # make, whose car and model
+TURNS = ("Turn left", "Turn right", "Turn around", "Pull over")
+# what is said. Who speaks (their number in SPEAKERS; 0 nobody, and then how many seconds pass), the line, and what happens as it starts (game_home.py)
+SHOUT = (7, "Get him up. Get him up!")
+ALLEY = [
+    (0, 1.9, "shove"),
+    (4, "You said the first, Ray. Then you said the fifteenth.", "gather"),
+    (3, "I'm good for it.", ""),
+    (4, "Your mom's porch light is out. You know that?", ""),
+    (4, "She goes down those steps at five, in the dark.", ""),
+    (4, "New Year's. Or one of us goes by and changes that bulb.", "point"),
+    (0, 1.7, "leave"),
+    (1, "Ray?", "Marcus gets out"),
+    (0, 1.2, "get up"),
+    (3, "Marcus! Hey. You're up late.", "laugh"),
+    (1, "Who the hell was that?", ""),
+    (3, "Curtis? We were in choir.", "laugh"),
+    (1, "He threw you out of an alley.", ""),
+    (3, "He was like that in choir.", ""),
+    (1, "Get in the car, Ray.", "to the car"),
+    (0, 1.0, "get in"),
+    (3, "You got napkins in here?", ""),
+    (1, "Glove box. No, wait.", ""),
+    (3, "There's a gun in your glove box.", ""),
+]
+# on the way: a blank between two exchanges. Arriving early ends the talk at the next one
+RIDE = [
+    (1, "They cut the guard at the yard. I walk out at two."), (3, "You ever use it?"), (1, "I've used the napkins."), None,
+    (1, "How much do you owe them?"), (3, "You see the game?"), (1, "I was under a train. How much?"), (3, "It's handled."), None,
+    (1, "What happened to your car?"), (3, "It's in the shop."), (1, "Which shop?"), (3, "Does the heat go any higher?"), None,
+    (1, "Your mailbox won't shut, Ray."), (3, "It's coupons."), (1, "Coupons don't come certified."), None,
+    (3, "This the car you taught me in?"), (1, "You hit a church."), (3, "Slowly."),
+]
+ARRIVE = [
+    (3, "Thanks for this. I mean it.", ""),
+    (1, "You'd do it for me.", ""),
+    (3, "I don't have a car.", ""),
+    (0, 1.6, "look at the house"),
+    (3, "My door's open.", ""),
+    (1, "You leave it like that?", ""),
+    (3, "No.", ""),
+    (1, "Stay in the car.", "glove box"),
+    (3, "It's my house.", ""),
+    (1, "Then stay behind me.", "get out"),
+    (0, .6, "shut the doors"),
+]
+PORCH = [
+    (0, .3, "up to the steps"),
+    (1, "Whoever's in there, walk out.", "aim"),
+    (5, "Police! Put it down! Put it down!", "police"),
+    (1, "Okay. It's going down.", "put it down"),
+    (5, "Now step away from it.", "step back"),
+    (0, .5, "take the gun"),
+    (6, "Loaded.", ""),
+    (1, "It's registered. I work nights.", ""),
+    (6, "Then you'll get it back. With a receipt.", "walk off"),
+    (3, "Hey. This is my house. You don't have a w...", "Ray steps up"),
+    (5, "Warrant.", "hold it up"),
+    (0, .8, ""),
+]
+# then the paper, which stays up until the player puts it away
+# (gen/map/c_warrant.webp, printed by render/warrant.py: Raymond Vale, 1126 Alder Street, $9,387.75, three notices, entry from 12:01 AM, his car towed December 19)
+AFTER_PAPER = [
+    (5, "Three notices, Mr. Vale. You signed for one.", "lower the paper"),
+    (0, 3.2, "carry"),
+    (0, 1.6, "look at Ray"),
+    (1, "Coupons.", ""),
+    (3, "Some of it was coupons.", ""),
+    (0, 1.8, ""),
+]
+THE_END = ("END OF CHAPTER ONE", "That's as far as it goes for now. The next part starts on Ray's lawn.")
+PAUSED = ("PAUSED", CITY)
+PAUSE_ROWS = [("RESUME", "Back to the game"), ("CONTROLS", "Every key, and what the mouse does"), ("SETTINGS", "Sound, brightness and motion"), ("QUIT TO MENU", "The night starts over next time")]

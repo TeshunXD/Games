@@ -21,7 +21,7 @@ const ok = (name, got, want) => { n++; const g = JSON.stringify(got), w = JSON.s
         const vm = window.vm, rt = vm.runtime, seen = window.hud = { both: 0, touch: [], frames: 0 }, name = t => t.getCurrentCostume().name;
         const wordy = t => t.visible && t.effects.ghost < 90, say = /^(talk|find|after|nudge)/;
         rt.on('AFTER_EXECUTE', () => { seen.frames++;
-            const up = rt.targets.filter(t => !t.isOriginal && wordy(t) && (t.sprite.name === 'Words' && /^(talk|find|after|nudge|obj|keys_|ask)/.test(name(t)) || t.sprite.name === 'Map' && name(t) === 'yard'));
+            const up = rt.targets.filter(t => !t.isOriginal && wordy(t) && (t.sprite.name === 'Words' && /^(talk|find|after|nudge|obj|keys_|ask)/.test(name(t)) || t.sprite.name === 'Map' && name(t) === 'map1'));
             if (up.some(t => say.test(name(t))) && up.some(t => /^obj/.test(name(t)))) seen.both++;
             if (seen.frames % 15) return;
             const box = up.map(t => [name(t), rt.renderer.getBounds(t.drawableID)]);
@@ -49,8 +49,10 @@ const ok = (name, got, want) => { n++; const g = JSON.stringify(got), w = JSON.s
     let w = await byKey(false); ok('wrong post: refused, lamp blinks', [await g.item('WireDone', w), await g.get('BadT') > 0, await g.get('Left')], [0, true, 4]); await g.step(25); ok('wire is back and free', await g.get('Hold'), '');
     await g.press('ArrowDown', 2, 2); ok('keys choose another wire', await g.get('Wire') !== w, true); for (let i = 0; i < 4; i++) { w = await byKey(true); ok('right post holds', await g.item('WireDone', w), 1); }
     ok('box shuts by itself', await g.until("get('IS')=='b'", 5), true); ok('dark before', await g.get('Awake'), 0); await tabHolds('the line coming back'); await g.seconds(2.6); ok('call lamps came on', (await g.sprites('Marks')).filter(s => s.clone && s.visible && s.costume === 'call').length, 3); await g.seconds(2); ok('rear car is lit', await g.get('LitG') < 5, true); ok('train hums', await vol('Station Sound', 2) > 5, true);
-    await g.seconds(3.6); ok('Marcus speaks', [await said(), await objective()], ['after', '']); ok('end card', await g.until("get('IS')=='x'", 12), true); await g.step(4); ok('end card shows', (await words()).includes('card_end'), true);
-    await g.press('Enter', 2, 20); await g.ready(); await g.step(20); ok('back on the menu', [await g.get('Page'), await g.get('Sel'), await g.cloneCount('Deck') + await g.cloneCount('People') + await g.cloneCount('Words')], ['s', 1, 0]);
+    await g.seconds(3.6); ok('Marcus speaks', [await said(), await objective()], ['after', '']); ok('then he may go', await g.until("get('IS')=='w'", 12), true); await g.step(14); ok('the order for the stairs', [await objective(), await g.get('Goal'), await g.get('Marked')], ['obj5', 1, [1, 0, 0, 0, 0, 0]]); await tabHolds('the walk to the stairs');
+    await put(5.6, 2.4); ok('the stairs offer themselves', [await g.get('Near'), (await words()).includes('ask7')], [7, true]); await g.press('e', 2, 10); ok('he goes down', await is(), 's'); { const cut = []; for (let i = 0; i < 80 && await g.get('Area') === 1; i++) { const [x, y] = await at(); if (x < 4.95 && x > 4.4 && Math.abs(y - 1.17) > .3) cut.push([x, y]); await g.step(3); } ok('through the gap in the railing, not through the railing', [cut, await g.get('Area')], [[], 2]); }
+    ok('and is out on the avenue (the rest: drive.js)', await g.until("get('IS')=='w'", 9), true); await g.pause(4);
+    await g.step(20); await g.ready(); await g.step(20); ok('back on the menu', [await g.get('Page'), await g.get('Sel'), await g.cloneCount('Deck') + await g.cloneCount('People') + await g.cloneCount('Words')], ['s', 1, 0]);
     ok('menu music is back', await g.page.evaluate(() => vm.runtime.getTargetForStage().volume), 49);
 
     // ---- again, with the mouse alone
@@ -62,7 +64,7 @@ const ok = (name, got, want) => { n++; const g = JSON.stringify(got), w = JSON.s
     post = await g.get('PostOf'); await drag(1, post[0] % 4 + 1); ok('mouse: wrong post refused', [await g.item('WireDone', 1), await g.get('BadT') > 0], [0, true]); await g.step(25);
     await mouse(375, ROWS[0] + 16, true); await g.step(4); await mouse(480, 250, true); await g.step(4); await mouse(480, 250, false); await g.step(20); ok('let go in the middle: wire goes back', [await g.get('Hold'), await g.item('WireDone', 1)], ['', 0]);
     for (let i = 1; i <= 4; i++) await drag(i, post[i - 1]); ok('mouse: all four hold', await g.get('WireDone'), [1, 1, 1, 1]);
-    ok('mouse run reaches the end', await g.until("get('IS')=='x'", 25), true); await g.step(4); await g.click(890, 500); await g.step(20); await g.ready(); ok('click returns to the menu', await g.get('Page'), 's');
+    ok('mouse run gets to the stairs', await g.until("get('IS')=='w'", 25), true); await put(5.6, 1.4); await g.step(70); await click(480 + (4.95 - await g.get('CamX')) * 45.24, 270 - (1.17 - await g.get('CamY')) * 44.7); await g.step(3); ok('a click on their mark goes down', await is(), 's'); await g.until("get('Area')==2", 9); await g.until("get('IS')=='w'", 9); await g.pause(4); await g.step(20); await g.ready(); ok('and quitting returns to the menu', await g.get('Page'), 's');
 
     // ---- edges: he never leaves the platform or enters a solid thing, at normal and at very low frame rates
     await g.step(20); await toWalk(); const S = { x0: await g.get('SolX0'), y0: await g.get('SolY0'), x1: await g.get('SolX1'), y1: await g.get('SolY1') }; const bad = [];

@@ -11,8 +11,9 @@ sy = lambda y: SCR_HH - y
 def cost(t, name, c): t.costume(name, c.data, c.cx, c.cy)
 def itemnum(l, v): return B("data_itemnumoflist", {"ITEM": v}, {"LIST": LF(l)})
 def sin(x): return mathop("sin", x)
-def sound(n): return B("sound_play", {"SOUND_MENU": Menu("sound_sounds_menu", "SOUND_MENU", n)} if isinstance(n, str) else {"SOUND_MENU": Dyn(n, Menu("sound_sounds_menu", "SOUND_MENU", ""))})
-def sound_wait(n): return B("sound_playuntildone", {"SOUND_MENU": Menu("sound_sounds_menu", "SOUND_MENU", n)})
+def sound_menu(n): return {"SOUND_MENU": Menu("sound_sounds_menu", "SOUND_MENU", n) if isinstance(n, str) else Dyn(n, Menu("sound_sounds_menu", "SOUND_MENU", ""))}
+def sound(n): return B("sound_play", sound_menu(n))
+def sound_wait(n): return B("sound_playuntildone", sound_menu(n))
 def volume(v): return B("sound_setvolumeto", {"VOLUME": v})
 def sfx(n): return [setv("SfxName", n), bcast("Sfx")]
 def chain(cases, var):
