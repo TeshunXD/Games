@@ -116,6 +116,20 @@ sealed partial class ShotRunner(MainWindow window, nint hwnd, string folder)
         await Shot($"{size}-grid-1000-scrolled");
         _f.SetMany(false);
         await Task.Delay(500);
+        _f.SetOnline(false);
+        _f.SetState(0, GameState.Offline);
+        await Go("library", $"{size}-offline");
+        await Go("game:grand-seas", $"{size}-game-offline");
+        _f.SetOnline(true);
+        _f.SetState(0, GameState.UpdateAvailable);
+        _f.SetEmpty(true);
+        _f.Downloading(false);
+        await Go("library", $"{size}-empty-library");
+        await Go("downloads", $"{size}-empty-downloads");
+        await Go("games", $"{size}-empty-games");
+        _f.SetEmpty(false);
+        _f.Downloading(true);
+        await Task.Delay(300);
     }
 
     async Task Dialogs()

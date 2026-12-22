@@ -16,7 +16,7 @@
             </Rectangle.Fill>
           </Rectangle>
           <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="32,0,32,18" MaxWidth="640" Spacing="4">
-            <c:ArtImage x:Name="LogoArt" Kind="plain" DecodeWidth="420" Stretch="Uniform" Height="120" Width="380" HorizontalAlignment="Left" Visibility="Collapsed"/>
+            <c:ArtImage x:Name="LogoArt" Kind="plain" Align="Left" DecodeWidth="420" Stretch="Uniform" Height="120" Width="380" HorizontalAlignment="Left" Visibility="Collapsed"/>
             <TextBlock x:Name="TitleText" Style="{StaticResource PageTitle}" FontSize="36" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level1"/>
             <TextBlock x:Name="TaglineText" Style="{StaticResource Body}" TextWrapping="Wrap"/>
           </StackPanel>

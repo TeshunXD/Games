@@ -19,6 +19,8 @@ public sealed partial class LibraryPage : UserControl, IPage
         ("Achievements", g => g.OrderByDescending(x => x.AchievementPercent).ThenBy(x => x.Title))
     ];
 
+    FeatureTile? _feature;
+    int _beside;
     bool _grid, _wired;
     string _shelfKey = "", _gridKey = "", _newsKey = "";
 
@@ -27,7 +29,11 @@ public sealed partial class LibraryPage : UserControl, IPage
         InitializeComponent();
         foreach (var s in Sorts) SortBox.Items.Add(s.Text);
         SortBox.SelectedIndex = 0;
+        SizeChanged += (_, _) => FitFeature();
     }
+
+    /// <summary>The large tile gives way so that the covers beside it stay visible.</summary>
+    void FitFeature() { if (_feature != null && ActualWidth > 0) _feature.Width = Math.Clamp(ActualWidth - 48 - 184 * _beside, 680, 860); }
 
     public void Open(string? arg)
     {
@@ -87,17 +93,20 @@ public sealed partial class LibraryPage : UserControl, IPage
 
         ContinueShelf.Visibility = Ui.Show(played.Count > 0);
         ContinueShelf.Title = played.Any(g => g.Entry.LastPlayedAt != null) ? "Continue playing" : "Ready to play";
+        _feature = null;
         var items = new List<UIElement>();
         string? last = null;
         foreach (var g in played)
         {
             FrameworkElement card = items.Count > 0 ? new CoverCard { Vm = g, Width = few ? 168 : 148, Height = few ? 252 : 222 }
-                : few ? new FeatureTile { Vm = g, Width = 860 } : new WideTile { Vm = g, Width = 312, Height = 222 };
+                : few ? _feature = new FeatureTile { Vm = g, Width = 860 } : new WideTile { Vm = g, Width = 312, Height = 222 };
             var bucket = Fmt.Bucket(g.Entry.LastPlayedAt);
             items.Add(new StackPanel { Spacing = 6, Children = { new TextBlock { Text = bucket == last ? "" : bucket, Style = Ui.Style("Tiny"), Height = 16 }, card } });
             last = bucket;
         }
         ContinueShelf.Set(items);
+        _beside = items.Count - 1;
+        FitFeature();
         RecentShelf.Visibility = Ui.Show(added.Count > 0);
         RecentShelf.Set(added.Select(g => new CoverCard { Vm = g, Width = 148, Height = 222 }));
     }

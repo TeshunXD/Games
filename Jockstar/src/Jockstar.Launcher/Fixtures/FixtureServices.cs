@@ -22,7 +22,7 @@ sealed class FixtureServices : IAccountService, ILibraryService, IDownloadServic
     readonly string _data = Environment.GetEnvironmentVariable("JOCKSTAR_DATA") ?? Path.GetTempPath();
     readonly List<LibraryEntry> _few = [], _many = [];
 
-    public bool Many, SignedIn = true;
+    public bool Many, Empty, SignedIn = true, Online = true;
 
     FixtureServices()
     {
@@ -97,10 +97,13 @@ sealed class FixtureServices : IAccountService, ILibraryService, IDownloadServic
         SpeedHistory = [.. Enumerable.Range(0, 96).Select(i => i < 8 ? i * 700000.0 : 5400000 + Math.Sin(i / 7.0) * 1600000 + r.NextDouble() * 1500000 - (i is > 50 and < 58 ? 3200000 : 0))];
     }
 
+    public void SetEmpty(bool on) { Empty = on; LibraryChanged?.Invoke(null); }
+    public void SetOnline(bool on) { Online = on; AccountChanged?.Invoke(); LibraryChanged?.Invoke(null); }
+
     // Account
+    bool IAccountService.Online => Online;
     Profile _profile;
     public Profile? Current => SignedIn ? _profile : null;
-    public bool Online => true;
     public bool DevOverride => true;
     event Action? AccountChanged;
     event Action? IAccountService.Changed { add => AccountChanged += value; remove => AccountChanged -= value; }
@@ -123,7 +126,7 @@ sealed class FixtureServices : IAccountService, ILibraryService, IDownloadServic
     public Task RevokeSessionAsync(string id, CancellationToken ct = default) => Task.CompletedTask;
 
     // Library
-    public IReadOnlyList<LibraryEntry> Entries => Many ? _many : _few;
+    public IReadOnlyList<LibraryEntry> Entries => Empty ? [] : Many ? _many : _few;
     public IReadOnlyList<string> Collections => Many ? ["Co-op nights", "Short games"] : [];
     event Action<string?>? LibraryChanged;
     event Action<string?>? ILibraryService.Changed { add => LibraryChanged += value; remove => LibraryChanged -= value; }

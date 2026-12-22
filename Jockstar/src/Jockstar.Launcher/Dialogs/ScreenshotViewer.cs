@@ -12,7 +12,7 @@ static class ScreenshotViewer
     {
         var shots = g.Game.Screenshots;
         var root = App.Window.Content.XamlRoot.Size;
-        var width = Math.Min(root.Width - 200, (root.Height - 220) * 16 / 9);
+        var width = Math.Min(root.Width - 280, (root.Height - 290) * 16 / 9);
         var art = new ArtImage { Kind = "plain", DecodeWidth = width, Stretch = Stretch.Uniform, Width = width, Height = width * 9 / 16, Url = shots[index] };
         var count = Make.Text("", "Small");
         count.HorizontalAlignment = HorizontalAlignment.Center;

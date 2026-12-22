@@ -37,6 +37,7 @@ public sealed partial class ArtImage : Grid
     public string? Title { get => _title; set { if (_title == value) return; _title = value; DropFallback(); Refresh(); } }
     public double DecodeWidth { get; set; } = 300;
     public Stretch Stretch { get => _image.Stretch; set => _image.Stretch = value; }
+    public HorizontalAlignment Align { get => _image.HorizontalAlignment; set => _image.HorizontalAlignment = value; }
     /// <summary>cover | wide | icon | blur | plain</summary>
     public string Kind { get; set; } = "cover";
 

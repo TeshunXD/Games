@@ -96,4 +96,32 @@ static class Make
     {
         Value = percent, Style = Ui.Style("ThinBar"), Height = height, MinHeight = height, Foreground = Ui.Brush(brush)
     };
+
+    /// <summary>Text with "# " headings and "- " list lines.</summary>
+    public static IEnumerable<FrameworkElement> Article(string text, string style = "Body")
+    {
+        foreach (var raw in text.Split('\n'))
+        {
+            var line = raw.TrimEnd();
+            if (line.Length == 0) continue;
+            if (line.StartsWith('#'))
+            {
+                var h = Text(line.TrimStart('#', ' '), "Section", true);
+                h.Margin = new(0, 8, 0, 0);
+                yield return h;
+            }
+            else if (line.StartsWith("- "))
+            {
+                var row = Columns(10, (0, new Microsoft.UI.Xaml.Shapes.Ellipse { Width = 5, Height = 5, Fill = Ui.Brush("AccentBrush"), VerticalAlignment = VerticalAlignment.Top, Margin = new(4, 9, 0, 0) }), (-1, Text(line[2..], style, true)));
+                row.Margin = new(0, -6, 0, 0);
+                yield return row;
+            }
+            else
+            {
+                var p = Text(line, style, true);
+                p.LineHeight = 22;
+                yield return p;
+            }
+        }
+    }
 }

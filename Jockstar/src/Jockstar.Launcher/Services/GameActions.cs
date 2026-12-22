@@ -146,7 +146,7 @@ public static class GameActions
             Add(manage.Items, "Uninstall", "Uninstall...", "\uE74D", () => Uninstall(g), g.State is not (GameState.Running or GameState.Launching));
             m.Items.Add(manage);
         }
-        if (g.Game.Achievements.Count > 0) Add(m.Items, "Achievements", "View achievements", "\uE734", Do(() => Nav.Achievements(g.Id)));
+        if (g.Game.Achievements.Count > 0) Add(m.Items, "Achievements", "View achievements", "\uEB95", Do(() => Nav.Achievements(g.Id)));
         if (g.Owned)
         {
             m.Items.Add(new MenuFlyoutSeparator());

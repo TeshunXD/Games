@@ -23,6 +23,7 @@ public sealed partial class GamePage : UserControl, IPage
             GameStore.Changed += Refresh;
             Svc.Saves.Changed += OnSaves;
             Svc.Social.Changed += OnSocial;
+            Refresh(); // something may have changed between Open and Loaded
         };
         Unloaded += (_, _) =>
         {
@@ -184,8 +185,7 @@ public sealed partial class GamePage : UserControl, IPage
         }
         if (g.Game.Description.Length > 0)
         {
-            var text = Make.Text(g.Game.Description, "Body2", true);
-            text.LineHeight = 21;
+            var text = Make.Stack(12, [.. Make.Article(g.Game.Description, "Body2")]);
             text.MaxWidth = 760;
             text.HorizontalAlignment = HorizontalAlignment.Left;
             Main.Children.Add(Section("About this game", text));

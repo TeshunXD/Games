@@ -48,18 +48,7 @@ public sealed partial class NewsPage : UserControl, IPage
         Article.Children.Add(Make.Text(n.Title, "PageTitle", true));
         if (n.Summary.Length > 0) Article.Children.Add(Make.Text(n.Summary, "ShelfTitle", true, "Text2Brush"));
         // Plain text body. Lines that start with "- " become bullets and "# " a heading.
-        foreach (var line in n.Body.Replace("\r", "").Split('\n'))
-        {
-            if (line.Trim().Length == 0) continue;
-            if (line.StartsWith('#')) { var h = Make.Text(line.TrimStart('#', ' '), "Section", true); h.Margin = new(0, 8, 0, 0); Article.Children.Add(h); }
-            else if (line.StartsWith("- "))
-            {
-                var row = Make.Columns(10, (0, new Microsoft.UI.Xaml.Shapes.Ellipse { Width = 5, Height = 5, Fill = Ui.Brush("AccentBrush"), VerticalAlignment = VerticalAlignment.Top, Margin = new(4, 9, 0, 0) }), (-1, Make.Text(line[2..], "Body", true)));
-                row.Margin = new(0, -6, 0, 0);
-                Article.Children.Add(row);
-            }
-            else { var p = Make.Text(line, "Body", true); p.LineHeight = 22; Article.Children.Add(p); }
-        }
+        foreach (var e in Make.Article(n.Body)) Article.Children.Add(e);
         if (game != null)
         {
             var b = Make.Button("Open " + game.Title, "NewsOpenGame", () => Nav.Game(game.Id));
