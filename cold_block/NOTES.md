@@ -86,6 +86,26 @@ python render/cast_cars.py marcus cop van lights props               # cars, the
 python render/warrant.py                                             # needs a Chromium (CHROME)
 ```
 
+## The drive home (the map)
+
+- `gen/district.py` is the contract: roads, places in the story, and below the marker line `SOLIDS`, `LAMPS` and `BUILDINGS`, which `python render/district.py layout` writes. Never edit those three by hand.
+- **Three streets.** Gant Avenue under the elevated line, Halloran Street past the alley, Alder Street with Ray's house. Both crossings are all-way stops, so no signals run. The camera leans 18 degrees: a point z metres up is drawn `z * tan(LEAN)` further north, and only tops and south faces are ever seen.
+- **South sides.** A building south of a road is set back by its height times `tan(LEAN)`, so its roof edge is drawn exactly at the sidewalk and never over it. The strip behind the edge is solid, since anybody standing there would be drawn on the roof.
+- **Pictures.** `gen/map/d_ground_N` lie under everything, `d_over_N` go above cars and people: the tracks over Halloran, lamp arms, tree crowns, wires. `gen/map/district.json` holds name -> width, height in stage units at zoom 1, and the middle in metres. The number of `d_over` pictures changes with the art, so read the list from the file.
+- **Covered ground:** Gant Avenue y 0-38, Halloran Street x 132-190, Alder Street y 87-129, Ray's house x 24-60 up to y 137. Outside that nothing exists.
+- **The station** above Gant Avenue is the intro's own platform picture laid on a slab at its real height, so it is the place he just left. After changing the intro's deck, render `gant1` again.
+- **Stories in the picture.** Snow, slush, footprints, shovelled walks and tyre tracks are painted once for the whole map (`paint` in `render/district.py`) and every ground material reads that painting. Move a car or a path there and its marks follow.
+
+```bash
+export CB_RENDER_CACHE=/some/folder/outside/the/repo
+python render/district.py preview          # the whole map at low quality, about 10 minutes on three cores
+python render/district.py house hall       # parts at full quality (names in render_parts.py); CB_THREADS sets the cores
+python render/district.py layout           # after moving anything: SOLIDS, LAMPS, BUILDINGS
+python render/export_district.py           # cuts the cached renders into gen/map/ and writes district.json
+```
+
+`render/blocks.py` builds the houses, shops, roofs, fences and trees from plain numbers, and is meant for the next streets too.
+
 ## Things that bite
 
 - Scratch's SVG loader rewrites `transform="..."` but not blurs, clips or user-space gradients. `kit.css_transforms` turns transforms into CSS ones, which it leaves alone.
