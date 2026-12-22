@@ -1,0 +1,25 @@
+{
+  "keys": [
+    {
+      "keyId": "test-release",
+      "usage": [
+        "release"
+      ],
+      "spki": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE6QZ3hwhF+pyUhXN0fCMfG+VOI6s5qltCVTo5Y8IHn8f4VG4Jto6PXhMK1UVS7w3iixen7OspnHqYjd03ZPFGeg=="
+    },
+    {
+      "keyId": "test-license",
+      "usage": [
+        "license"
+      ],
+      "spki": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE1VVjnWEKhqdadf5XCpwQtY0U5PiMkmuoVCcykdq9qCVtTEiAufy531oa4LuZbg4kH7XAiYCCPvXrvsGEA0mPAw=="
+    },
+    {
+      "keyId": "test-update",
+      "usage": [
+        "launcher-update"
+      ],
+      "spki": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEFGQe/EqjZUk8Fd6N6OHkWiH7zIZB/CI3hcFeX2GlaUguzWBFvZKPjwal4zO7zdw9RKKcgUZFWQbOiEVGKIeExQ=="
+    }
+  ]
+}

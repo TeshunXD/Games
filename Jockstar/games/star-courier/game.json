@@ -1,0 +1,28 @@
+{
+  "id": "star-courier",
+  "slug": "star-courier",
+  "title": "Star Courier",
+  "tagline": "Fly fast. Pack heavy. Deliver on time.",
+  "description": "The lanes between the outer stations are full of rock, scrap and trouble. You fly the last independent courier ship that still takes the job.\n\nScoop up parcels, thread the delivery gates and push your luck. Every crate in tow makes your ship heavier and your payday bigger. Boost straight through asteroids when the way is blocked, shave past them for close call bonuses, and keep your streak alive as each sector gets faster and meaner.\n\n- Five sectors with their own sky, and an endless route beyond them\n- A risk and reward haul: six parcels in one drop pay far more than six single drops\n- Pirate drones that aim where you are, until you ram them\n- Seven achievements, one of them secret\n- Keyboard or mouse. Learn it in ten seconds",
+  "status": "released",
+  "releaseDate": "2026-12-22",
+  "free": true,
+  "genres": ["Action", "Arcade", "Space"],
+  "input": ["keyboard", "mouse"],
+  "requirements": { "os": "Windows 10 64-bit (2004) or newer", "cpu": "Dual-core 2 GHz", "memory": "4 GB RAM", "storage": "20 MB" },
+  "cloudSaves": true,
+  "project": "star-courier.sb3",
+  "art": { "icon": "art/icon.png", "portrait": "art/portrait.png", "landscape": "art/landscape.png", "hero": "art/hero.png", "logo": "art/logo.png" },
+  "screenshots": ["art/screenshot-1.png", "art/screenshot-2.png", "art/screenshot-3.png"],
+  "allowedExtensions": [],
+  "runtime": { "resizeMode": "preserve-ratio", "fullscreenDefault": false, "startMode": "auto", "mouseLock": false, "gamepad": false },
+  "achievements": [
+    { "id": "first_class", "name": "First Class", "description": "Deliver your first parcel.", "icon": "art/achievements/first_class.png", "iconLocked": "art/achievements/first_class_locked.png", "hidden": false, "maxProgress": 1 },
+    { "id": "full_load", "name": "Full Load", "description": "Deliver five or more parcels through one gate.", "icon": "art/achievements/full_load.png", "iconLocked": "art/achievements/full_load_locked.png", "hidden": false, "maxProgress": 1 },
+    { "id": "paint_scraper", "name": "Paint Scraper", "description": "Get ten close calls on one route.", "icon": "art/achievements/paint_scraper.png", "iconLocked": "art/achievements/paint_scraper_locked.png", "hidden": false, "maxProgress": 1 },
+    { "id": "clean_run", "name": "Not a Scratch", "description": "Reach sector 3 without taking a hit.", "icon": "art/achievements/clean_run.png", "iconLocked": "art/achievements/clean_run_locked.png", "hidden": false, "maxProgress": 1 },
+    { "id": "outer_dark", "name": "Into the Outer Dark", "description": "Reach sector 5.", "icon": "art/achievements/outer_dark.png", "iconLocked": "art/achievements/outer_dark_locked.png", "hidden": false, "maxProgress": 1 },
+    { "id": "century_courier", "name": "Century Courier", "description": "Deliver 100 parcels in total.", "icon": "art/achievements/century_courier.png", "iconLocked": "art/achievements/century_courier_locked.png", "hidden": false, "maxProgress": 100 },
+    { "id": "return_to_sender", "name": "Return to Sender", "description": "Ram a pirate drone with your boost.", "icon": "art/achievements/return_to_sender.png", "iconLocked": "art/achievements/return_to_sender_locked.png", "hidden": true, "maxProgress": 1 }
+  ]
+}

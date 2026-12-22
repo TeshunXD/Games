@@ -1,0 +1,20 @@
+{
+  "id": "grand-seas",
+  "slug": "grand-seas",
+  "title": "Grand Seas",
+  "tagline": "Every pirate wants the Grand Tide. You have a rusty cutlass.",
+  "description": "Wash up on Driftwood Cay with a rusty cutlass and a big dream. Grand Seas is a top-down pirate adventure about swords, strange fruits and the legendary treasure they call the Grand Tide.\n\nCreate your pirate, take quests from Captain Rook, clear out the Bandit Camp and face its chief. Spend what you earn at the blade stall, the style dojo and the fruit stand, then put your points where your fighting style needs them.\n\n- Fast real-time combat with combos, heavy attacks and dodgeable enemy swings\n- Four fruits with four moves each: Gust, Ember, Volt and Pebble\n- Haki abilities, sword moves and fist styles to unlock\n- One large island to explore, with hidden places, bounties, titles and a secret quest\n- No difficulty setting. You get better, and so does your pirate\n\nGrand Seas uses its own save codes. Copy your code from the pause menu to keep your progress.",
+  "status": "beta",
+  "releaseDate": "2026-12-22",
+  "free": true,
+  "genres": ["Action", "Adventure", "RPG"],
+  "input": ["keyboard", "mouse"],
+  "requirements": { "os": "Windows 10 64-bit (2004) or newer", "cpu": "Dual-core 2 GHz", "memory": "4 GB RAM", "storage": "30 MB" },
+  "cloudSaves": false,
+  "project": "../../../builds/Grand_Seas_v0_13.sb3",
+  "art": { "icon": "art/icon.png", "portrait": "art/portrait.png", "landscape": "art/landscape.png", "hero": "art/hero.png", "logo": "art/logo.png" },
+  "screenshots": ["art/screenshot-1.png", "art/screenshot-2.png", "art/screenshot-3.png", "art/screenshot-4.png"],
+  "allowedExtensions": [],
+  "runtime": { "resizeMode": "preserve-ratio", "fullscreenDefault": false, "startMode": "auto", "mouseLock": false, "gamepad": false },
+  "achievements": []
+}

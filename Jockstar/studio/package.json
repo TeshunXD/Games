@@ -1,0 +1,25 @@
+{
+  "name": "jockstar-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "cli": "tsx src/cli.ts",
+    "studio": "tsx src/cli.ts studio",
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "fixtures": "tsx test/make-fixtures.ts"
+  },
+  "dependencies": {
+    "@turbowarp/jszip": "4.0.0",
+    "@turbowarp/packager": "3.14.0",
+    "tsx": "4.23.16"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "5.9.3"
+  }
+}
