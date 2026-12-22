@@ -69,6 +69,23 @@ How it is put together, meant to be reused for later maps:
 - **People.** 16 headings, 8 walk frames; the sprite turns the last few degrees itself. Frames follow the distance walked, so feet do not slide, walking or running (`SPEED`, `RUN`). Walt only has the headings he uses.
 - **Loading.** The title card is a closed sheet. Behind it the camera crosses the map once, so every tile is on the graphics card before anything is seen.
 
+## The cast of the drive home
+
+Pictures for the next scene, all prefixed `c_`, with sizes and anchors in `gen/map/cast.json`: name -> `[w, h, x, y]` in stage units. `x, y` is the anchor inside the picture from its top left corner, as for the beams in `index.json`, so it goes straight in as the rotation centre. Files are twice that size (the warrant 2.5 times, `c_cop_red` and `c_cop_blue` half, the beams once). Pictures are cropped tight, because every one costs texture memory.
+
+- **Names:** people are `c_{who}_{heading}_{frame}`: heading 0-15 counter-clockwise from east as for Marcus, frames `w1`-`w8`, `s1`, `s2` (or a single `s`). One-off poses have no heading: `c_ray_fall_1`-`6`, `c_ray_up_1`-`3`, `c_ray_laugh_1`-`2`, `c_lot1_shove_1`-`2`, `c_lot1_point` and so on. `render/cast.py` `poses()` is the full list.
+- **People:** `render/cast.py`, 78 units per metre like `walkers.py`, whose light, rim and outline it uses. Anchor: the ground between the feet; in the fall it is under the hips, so the pictures only hold the pose and the game moves him. `Actor.solve` lays hands on things (a pistol, the ground, a box) in any pose. The men of Lot 40 share one thing, a scarf in parking-lot yellow.
+- **Cars:** `render/cast_cars.py`, straight from above, nose to the right, 40 units per metre, anchor in the middle of the car. Marcus drives a BRANNOCK, "MARCUS'S '89 WARDEN". The light bar's glow goes over the cruiser, the beams go under Marcus's car. The seven older `car_*` pictures hold 83 pixels per metre, so they are sharp at this size too: show them at 40/41.6 of the size `size_of` gives, no new render needed.
+- **Belongings:** `c_prop_*`, 46 units per metre (as the station's bench), leaning like the street (`district.LEAN`); do not rotate them. Anchor: middle of the footprint.
+- **The warrant:** `render/warrant.py`. The sheet and gloves are rendered, the print is laid out as vectors and pressed on at the final size. The sums are added up in the script, which stops if the total is off. It fills the height of the screen; its lower edge is the screen's.
+- **Signs:** `gen/art_icons.py`, nine small SVG signs (`icon`, `mark`).
+
+```bash
+python render/cast.py marcus ray lot1 lot2 lot3 cop1 cop2 mover      # people, about 25 minutes on two threads; add preview for a quick sheet in the cache
+python render/cast_cars.py marcus cop van lights props               # cars, their lights, belongings
+python render/warrant.py                                             # needs a Chromium (CHROME)
+```
+
 ## Things that bite
 
 - Scratch's SVG loader rewrites `transform="..."` but not blurs, clips or user-space gradients. `kit.css_transforms` turns transforms into CSS ones, which it leaves alone.

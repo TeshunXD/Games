@@ -17,7 +17,7 @@ class Doll:
             bake(o) if o.modifiers else None; n = len(o.data.vertices); co = np.empty(n * 3); o.data.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
             cut = o.data.attributes.get("cut"); at = co                   # clothes are tied to the body as it stood with its arms out, so a sleeve never grabs the vest
             if cut: at = np.empty(n * 3, np.float32); cut.data.foreach_get("vector", at); at = at.reshape(-1, 3)
-            draped = cut and np.abs(at - co).mean() > .02; at = at if draped else co; own = o.name.startswith("body"); near = [(rest if draped else now if own else fore if o.name.startswith("gloves") else bare).find_n(q, 1 if own else 5) for q in at]; ix = np.array([[i for _, i, _ in nb] for nb in near]); w = np.array([[1 / (d + .006) ** 2 for _, _, d in nb] for nb in near]); s.parts.append((o, co, ix, w / w.sum(1, keepdims=True)))
+            draped = cut and (o.get("worn") or np.abs(at - co).mean() > .02); at = at if draped else co; own = o.name.startswith("body"); near = [(rest if draped else now if own else fore if o.name.startswith("gloves") else bare).find_n(q, 1 if own else 5) for q in at]; ix = np.array([[i for _, i, _ in nb] for nb in near]); w = np.array([[1 / (d + .006) ** 2 for _, _, d in nb] for nb in near]); s.parts.append((o, co, ix, w / w.sum(1, keepdims=True)))
         s.inv = np.linalg.inv(s.base)
     def _mats(s): return s.p.skinning(1.0).copy()
     def pose(s, pose):
