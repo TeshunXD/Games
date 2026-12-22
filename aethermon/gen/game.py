@@ -103,7 +103,7 @@ for n in ("DC", "DX", "DY", "DS", "DG", "DB", "DR"): st.lst(n, [0] * CAPACITY)
 KEYNAMES = ["enter", "space", "escape", "backspace", "up arrow", "down arrow", "left arrow", "right arrow", *"abcdefghijklmnopqrstuvwxyz0123456789-_.'"]
 K_OK, K_SPACE, K_ESC, K_DEL, K_UP, K_DOWN, K_LEFT, K_RIGHT = range(1, 9); K_CHAR = 9
 k_of = lambda c: KEYNAMES.index(c) + 1; K_W, K_A, K_S, K_D = map(k_of, "wasd")
-NKEYS = len(KEYNAMES); st.lst("KeyN", KEYNAMES); st.lst("Held", [1] * NKEYS)
+NKEYS = len(KEYNAMES); st.lst("KeyN", KEYNAMES); st.lst("Held", [1] * NKEYS); st.lst("Tap", [0] * NKEYS); st.var("Tapped", 0)
 for n, i in (("LC", 0), ("LX", 1), ("LY", 2), ("LIn", 3), ("LOut", 4)): st.lst(n, [round(l[i], 4) for l in letters])
 NL = len(letters)
 st.lst("Adv", [round(Ui.advance(c, 0) * 100, 3) for c in Ui.CHARS]); st.lst("Kern", [round(Ui.FONT["kern"].get(a + b, 0) / Ui.FONT["upm"] * 100, 2) for a in Ui.CHARS for b in Ui.CHARS])
@@ -476,10 +476,13 @@ proc("clicked", "", """
 """)
 # a key counts when it goes down and not again until it has come up, whatever the screens did meanwhile. Lock: the screen has just changed,
 # so nothing else that went down in this frame counts, and nothing does while the picture is fading out.
+# A quick tap can go down and up between two frames, where the blocks that ask "is it down?" never see it. The hats at the end of this file do
+# hear it, and leave a note in Tap (keys) and Tapped (mouse), which counts as being down for one frame.
 proc("read input", "", """
     Lock = 0
     for KI in range(1, NKEYS + 1):
-        if key(KeyN[KI]):
+        if key(KeyN[KI]) or Tap[KI] == 1:
+            Tap[KI] = 0
             if Held[KI] == 0:
                 Held[KI] = 1
                 if Lock == 0 and To == "": pressed(KI)
@@ -492,7 +495,8 @@ proc("read input", "", """
             if Scr == "o": SkipH = Hit * (T < PROMPT)
             else:
                 if Hit > 0: choose(Hit)
-    if down():
+    if down() or Tapped == 1:
+        Tapped = 0
         if MDown == 0:
             MDown = 1
             if Lock == 0 and To == "": find_hit(); clicked()
@@ -523,9 +527,11 @@ proc("tick", "", """
         if Warm == 0: Warm = 1
 """.replace("SONG_2", SONG2[0]))
 gm.script([flag(), hide(), B("localstorage_setProjectId", {"ID": "aethermon"}), *code("""
-    Scr = "o"; To = ""; T = 0; Clock = 0; Blk = 0; Fd = 1; DN = 0; LastN = 0; Sig = ""; Warm = 0; TyN = 1; SmOn = 0; SmLast = 0; SmAt = SMOKE; SongOn = 0; SongAt = SONG_B; SkipH = 0; Sel = 0; Name = ""; MDown = 1; MX = mx(); MY = my()
-    for KI in range(1, NKEYS + 1): Held[KI] = 1
+    Scr = "o"; To = ""; T = 0; Clock = 0; Blk = 0; Fd = 1; DN = 0; LastN = 0; Sig = ""; Warm = 0; TyN = 1; SmOn = 0; SmLast = 0; SmAt = SMOKE; SongOn = 0; SongAt = SONG_B; SkipH = 0; Sel = 0; Name = ""; MDown = 1; Tapped = 0; MX = mx(); MY = my()
+    for KI in range(1, NKEYS + 1): Held[KI] = 1; Tap[KI] = 0
     read_saves(); Now = timer(); play("SONG_1")
 """.replace("SONG_1", SONG1[0])),
     # one round a frame: stamping asks for a new frame by itself, and when nothing was drawn wait(0) does
     forever([call("tick"), ifelse(eq(V("Dirty"), 1), [setv("Dirty", 0), call("paint")], [wait(0)])])])
+for i, k in enumerate(KEYNAMES): gm.script([B("event_whenkeypressed", fields={"KEY_OPTION": [k, None]}), replace("Tap", i + 1, 1)])
+st.script([B("event_whenstageclicked"), setv("Tapped", 1)])

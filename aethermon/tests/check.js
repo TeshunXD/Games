@@ -65,6 +65,11 @@ const parts = {
         await g.down('Backspace'); await g.steps(60); ok('Backspace repeats', await g.raw('Name'), ''); await g.steps(60); ok('and stays here', await g.scr(), 'n'); await g.up('Backspace');
         await g.press('x', 5); await g.down('Enter'); await g.steps(120); ok('held Enter stops at the question', await g.scr(), 'r'); await g.up('Enter'); await g.down('Escape'); await g.steps(90); ok('held Escape goes back one screen', await g.scr(), 'n'); await g.up('Escape'); await g.step(3); await g.press('Escape');
         await g.page.evaluate(() => G.mouse(400, 200, true)); await g.steps(120); ok('held button: Continue', await g.scr(), 'g'); await g.page.evaluate(() => G.mouse(400, 200, false)); await g.steps(3); await g.click(100, 100, 60); ok('and a new click comes back', await g.scr(), 'm');
+        // taps shorter than a frame: down and up with no frame in between
+        const tap = k => g.page.evaluate(k => { G.key(k, true); G.key(k, false); }, k), poke = async (x, y) => { await g.move(x, y); await g.page.evaluate(([x, y]) => { G.mouse(x, y, true); G.mouse(x, y, false); }, [x, y]); await g.steps(90); };
+        await g.flag(); await g.steps(150); await poke(905, 510); ok('a tap on SKIP', [await g.scr(), await g.get('T') > 20], ['o', true]); await poke(480, 300); ok('a tap on the title', await g.scr(), 'm');
+        await g.press('ArrowRight', 5); await tap('Enter'); await g.steps(90); for (const k of 'mira') { await tap(k); await g.steps(3); } ok('tapped letters', [await g.scr(), await g.raw('Name')], ['n', 'Mira']);
+        await tap('Backspace'); await g.steps(60); ok('a tapped Backspace takes one letter', await g.raw('Name'), 'Mir'); await tap('Escape'); await g.steps(90); ok('a tapped Escape', await g.scr(), 'm');
         await g.down('Enter'); await g.step(1); await g.flag(); await g.steps(240); ok('held over the green flag', [await g.scr(), await g.get('T') < 5], ['o', true]); await g.up('Enter'); return g;
     },
     async keys() {

@@ -1,6 +1,6 @@
 import zipfile, json, sys, re
 p=json.loads(zipfile.ZipFile(sys.argv[1]).read('project.json'))
-HATS={'event_whenflagclicked','event_whenbroadcastreceived','event_whenthisspriteclicked','control_start_as_clone','procedures_definition'}
+HATS={'event_whenflagclicked','event_whenkeypressed','event_whenstageclicked','event_whenbroadcastreceived','event_whenthisspriteclicked','control_start_as_clone','procedures_definition'}
 sent=set(); recv=set(); used_vars={}; used_lists=set(); issues=[]
 decl={}
 for t in p['targets']:
