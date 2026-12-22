@@ -27,7 +27,13 @@ def islands(a):
     return out
 def put(px, name, x0, x1, y0, y1, fine, q, alpha):
     w, h = (x1 - x0) * U + 2 * BLEED, (y1 - y0) * V + 2 * BLEED; INDEX[name] = [round(w, 2), round(h, 2), round((x0 + x1) / 2, 4), round((y0 + y1) / 2, 4)]; W, H = round(w * fine), round(h * fine); return save(np.ascontiguousarray(px), name, W, H, q, alpha), W * H
+OLD = {}
+def over_name(a0, a1, b0, b1):
+    """a picture that is still in the same spot keeps its number, so what uses it stays right; a new one takes the next free number"""
+    here = lambda v: abs(v[2] - (a0 + a1) / 2) < .3 and abs(v[3] - (b0 + b1) / 2) < .3; same = next((k for k, v in OLD.items() if k.startswith("d_over_") and k not in INDEX and here(v)), None)
+    return same or "d_over_%d" % next(i for i in range(1, 999) if "d_over_%d" % i not in OLD and "d_over_%d" % i not in INDEX)
 if __name__ == "__main__":
+    f_ = os.path.join(MAP, "district.json"); OLD.update(json.load(open(f_)) if os.path.exists(f_) else {})
     [os.remove(os.path.join(MAP, f)) for f in os.listdir(MAP) if f.startswith("d_") and f.endswith(".webp")]; EXP = 2.9; tot = pix = n = no = opix = otot = 0
     for p in PARTS:
         name, x0, x1, y0, y1, fine = p; rough = pv or not os.path.exists(os.path.join(CACHE, "d_over_%s.npy" % name)); tag = "pv_" if rough else ""; a = load(tag + "d_" + name); ground = look(a, EXP, fine); H, W = a.shape[:2]; kx, ky = W / (x1 - x0 + 2 * M), H / (y1 - y0 + 2 * M); f = fine * (.45 if rough else 1); cutout = lambda px, a0, a1, b0, b1: px[max(0, round((y1 + M - b1 - BLEED / V) * ky)):round((y1 + M - b0 + BLEED / V) * ky), max(0, round((a0 + M - x0 - BLEED / U) * kx)):round((a1 + M - x0 + BLEED / U) * kx)]
@@ -40,5 +46,5 @@ if __name__ == "__main__":
             if X1 - X0 < .3 or Y1 - Y0 < .3: continue
             nx, ny = max(1, math.ceil((X1 - X0) * U / 960)), max(1, math.ceil((Y1 - Y0) * V / 960))
             for i in range(nx):
-                for j in range(ny): a0, a1, b0, b1 = X0 + (X1 - X0) * i / nx, X0 + (X1 - X0) * (i + 1) / nx, Y0 + (Y1 - Y0) * j / ny, Y0 + (Y1 - Y0) * (j + 1) / ny; no += 1; s, k = put(cutout(g, a0, a1, b0, b1), "d_over_%d" % no, a0, a1, b0, b1, f, 80, True); otot += s; opix += k
-    json.dump(INDEX, open(os.path.join(MAP, "district.json"), "w"), indent=0); print(n, "ground tiles", tot // 1024, "KB", pix * 4 // 2 ** 20, "MB as textures;", no, "over tiles", otot // 1024, "KB", opix * 4 // 2 ** 20, "MB")
+                for j in range(ny): a0, a1, b0, b1 = X0 + (X1 - X0) * i / nx, X0 + (X1 - X0) * (i + 1) / nx, Y0 + (Y1 - Y0) * j / ny, Y0 + (Y1 - Y0) * (j + 1) / ny; no += 1; s, k = put(cutout(g, a0, a1, b0, b1), over_name(a0, a1, b0, b1), a0, a1, b0, b1, f, 80, True); otot += s; opix += k
+    INDEX = dict(sorted(INDEX.items(), key=lambda q: (q[0].startswith("d_over"), int(q[0].split("_")[-1])))); json.dump(INDEX, open(os.path.join(MAP, "district.json"), "w"), indent=0); print(n, "ground tiles", tot // 1024, "KB", pix * 4 // 2 ** 20, "MB as textures;", no, "over tiles", otot // 1024, "KB", opix * 4 // 2 ** 20, "MB")
