@@ -68,9 +68,11 @@ void Quit()
     if (!app.WaitForExit(15000)) { app.Kill(); throw new Exception("the launcher did not close in 15 s"); }
 }
 Process Player(int seconds = 40) => Wait("player window", () => Process.GetProcessesByName("JockstarPlayer").FirstOrDefault(p => p.MainWindowHandle != 0), seconds);
-void Step(string name, Action body)
+void Step(string name, Action body, string needs = "install")
 {
-    if (failed) { results.Add((name, "BLOCKED", "an earlier step failed")); return; }
+    // Steps up to "install" need all steps before them. Later ones need only the step that they name.
+    var setup = !results.Any(r => r.Name == "install");
+    if (setup ? failed : results.First(r => r.Name == needs).Result != "PASS") { results.Add((name, "BLOCKED", "an earlier step failed")); return; }
     var t = Stopwatch.StartNew();
     try { body(); results.Add((name, "PASS", $"{t.Elapsed.TotalSeconds:0.0} s")); }
     catch (Exception e) { failed = true; results.Add((name, "FAIL", e.Message)); }
@@ -121,14 +123,14 @@ Step("fullscreen", () =>
     Shot("gameplay-fullscreen");
     Check(full.Width == System.Windows.Forms.Screen.PrimaryScreen!.Bounds.Width, $"width is {full.Width}, was {before.Width}");
     Keyboard.Press(VirtualKeyShort.F11); Thread.Sleep(80); Keyboard.Release(VirtualKeyShort.F11); Thread.Sleep(1000);
-});
+}, "play");
 Step("stop", () =>
 {
     var p = Player();
     Action("STOP"); Click("GamePrimaryAction");
     Check(p.WaitForExit(15000), "the player did not stop");
     Action("PLAY");
-});
+}, "play");
 Step("no plaintext on disk", () =>
 {
     foreach (var f in Directory.GetFiles(data, "*", SearchOption.AllDirectories))
@@ -138,7 +140,7 @@ Step("no plaintext on disk", () =>
         catch (IOException) { continue; }
         Check(b.AsSpan().IndexOf("\"isStage\":true"u8) < 0 && b.AsSpan().IndexOf(Encoding.Unicode.GetBytes("\"isStage\":true")) < 0, "project data found in " + Path.GetRelativePath(data, f));
     }
-});
+}, "play");
 Step("achievements page", () => { Click("GameAchievements"); Thread.Sleep(2500); });
 Step("profile page", () => { Click("NavProfile"); Thread.Sleep(2500); });
 Step("downloads page", () => { Click("OpenDownloads"); Thread.Sleep(1500); });
@@ -158,7 +160,7 @@ Step("altered package is refused", () =>
     // The refusal reason is in the log. The step fails when the game reached the running state.
     var log = string.Join("\n", Directory.GetFiles(Path.Combine(data, "logs")).Select(f => { using var r = new StreamReader(new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)); return r.ReadToEnd(); }));
     Check(log.Contains("package_", StringComparison.OrdinalIgnoreCase) || log.Contains("corrupt", StringComparison.OrdinalIgnoreCase), "no package error in the log");
-});
+}, "play");
 Step("performance sample", () =>
 {
     Quit();

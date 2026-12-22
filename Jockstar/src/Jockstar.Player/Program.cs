@@ -12,6 +12,8 @@ static class Program
     static int Main(string[] args)
     {
         ApplicationConfiguration.Initialize();
+        // WinForms refuses this call after the first control exists.
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
         if (args is not ["--pipe", { Length: > 0 } pipeName])
         {
             Dialogs.Error("Jockstar Player", "Start your games from the Jockstar Launcher.");
@@ -46,10 +48,9 @@ static class Program
         var paths = new JockstarPaths(new JockstarOptions(AppContext.BaseDirectory, start.DataDir));
         using var logs = new FileLoggerProvider(paths.Logs, "player");
         var log = logs.CreateLogger("Player");
-        using var form = new GameForm(start, channel, paths, log);
-        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
-        Application.ThreadException += (_, e) => form.Fail("player_crash", "The game stopped because of an unexpected error.", e.Exception);
         AppDomain.CurrentDomain.UnhandledException += (_, e) => log.LogCritical(e.ExceptionObject as Exception, "The player crashed");
+        using var form = new GameForm(start, channel, paths, log);
+        Application.ThreadException += (_, e) => form.Fail("player_crash", "The game stopped because of an unexpected error.", e.Exception);
         Application.Run(form);
         return form.ExitCode;
     }
