@@ -1,0 +1,16 @@
+{
+ "shutter_top": {
+  "file": "shutter_top.png",
+  "w": 960,
+  "h": 270,
+  "ax": 480,
+  "ay": 135
+ },
+ "shutter_bottom": {
+  "file": "shutter_bottom.png",
+  "w": 960,
+  "h": 270,
+  "ax": 480,
+  "ay": 135
+ }
+}

@@ -2,3 +2,7 @@ node_modules/
 __pycache__/
 *.pyc
 .claude/
+
+# Aethermon's song belongs to someone else: keep it, and the builds that contain it, off the public repository
+aethermon/gen/audio/theme_*.mp3
+aethermon/builds/

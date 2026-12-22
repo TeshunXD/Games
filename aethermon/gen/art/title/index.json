@@ -1,0 +1,93 @@
+{
+ "jockstar": {
+  "file": "jockstar.png",
+  "w": 240,
+  "h": 240,
+  "ax": 120,
+  "ay": 120
+ },
+ "loader": {
+  "file": "loader.png",
+  "w": 128.0,
+  "h": 128.0,
+  "ax": 64.0,
+  "ay": 64.0
+ },
+ "logo": {
+  "file": "logo.png",
+  "w": 580.0,
+  "h": 215.0,
+  "ax": 290.0,
+  "ay": 107.5
+ },
+ "logo_cut_1": {
+  "file": "logo_cut_1.png",
+  "w": 580.0,
+  "h": 215.0,
+  "ax": 290.0,
+  "ay": 107.5
+ },
+ "logo_cut_2": {
+  "file": "logo_cut_2.png",
+  "w": 580.0,
+  "h": 215.0,
+  "ax": 290.0,
+  "ay": 107.5
+ },
+ "logo_cut_3": {
+  "file": "logo_cut_3.png",
+  "w": 580.0,
+  "h": 215.0,
+  "ax": 290.0,
+  "ay": 107.5
+ },
+ "logo_cut_4": {
+  "file": "logo_cut_4.png",
+  "w": 580.0,
+  "h": 215.0,
+  "ax": 290.0,
+  "ay": 107.5
+ },
+ "logo_cut_5": {
+  "file": "logo_cut_5.png",
+  "w": 580.0,
+  "h": 215.0,
+  "ax": 290.0,
+  "ay": 107.5
+ },
+ "logo_cut_6": {
+  "file": "logo_cut_6.png",
+  "w": 580.0,
+  "h": 215.0,
+  "ax": 290.0,
+  "ay": 107.5
+ },
+ "logo_cut_7": {
+  "file": "logo_cut_7.png",
+  "w": 580.0,
+  "h": 215.0,
+  "ax": 290.0,
+  "ay": 107.5
+ },
+ "logo_cut_8": {
+  "file": "logo_cut_8.png",
+  "w": 580.0,
+  "h": 215.0,
+  "ax": 290.0,
+  "ay": 107.5
+ },
+ "silhouette": {
+  "file": "silhouette.png",
+  "w": 480.0,
+  "h": 400.0,
+  "ax": 240.0,
+  "ay": 200.0
+ },
+ "subtitle": {
+  "file": "subtitle.png",
+  "w": 660.0,
+  "h": 200.0,
+  "ax": 330.0,
+  "ay": 100.0
+ }
+}

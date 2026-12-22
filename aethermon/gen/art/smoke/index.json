@@ -1,0 +1,460 @@
+{
+ "bursts": {
+  "red_a": [
+   "red_01",
+   "red_02",
+   "red_03",
+   "red_04",
+   "red_05",
+   "red_06",
+   "red_07",
+   "red_08",
+   "red_09",
+   "red_10",
+   "red_11",
+   "red_12",
+   "red_13",
+   "red_14"
+  ],
+  "red_b": [
+   "red_15",
+   "red_16",
+   "red_17",
+   "red_18",
+   "red_19",
+   "red_20",
+   "red_21",
+   "red_22",
+   "red_23",
+   "red_24",
+   "red_25",
+   "red_26",
+   "red_27",
+   "red_28"
+  ],
+  "violet_a": [
+   "violet_01",
+   "violet_02",
+   "violet_03",
+   "violet_04",
+   "violet_05",
+   "violet_06",
+   "violet_07",
+   "violet_08",
+   "violet_09",
+   "violet_10",
+   "violet_11",
+   "violet_12",
+   "violet_13",
+   "violet_14"
+  ],
+  "violet_b": [
+   "violet_15",
+   "violet_16",
+   "violet_17",
+   "violet_18",
+   "violet_19",
+   "violet_20",
+   "violet_21",
+   "violet_22",
+   "violet_23",
+   "violet_24",
+   "violet_25",
+   "violet_26",
+   "violet_27",
+   "violet_28"
+  ]
+ },
+ "red_01": {
+  "file": "red_01.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "red_02": {
+  "file": "red_02.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "red_03": {
+  "file": "red_03.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "red_04": {
+  "file": "red_04.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "red_05": {
+  "file": "red_05.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "red_06": {
+  "file": "red_06.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "red_07": {
+  "file": "red_07.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "red_08": {
+  "file": "red_08.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "red_09": {
+  "file": "red_09.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "red_10": {
+  "file": "red_10.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "red_11": {
+  "file": "red_11.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "red_12": {
+  "file": "red_12.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "red_13": {
+  "file": "red_13.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "red_14": {
+  "file": "red_14.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "red_15": {
+  "file": "red_15.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "red_16": {
+  "file": "red_16.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "red_17": {
+  "file": "red_17.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "red_18": {
+  "file": "red_18.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "red_19": {
+  "file": "red_19.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "red_20": {
+  "file": "red_20.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "red_21": {
+  "file": "red_21.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "red_22": {
+  "file": "red_22.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "red_23": {
+  "file": "red_23.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "red_24": {
+  "file": "red_24.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "red_25": {
+  "file": "red_25.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "red_26": {
+  "file": "red_26.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "red_27": {
+  "file": "red_27.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "red_28": {
+  "file": "red_28.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "violet_01": {
+  "file": "violet_01.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "violet_02": {
+  "file": "violet_02.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "violet_03": {
+  "file": "violet_03.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "violet_04": {
+  "file": "violet_04.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "violet_05": {
+  "file": "violet_05.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "violet_06": {
+  "file": "violet_06.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "violet_07": {
+  "file": "violet_07.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "violet_08": {
+  "file": "violet_08.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "violet_09": {
+  "file": "violet_09.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "violet_10": {
+  "file": "violet_10.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "violet_11": {
+  "file": "violet_11.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "violet_12": {
+  "file": "violet_12.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "violet_13": {
+  "file": "violet_13.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "violet_14": {
+  "file": "violet_14.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "violet_15": {
+  "file": "violet_15.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "violet_16": {
+  "file": "violet_16.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "violet_17": {
+  "file": "violet_17.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "violet_18": {
+  "file": "violet_18.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "violet_19": {
+  "file": "violet_19.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "violet_20": {
+  "file": "violet_20.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "violet_21": {
+  "file": "violet_21.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "violet_22": {
+  "file": "violet_22.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "violet_23": {
+  "file": "violet_23.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "violet_24": {
+  "file": "violet_24.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "violet_25": {
+  "file": "violet_25.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "violet_26": {
+  "file": "violet_26.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "violet_27": {
+  "file": "violet_27.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ },
+ "violet_28": {
+  "file": "violet_28.png",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270
+ }
+}

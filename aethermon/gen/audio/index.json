@@ -1,0 +1,37 @@
+{
+ "theme_a": {
+  "file": "theme_a.mp3",
+  "seconds": 20.475,
+  "loop": false
+ },
+ "theme_b": {
+  "file": "theme_b.mp3",
+  "seconds": 177.276,
+  "loop": true
+ },
+ "ui_move": {
+  "file": "ui_move.wav",
+  "seconds": 0.11,
+  "loop": false
+ },
+ "ui_ok": {
+  "file": "ui_ok.wav",
+  "seconds": 0.34,
+  "loop": false
+ },
+ "ui_back": {
+  "file": "ui_back.wav",
+  "seconds": 0.28,
+  "loop": false
+ },
+ "type": {
+  "file": "type.wav",
+  "seconds": 0.045,
+  "loop": false
+ },
+ "whoosh": {
+  "file": "whoosh.wav",
+  "seconds": 0.8,
+  "loop": false
+ }
+}
