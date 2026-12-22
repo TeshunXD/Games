@@ -89,7 +89,7 @@ Step("register", () =>
     Click("RecoveryCodesContinue", 60);
     Find("NavLibrary");
 });
-Step("games page", () => { Click("NavGames"); Thread.Sleep(2500); });
+Step("games page", () => { Click("NavGames"); Thread.Sleep(2500); Shot("catalogue"); Click("CatalogAction_" + GameId); Thread.Sleep(1500); });
 Step("library", () => { Click("NavLibrary"); Find("SidebarGame_" + GameId); Thread.Sleep(2500); });
 Step("game page", () => { Click("SidebarGame_" + GameId); Action("INSTALL"); Thread.Sleep(2000); });
 Step("install", () =>
