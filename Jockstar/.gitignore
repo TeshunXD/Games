@@ -1,0 +1,9 @@
+bin/
+obj/
+dist/
+.wrangler/
+.dev/
+*.jgame
+*.pem
+.dev.vars
+TestResults/
