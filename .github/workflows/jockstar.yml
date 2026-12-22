@@ -3,18 +3,107 @@ on:
   push:
     branches: ["**"]
     paths: ["Jockstar/**", ".github/workflows/jockstar.yml"]
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: jockstar-${{ github.ref }}
+  cancel-in-progress: false
+defaults:
+  run:
+    working-directory: Jockstar
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  NUGET_PACKAGES: ${{ github.workspace }}/.nuget
 jobs:
-  probe:
-    runs-on: windows-2025
+  services:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
-      - run: |
-          dotnet --list-sdks
-          node -v
-          Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' | Select pv
-          (Get-Command iscc -ErrorAction SilentlyContinue).Source; Test-Path 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
-          Get-CimInstance Win32_VideoController | Select Name,CurrentHorizontalResolution,CurrentVerticalResolution
-          "hello" > probe.txt
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: (cd backend && npm ci) & (cd studio && npm ci) & wait
+      - run: npm run typecheck && npm test
+        working-directory: Jockstar/backend
+      - run: npm test
+        working-directory: Jockstar/studio
+      - run: npm audit --omit=dev --audit-level=high
+        working-directory: Jockstar/backend
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/cache@v4
+        with:
+          path: .nuget
+          key: nuget-${{ hashFiles('Jockstar/**/*.csproj') }}
+          restore-keys: nuget-
+      - name: Core tests
+        run: dotnet test tests/Jockstar.Core.Tests -c Release
+      - name: Publish the applications
+        run: |
+          foreach ($p in 'Launcher','Player','Updater') {
+            dotnet publish src/Jockstar.$p -c Release -r win-x64 --self-contained -o dist/app
+            if ($LASTEXITCODE) { exit 1 }
+          }
+          Copy-Item config/launcher.json, config/trust.json, THIRD_PARTY_NOTICES.md dist/app
+          foreach ($f in 'JockstarLauncher.exe','JockstarPlayer.exe','JockstarUpdater.exe') { if (!(Test-Path dist/app/$f)) { throw "$f is missing" } }
+      - name: Build the installer
+        env:
+          CERT: ${{ secrets.JOCKSTAR_SIGN_PFX }}
+          CERT_PASSWORD: ${{ secrets.JOCKSTAR_SIGN_PASSWORD }}
+        run: |
+          $v = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
+          Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile dist/MicrosoftEdgeWebview2Setup.exe
+          $sig = Get-AuthenticodeSignature dist/MicrosoftEdgeWebview2Setup.exe
+          if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { throw 'WebView2 bootstrapper signature is not valid' }
+          $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          $a = "/DAppVersion=$v", "/DSource=$PWD\dist\app", "/DOut=$PWD\dist"
+          if ($env:CERT) {
+            [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\sign.pfx", [Convert]::FromBase64String($env:CERT))
+            $st = (Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe' | Sort-Object FullName)[-1].FullName
+            & $st sign /f "$env:RUNNER_TEMP\sign.pfx" /p $env:CERT_PASSWORD /fd sha256 /tr http://timestamp.digicert.com /td sha256 (Get-ChildItem dist/app/Jockstar*.exe, dist/app/Jockstar*.dll)
+            if ($LASTEXITCODE) { exit 1 }
+            $a += '/DSign', "/Sjockstar=`$q$st`$q sign /f `$q$env:RUNNER_TEMP\sign.pfx`$q /p `$q$env:CERT_PASSWORD`$q /fd sha256 /tr http://timestamp.digicert.com /td sha256 `$f"
+            $label = 'Signed with Authenticode.'
+          } else { $label = 'UNSIGNED DEVELOPMENT BUILD. Windows SmartScreen will warn about it.' }
+          & $iscc /Qp @a installer\jockstar.iss
+          if ($LASTEXITCODE) { exit 1 }
+          Remove-Item "$env:RUNNER_TEMP\sign.pfx" -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory dist/release | Out-Null
+          Move-Item dist/JockstarSetup.exe dist/release
+          "Jockstar Launcher $v`ncommit $env:GITHUB_SHA`n$label" | Set-Content dist/release/VERSION.txt
+          Copy-Item CHANGELOG.md dist/release/RELEASE_NOTES.md
+          Get-ChildItem dist/release -File | Get-FileHash | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content "$env:RUNNER_TEMP\sums"
+          Move-Item "$env:RUNNER_TEMP\sums" dist/release/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
-        with: { name: probe, path: probe.txt }
+        with: { name: JockstarSetup, path: Jockstar/dist/release }
+      - name: Install, start the local service, and run the end-to-end test
+        run: |
+          $dir = "$env:RUNNER_TEMP\Jockstar App"
+          $p = Start-Process dist\release\JockstarSetup.exe "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART `"/DIR=$dir`"" -Wait -PassThru
+          if ($p.ExitCode) { throw "setup returned $($p.ExitCode)" }
+          npm ci --prefix backend; if ($LASTEXITCODE) { exit 1 }
+          npm ci --prefix studio; if ($LASTEXITCODE) { exit 1 }
+          $svc = Start-Process node 'scripts/dev.mjs --once' -PassThru -NoNewWindow -RedirectStandardOutput dist\service.log -RedirectStandardError dist\service.err
+          $end = (Get-Date).AddMinutes(4)
+          while (!(Select-String READY dist\service.log -Quiet)) { if ($svc.HasExited -or (Get-Date) -gt $end) { Get-Content dist\service.log, dist\service.err; throw 'the local service did not start' }; Start-Sleep 1 }
+          dotnet run --project tests/Jockstar.E2E -c Release -- $dir dist\e2e
+          $code = $LASTEXITCODE
+          Start-Process "$dir\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES' -Wait
+          Start-Sleep 3
+          $left = Test-Path "$dir\JockstarLauncher.exe"; $saves = Test-Path "$env:LOCALAPPDATA\Jockstar\jockstar.db"
+          "| launcher uninstall removes files, keeps player data | $(if (!$left -and $saves) {'PASS'} else {'FAIL'}) | |" | Tee-Object -Append dist\e2e\results.md
+          Copy-Item "$env:LOCALAPPDATA\Jockstar\logs" dist\e2e\logs -Recurse -ErrorAction SilentlyContinue
+          Copy-Item dist\service.log dist\e2e
+          if ($code -or $left -or !$saves) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: e2e, path: Jockstar/dist/e2e }
