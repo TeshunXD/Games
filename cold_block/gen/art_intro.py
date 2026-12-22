@@ -2,7 +2,8 @@
 import base64, json, math, os
 import station as St, world as Wd
 from kit import CREAM, G, L, P, css_transforms, text, text_w
-from art_ui import BASE_Y, MUTE, WHITE, context, crop, hint_layout
+from art_hud import ACCENT
+from art_ui import MUTE, WHITE, crop
 HERE = os.path.dirname(os.path.abspath(__file__)); MAP = os.path.join(HERE, "map")
 INDEX = json.load(open(os.path.join(MAP, "index.json")))                 # picture -> width, height (stage units), centre on the map (metres)
 W, H = 960, 540
@@ -34,9 +35,9 @@ def shadow(k):
 
 # ---------------- small lights and marks on the platform ----------------
 def pip(near):
-    """a small cream mark on the side of the train; ringed when he is close enough to look"""
-    b = P("M14 9.5l4.5 4.5l-4.5 4.5l-4.5 -4.5z", CREAM) + P("M14 8.1l5.9 5.9l-5.9 5.9l-5.9 -5.9z", "none", 'stroke="#121118" stroke-opacity=".75" stroke-width="1.2"')
-    if near: b += '<circle cx="14" cy="14" r="10.6" fill="none" stroke="#121118" stroke-opacity=".6" stroke-width="3"/><circle cx="14" cy="14" r="10.6" fill="none" stroke="%s" stroke-width="1.5"/>' % CREAM
+    """a small mark on the side of the train; ringed when he is close enough to look"""
+    b = P("M14 9.5l4.5 4.5l-4.5 4.5l-4.5 -4.5z", ACCENT) + P("M14 8.1l5.9 5.9l-5.9 5.9l-5.9 -5.9z", "none", 'stroke="#121118" stroke-opacity=".75" stroke-width="1.2"')
+    if near: b += '<circle cx="14" cy="14" r="10.6" fill="none" stroke="#121118" stroke-opacity=".6" stroke-width="3"/><circle cx="14" cy="14" r="10.6" fill="none" stroke="%s" stroke-width="1.5"/>' % ACCENT
     return svg(28, 28, b)
 def spark(k):
     rays = [((0, -13), (4, 6), (-9, 5)), ((9, -9), (-12, -3), (3, 11)), ((-7, -11), (12, 2), (-3, 9))][k - 1]; b = '<circle cx="34" cy="34" r="34" fill="url(#g)"/>'
@@ -79,15 +80,7 @@ def tag(i, where):
 def jewel(on): return (soft(17, "#8effa8", .95, None, .12) if on == 1 else soft(17, "#ff5a3a", .95, None, .12) if on == 2 else svg(34, 34, '<circle cx="17" cy="17" r="5" fill="#0f1210"/><circle cx="17" cy="17" r="3.6" fill="#2b3a2e"/><circle cx="15.8" cy="15.6" r="1" fill="#8ba08f" opacity=".7"/>'))
 def pick_ring(col): return svg(76, 60, '<rect x="2" y="2" width="72" height="56" rx="7" fill="none" stroke="#0d0c0e" stroke-opacity=".7" stroke-width="4"/><rect x="2" y="2" width="72" height="56" rx="7" fill="none" stroke="%s" stroke-width="2"/>' % col)
 
-# ---------------- words ----------------
-HINTS = {"talk": [("Skip", ["Esc"], "k"), ("Next", ["Enter"], "o")], "walk": [("Walk", ["move"], ""), ("Pause", ["Esc"], "k")], "look": [("Look", ["E"], "o"), ("Pause", ["Esc"], "k")], "find": [("Next", ["Enter"], "o")],
-         "box": [("Choose", ["move"], ""), ("Connect", ["Enter"], ""), ("Leave", ["Esc"], "k")], "title": [("Start", ["Enter"], "o")], "end": [("Back to menu", ["Enter"], "o")], "pause": [("Resume", ["Esc"], "k"), ("Back to menu", ["Enter"], "o")]}
-def bar(): return svg(W, 160, '<rect width="960" height="160" fill="url(#g)"/>', linear("g", 0, 0, 0, 160, [(0, "#07070b", 0), (.42, "#07070b", .42), (1, "#07070b", .80)])), W / 2, H / 2 - 380
-def line(who, s): return crop(50, 440, 700, 56, text(54.6, 459, Wd.SPEAKERS[who - 1], 13, CREAM, "label", track=.9) + text(54.6, 482, s, 17, WHITE, "body"))
-def found(head, s): return crop(50, 440, 700, 56, text(54.6, 459, head, 13, CREAM, "label", track=.9) + text(54.6, 482, s, 17, WHITE, "body"))
-def hints(name):
-    b = "".join(sv for _, _, sv, _ in hint_layout(HINTS[name])); x = min(h[0] for h in hint_layout(HINTS[name])); return crop(x - 6, 478, 906 - x, 28, b)
-def hint_rects(name): return [(x0 - 8, 474, x1 + 8, 508, act) for x0, x1, _, act in hint_layout(HINTS[name]) if act]
+# ---------------- cards (subtitles, objectives and prompts are in art_hud.py) ----------------
 def title(): a, b, c = Wd.INTRO_TITLE; return crop(80, 190, 800, 160, text(480, 262, a, 58, CREAM, "label", "middle", track=2) + text(480, 296, b, 17, WHITE, "body", "middle") + text(480, 320, c, 14, MUTE, "body", "middle"))
 def card(words): return crop(80, 200, 800, 130, text(480, 262, words[0], 40, CREAM, "label", "middle", track=1.6) + text(480, 294, words[1], 14.5, WHITE, "body", "middle"))
 def sheet(): return svg(W + 8, H + 8, '<rect width="%d" height="%d" fill="#050508"/>' % (W + 8, H + 8))

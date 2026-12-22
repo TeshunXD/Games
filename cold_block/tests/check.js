@@ -15,7 +15,7 @@ const ok = (name, got, want) => { n++; const g = JSON.stringify(got), w = JSON.s
 
     // New Game leads into the intro (tests/intro.js plays it); here only the way in and the way back matter
     const inIntro = async () => (await g.until("get('IS')=='t'", 4)) && (await g.sprites('Words')).some(s => s.clone && s.visible && s.costume === 'title');
-    const leaveIntro = async () => { await g.until("get('Hint')=='keys_title'", 9); await g.step(3); await g.press('Enter', 2, 50); await g.press('Escape', 2, 6); await g.press('Escape', 2, 6); await g.press('Enter', 2, 20); await g.ready(); await g.step(12); };
+    const leaveIntro = async () => { await g.until("get('Hint')=='keys_title'", 9); await g.step(3); await g.press('Enter', 2, 50); await g.press('Escape', 2, 6); await g.pause(4); await g.step(20); await g.ready(); await g.step(12); };
     await g.boot();
     ok('starts on Story / New Game', [await page(), await sel()], ['s', 1]);
 

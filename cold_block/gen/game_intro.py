@@ -7,8 +7,8 @@
 # Loops here have no "wait 0": that would cost a second frame each time round. They stay at one pass per frame because the stage asks
 # for a redraw every frame (see the end of the input loop in game_menu.py).
 # Scene IS:  t title card, d talk, w walk, i looking at something, p junction box, b the line comes back, x end card, "" not running
+# What lies over the picture (subtitles, objectives, prompts, the map, the pause screen) is in game_hud.py.
 import station as Sn, art_intro as Ai
-from art_ui import crop as ui_crop
 PX = round(Sn.PPM * Sn.ZOOM, 4); PY = round(PX * math.cos(math.radians(Sn.LEAN)), 4); PS = round(Ai.PPS * Sn.ZOOM, 4)          # stage units per metre: platform x, platform y, street
 def cos(x): return mathop("cos", x)
 def absv(x): return mathop("abs", x)
@@ -26,14 +26,14 @@ def pan(v): return B("sound_seteffectto", {"VALUE": v}, {"EFFECT": ["PAN", None]
 lst = lambda n, v: st.lst(n, list(v))
 lst("SolX0", [s[0] for s in Sn.SOLIDS]); lst("SolY0", [s[1] for s in Sn.SOLIDS]); lst("SolX1", [s[2] for s in Sn.SOLIDS]); lst("SolY1", [s[3] for s in Sn.SOLIDS])
 lst("LampX", [l[0] for l in Sn.LAMPS]); lst("LampY", [l[1] for l in Sn.LAMPS]); lst("LampS", [l[3] for l in Sn.LAMPS])
-lst("SpotX", [s[0] for s in Sn.SPOTS]); lst("Checked", [0] * len(Sn.SPOTS)); FAILING = 5                     # the lamp that flickers
+lst("SpotX", [s[0] for s in Sn.SPOTS]); lst("Checked", [0] * len(Sn.SPOTS)); lst("Marked", [0] * len(Sn.SPOTS)); FAILING = 5                     # the lamp that flickers
 lst("TalkShrug", [t[2] for t in Wd.TALK])
 # Marcus is person 1, Walt person 2
 for n, v in (("PX", (33.2, 34.75)), ("PY", (2.7, 2.62)), ("PH", (0, 180)), ("PPose", ("s1", "s1")), ("PL", (1, 1)), ("PSx", (0, 0)), ("PSy", (0, 0)), ("PGh", (0, 100)), ("PStep", (0, 0))): lst(n, v)
 HOME = {"PX": (33.2, 34.75), "PY": (2.7, 2.62), "PH": (0, 180), "PPose": ("s1", "s1"), "PGh": (0, 0), "PStep": (0, 0)}
 WALT_WAY = [(32.4, 2.25), (6.4, 2.3), (5.0, 1.12), (1.6, 1.12)]                                              # along the platform, then down the stairs
 lst("WayX", [p[0] for p in WALT_WAY]); lst("WayY", [p[1] for p in WALT_WAY])
-for n, v in (("IS", ""), ("IT", 0), ("DT", 1), ("Clock", 0), ("Paused", 0), ("CamX", 30), ("CamY", 3.8), ("VX", 0), ("VY", 0), ("MovX", 0), ("MovY", 0), ("NX", 0), ("NY", 0), ("Ok", 0), ("Go1", 0), ("Turn", 0),
+for n, v in (("IT", 0), ("DT", 1), ("Clock", 0), ("Paused", 0), ("CamX", 30), ("CamY", 3.8), ("VX", 0), ("VY", 0), ("MovX", 0), ("MovY", 0), ("Pace", 0), ("Lead", 0), ("NX", 0), ("NY", 0), ("Ok", 0), ("Go1", 0), ("Turn", 0),
              ("Line", 0), ("Near", 0), ("Found", 0), ("Quiet", 0), ("Way", 0), ("Bulb", 1), ("RoofG", 0), ("Awake", 0), ("Fixed", 0), ("LitG", 100),
              ("Word", ""), ("Hint", ""), ("Black", 0), ("Card", ""), ("Tap", 0), ("TapWas", 0), ("Q", 0), ("R", 0), ("S", 0), ("Warm", 0), ("Foot", 0),
              ("Wire", 1), ("Post", 1), ("Hold", ""), ("EndX", 0), ("EndY", 0), ("Left", 4), ("BadRow", 0), ("BadT", 0)): st.var(n, v)
@@ -47,7 +47,7 @@ define(st, "can stand", ["x", "y"], [setv("Ok", 1),
     setv("Q", 1), repeat(len(Sn.SOLIDS), [if_(and_(and_(gt(Arg("x"), item("SolX0", V("Q"))), lt(Arg("x"), item("SolX1", V("Q")))), and_(gt(Arg("y"), item("SolY0", V("Q"))), lt(Arg("y"), item("SolY1", V("Q"))))), [setv("Ok", 0)]), chv("Q", 1)]),
     if_(ands(lt(item("PGh", 2), 50), lt(absv(sub(Arg("x"), item("PX", 2))), .5), lt(absv(sub(Arg("y"), item("PY", 2))), .36)), [            # Walt is solid too, but never a trap: stepping away from him always works
         if_(lt(add(absv(sub(Arg("x"), item("PX", 2))), absv(sub(Arg("y"), item("PY", 2)))), add(absv(sub(item("PX", 1), item("PX", 2))), absv(sub(item("PY", 1), item("PY", 2))))), [setv("Ok", 0)])])])
-SPEED = 2.7
+SPEED = 2.7; RUN = 4.4                                                                                      # metres a second
 STRIDE = 1.95                                                                                                # metres per full step cycle
 define(st, "turn to", ["who", "heading", "rate"], [                                                          # shortest way round
     setv("Turn", sub(mod(add(sub(Arg("heading"), item("PH", Arg("who"))), 540), 360), 180)), replace("PH", Arg("who"), mod(add(item("PH", Arg("who")), mul(V("Turn"), Arg("rate"))), 360))])
@@ -57,12 +57,12 @@ define(st, "stride", ["who", "metres", "sound"], [                              
     if_(and_(eq(Arg("sound"), 1), not_(eq(V("R"), floor(mul(item("PStep", Arg("who")), 2))))), [setv("Foot", add(mod(V("Foot"), 3), 1)), *sfx3(join("step", V("Foot")))])])
 define(st, "walk marcus", [], [
     setv("MovX", 0), setv("MovY", 0),
-    *[if_(keyset(*ks), [chv(v, d)]) for v, d, ks in (("MovX", 1, ("right arrow", "d")), ("MovX", -1, ("left arrow", "a")), ("MovY", 1, ("up arrow", "w")), ("MovY", -1, ("down arrow", "s")))],
-    if_(ands(eq(V("MovX"), 0), eq(V("MovY"), 0), mousedown(), gt(mousey(), -205)), [                         # hold the button to walk towards the pointer
+    *[if_(keyset(*Ct.KEYS[k]), [chv(v, d)]) for v, d, k in (("MovX", 1, Ct.RIGHT), ("MovX", -1, Ct.LEFT), ("MovY", 1, Ct.UP), ("MovY", -1, Ct.DOWN))], ifelse(keyset(*Ct.RUN), [setv("Pace", RUN)], [setv("Pace", SPEED)]),
+    if_(ands(eq(V("MovX"), 0), eq(V("MovY"), 0), eq(V("Lead"), 1), gt(mousey(), -205)), [                    # hold the button to walk towards the pointer
         setv("MovX", sub(add(V("CamX"), div(mousex(), PX)), item("PX", 1))), setv("MovY", sub(add(V("CamY"), div(mousey(), PY)), item("PY", 1))),
         if_(lt(add(absv(V("MovX")), absv(V("MovY"))), .35), [setv("MovX", 0), setv("MovY", 0)])]),
     setv("R", sqrt(add(mul(V("MovX"), V("MovX")), mul(V("MovY"), V("MovY"))))), if_(gt(V("R"), 0), [setv("MovX", div(V("MovX"), V("R"))), setv("MovY", div(V("MovY"), V("R")))]),
-    setv("Q", mul(.24, V("DT"))), low("Q", 1), ease("VX", mul(V("MovX"), SPEED), V("Q")), ease("VY", mul(V("MovY"), SPEED), V("Q")),       # a short lean into the first step and out of the last
+    setv("Q", mul(.24, V("DT"))), low("Q", 1), ease("VX", mul(V("MovX"), V("Pace")), V("Q")), ease("VY", mul(V("MovY"), V("Pace")), V("Q")),       # a short lean into the first step and out of the last
     setv("NX", item("PX", 1)), setv("NY", item("PY", 1)), setv("S", div(V("DT"), 30)),
     call("can stand", add(V("NX"), mul(V("VX"), V("S"))), V("NY")), ifelse(eq(V("Ok"), 1), [chv("NX", mul(V("VX"), V("S")))], [setv("VX", 0)]),
     call("can stand", V("NX"), add(V("NY"), mul(V("VY"), V("S")))), ifelse(eq(V("Ok"), 1), [chv("NY", mul(V("VY"), V("S")))], [setv("VY", 0)]),
@@ -117,14 +117,13 @@ define(st, "drive", ["i"], [
         if_(gt(my("CPos"), item("LnEnd", my("CLane"))), [replace("CLane", Arg("i"), 0), replace("CModel", Arg("i"), 0), replace("CWait", Arg("i"), div(rnd(2, 45), 10))])])])
 
 # ================ what each scene does with the keys, the pointer and time ================
-def hint_hits(n): return [if_(and_(and_(gt(mousex(), sx(r[0])), lt(mousex(), sx(r[2]))), and_(gt(mousey(), sy(r[3])), lt(mousey(), sy(r[1])))), [setv("Act", 5 if r[4] == "o" else 6)]) for r in Ai.hint_rects(n)]
-press = lambda: or_(eq(V("Act"), 5), eq(V("Act"), 8))
-done_talking = [setv("Way", 1), setv("Word", "goal"), setv("Quiet", 0), *to_scene("w")]
+press = lambda: or_(eq(V("Act"), Ct.OK), eq(V("Act"), Ct.USE))
+done_talking = [setv("Way", 1), setv("Word", ""), setv("Quiet", 0), call("objective", 1), *to_scene("w")]
 define(st, "scene title", [], [
+    setv("Q", sub(1, div(V("IT"), 1.6))), high("Q", 0), volume(mul(mul(item("Settings", MUSIC), 7), V("Q"))),                # the menu's music makes way for the street
     # the whole map passes behind the closed title card once, so nothing has to load later in view
     ifelse(lt(V("Warm"), 40), [chv("Warm", 1), setv("CamX", add(10.7, mul(floor(div(V("Warm"), 8)), 6.2))), if_(eq(V("Warm"), 40), [setv("CamX", 34.2), setv("Hint", "keys_title")])],
-        [if_(or_(press(), or_(eq(V("Act"), 6), gt(V("IT"), 6))), [*to_scene("d"), setv("Hint", ""), setv("Line", 0)])]),
-    setv("Q", sub(1, div(V("IT"), 1.6))), high("Q", 0), volume(mul(mul(item("Settings", MUSIC), 7), V("Q")))])                # the menu's music makes way for the street
+        [if_(or_(press(), or_(eq(V("Act"), 6), gt(V("IT"), 6))), [*to_scene("d"), setv("Hint", ""), setv("Line", 0), volume(0)])])])
 define(st, "scene talk", [], [
     ease("Black", 100, .10), call("stand", 1), call("stand", 2),
     if_(gt(V("Black"), 70), [setv("Card", "")]),
@@ -134,17 +133,16 @@ define(st, "scene talk", [], [
 define(st, "find near", [], [setv("Near", 0), setv("R", 1.15), setv("I", 1), repeat(len(Sn.SPOTS), [setv("S", add(absv(sub(item("PX", 1), item("SpotX", V("I")))), mul(.6, sub(3.38, item("PY", 1))))), if_(lt(V("S"), V("R")), [setv("R", V("S")), setv("Near", V("I"))]), chv("I", 1)])])
 define(st, "scene walk", [], [
     ease("Black", 100, .10), call("walk marcus"), call("find near"), chv("Quiet", div(V("DT"), 30)),
-    ifelse(gt(V("Near"), 0), [setv("Word", join("look", V("Near"))), setv("Hint", "keys_look"), if_(gt(V("Quiet"), 45), [setv("Quiet", 30)])],
-        [setv("Hint", "keys_walk"), ifelse(gt(V("Quiet"), 45), [setv("Word", "nudge")], [ifelse(or_(lt(V("IT"), 9), gt(V("Quiet"), 30)), [setv("Word", "goal")], [setv("Word", "")])])]),
-    # a click on the mark itself looks; a click anywhere else is walking
-    if_(and_(gt(V("Near"), 0), eq(V("Tap"), 1)), [if_(and_(lt(absv(sub(add(V("CamX"), div(mousex(), PX)), item("SpotX", V("Near")))), .8), and_(gt(add(V("CamY"), div(mousey(), PY)), 3.0), lt(add(V("CamY"), div(mousey(), PY)), 4.9))), [setv("Act", 5)])]),
-    if_(and_(gt(V("Near"), 0), press()), [setv("VX", 0), setv("VY", 0), setv("Quiet", 0), setv("Found", V("Near")), setv("Word", ""), setv("Hint", ""), *sfx3("latch"), *to_scene("i")]),
-    if_(eq(V("Act"), 6), [setv("Paused", 1), *sfx3("lift")])])
+    call("say timer"), if_(ands(gt(V("Quiet"), 45), lt(V("Obj"), 3), eq(V("Near"), 0)), [setv("Quiet", 0), setv("Word", "nudge"), setv("SayT", 4.5)]),
+    # a click on the mark itself, or on the prompt over it, looks; a click anywhere else is walking
+    if_(and_(gt(V("Near"), 0), eq(V("Tap"), 1)), [if_(and_(lt(absv(sub(add(V("CamX"), div(mousex(), PX)), item("SpotX", V("Near")))), 1.4), and_(gt(add(V("CamY"), div(mousey(), PY)), 3.4), lt(add(V("CamY"), div(mousey(), PY)), 5.3))), [setv("Act", Ct.USE)])]),
+    if_(and_(gt(V("Near"), 0), eq(V("Act"), Ct.USE)), [setv("VX", 0), setv("VY", 0), setv("Quiet", 0), setv("Found", V("Near")), setv("Word", ""), setv("SayT", 0), setv("Hint", ""), *sfx3("latch"), *to_scene("i")]),
+    if_(eq(V("Act"), Ct.BACK), [call("pause key")])])
 define(st, "scene look", [], [
     call("turn to", 1, 90, .3), ifelse(lt(mod(V("IT"), .7), .35), [replace("PPose", 1, "r1")], [replace("PPose", 1, "r2")]),
-    if_(gt(V("IT"), .8), [ifelse(eq(V("Found"), Sn.FAULT), [replace("Checked", Sn.FAULT, 1), setv("Word", "box"), setv("Hint", "keys_box"), bcast("Open Box"), *to_scene("p")],
+    if_(gt(V("IT"), .8), [ifelse(eq(V("Found"), Sn.FAULT), [if_(eq(item("Checked", Sn.FAULT), 0), [setv("Word", join("find", Sn.FAULT)), setv("SayT", 3.2)]), replace("Checked", Sn.FAULT, 1), call("objective", 4), bcast("Open Box"), *to_scene("p")],
         [if_(eq(item("Checked", V("Found")), 0), [replace("Checked", V("Found"), 1), *[if_(eq(V("Found"), i), sfx3(n)) for i, n in ((1, "carrier"), (2, "relay"), (3, "relay"), (4, "lift"))]]),
-         replace("PPose", 1, "s2"), setv("Word", join("find", V("Found"))), setv("Hint", "keys_find"), if_(or_(press(), eq(V("Act"), 6)), [setv("Word", ""), setv("IT", 9), setv("IS", "w")])])])])
+         replace("PPose", 1, "s2"), setv("Word", join("find", V("Found"))), setv("Hint", "keys_find"), if_(or_(press(), eq(V("Act"), 6)), [setv("Word", ""), setv("ObjT", 0), *to_scene("w")])])])])
 
 # ---- the junction box
 ROWY = [sy(r) for r in Sn.BOX_ROWS]
@@ -152,11 +150,12 @@ lst("RowY", ROWY); lst("LooseX", [sx(l[0]) for l in Ai.LOOSE]); lst("LooseY", [s
 AX_, BX_ = sx(Ai.START), sx(Ai.END)
 define(st, "next loose", ["step"], [repeat(4, [setv("Wire", add(mod(add(sub(V("Wire"), 1), Arg("step")), 4), 1)), if_(eq(item("WireDone", V("Wire")), 0), [stop_script()])])])
 define(st, "connect", ["row"], [ifelse(eq(item("PostOf", V("Wire")), Arg("row")),
-    [replace("WireDone", V("Wire"), 1), setv("Hold", ""), chv("Left", -1), *sfx3("clip"), ifelse(eq(V("Left"), 0), [setv("IT", 0), setv("Hint", "")], [call("next loose", 1)])],
+    [replace("WireDone", V("Wire"), 1), setv("Hold", ""), chv("Left", -1), *sfx3("clip"), ifelse(eq(V("Left"), 0), [setv("IT", 0), setv("Hint", ""), setv("Obj", 0)], [call("next loose", 1)])],
     [setv("BadRow", Arg("row")), setv("BadT", 14), setv("Hold", "b"), *sfx3("fizz")])])                       # wrong post: its lamp blinks red, the wire springs back, nothing is lost
 define(st, "scene box", [], [
-    if_(gt(V("BadT"), 0), [chv("BadT", mul(-1, V("DT")))]),
+    if_(gt(V("BadT"), 0), [chv("BadT", mul(-1, V("DT")))]), if_(not_(eq(V("Hold"), "")), [setv("SayT", 0), setv("Word", "")]), call("say timer"),
     if_(eq(V("Left"), 0), [if_(gt(V("IT"), .5), [if_(eq(V("Fixed"), 0), [setv("Fixed", 1), *sfx3("relay")])]), if_(gt(V("IT"), 1.5), [bcast("Close Box"), setv("Word", ""), *to_scene("b")]), stop_script()]),
+    if_(eq(V("Word"), ""), [setv("Hint", "keys_box")]),                                                       # once he has said his piece there is room for the prompts
     if_(eq(V("Hold"), "b"), [ease("EndX", item("LooseX", V("Wire")), .34), ease("EndY", item("LooseY", V("Wire")), .34), if_(lt(add(absv(sub(V("EndX"), item("LooseX", V("Wire")))), absv(sub(V("EndY"), item("LooseY", V("Wire"))))), 3), [setv("Hold", "")])]),
     # pointer: take hold anywhere along a loose wire, let go near a post
     if_(and_(eq(V("Tap"), 1), eq(V("Hold"), "")), [setv("I", 1), repeat(4, [
@@ -166,7 +165,7 @@ define(st, "scene box", [], [
     # keys: up and down choose, Enter picks up and connects, Esc puts back or leaves
     if_(eq(V("Hold"), ""), [if_(or_(eq(V("Act"), 1), eq(V("Act"), 3)), [call("next loose", sub(V("Act"), 2)), *sfx3("lift")]),
         if_(press(), [setv("Hold", "k"), setv("Post", V("Wire")), setv("EndX", item("LooseX", V("Wire"))), setv("EndY", item("LooseY", V("Wire"))), setv("Act", 0), *sfx3("lift")]),
-        if_(eq(V("Act"), 6), [bcast("Close Box"), setv("Word", ""), setv("IS", "w"), setv("IT", 9)])]),
+        if_(eq(V("Act"), 6), [bcast("Close Box"), setv("Word", ""), setv("SayT", 0), call("objective", 3), *to_scene("w")])]),
     if_(eq(V("Hold"), "k"), [if_(eq(V("Act"), 1), [setv("Post", add(mod(add(V("Post"), 2), 4), 1))]), if_(eq(V("Act"), 3), [setv("Post", add(mod(V("Post"), 4), 1))]),
         ease("EndX", BX_ - 46, .35), ease("EndY", sub(item("RowY", V("Post")), 6), .35), if_(press(), [call("connect", V("Post"))]), if_(eq(V("Act"), 6), [setv("Hold", "b")])])])
 
@@ -186,11 +185,12 @@ define(st, "scene leave", [], [ease("Black", 0, .3), if_(gt(V("IT"), .45), [setv
 define(st, "intro tick", [], [if_(not_(eq(V("IS"), "")), [
     setv("DT", mul(30, sub(timer(), V("NowT")))), setv("NowT", timer()), high("DT", .5), low("DT", 3),         # frames of 1/30 s since the last one: a slow machine drops frames, not speed
     ifelse(mousedown(), [setv("Tap", sub(1, V("TapWas"))), setv("TapWas", 1)], [setv("Tap", 0), setv("TapWas", 0)]),
-    if_(eq(V("Tap"), 1), [ifelse(eq(V("Paused"), 1), hint_hits("pause"), [*[if_(eq(V("Hint"), "keys_" + n), hint_hits(n)) for n in ("talk", "walk", "look", "box", "end")], if_(ands(scene("d", "i", "t"), eq(V("Act"), 0)), [setv("Act", 5)])])]),
-    ifelse(eq(V("Paused"), 1), [if_(eq(V("Act"), 6), [setv("Paused", 0), *sfx3("lift")]), if_(eq(V("Act"), 5), [call("leave intro")])], [
+    if_(eq(V("Tap"), 1), [call("click prompt"), if_(ands(scene("d", "i", "t"), eq(V("Act"), 0)), [setv("Act", Ct.OK)])]),
+    ifelse(eq(V("TapWas"), 0), [setv("Lead", 0)], [if_(ands(eq(V("Tap"), 1), scene("w"), eq(V("Paused"), 0)), [setv("Lead", 1)])]),       # only a press that began while walking leads him, and not one on the Pause prompt
+    *([
         chv("IT", div(V("DT"), 30)), chv("Clock", div(V("DT"), 30)),
         *chain([(s, [call("scene " + n)]) for s, n in (("t", "title"), ("d", "talk"), ("w", "walk"), ("i", "look"), ("p", "box"), ("b", "back"), ("x", "end"), ("z", "leave"))], "IS"),
-        if_(not_(scene("t", "x", "z")), [call("camera", .085)]), if_(scene("w", "i", "b"), [call("walk walt")]),
+        if_(not_(scene("t", "x", "z")), [call("camera", .085)]), if_(scene("w", "i", "b"), [call("walk walt")]), call("hud"),
         # the failing lamp: long steady stretches, then a stutter
         ifelse(full_motion(), [ifelse(lt(mod(V("Clock"), 7.3), .9), [if_(eq(rnd(1, 3), 1), [setv("Bulb", item("BulbStep", rnd(1, 4)))])], [setv("Bulb", 1)])], [setv("Bulb", 1)]),
         setv("Q", 0), if_(and_(gt(item("PX", 1), Sn.CANOPY[0] - 1.6), lt(item("PX", 1), Sn.CANOPY[1] + 2.2)), [setv("Q", 88)]), if_(scene("b"), [setv("Q", 88)]), ease("RoofG", V("Q"), .14),
@@ -205,7 +205,7 @@ define(st, "begin intro", [], [
     *[replace(l, i + 1, v) for l, vs in HOME.items() for i, v in enumerate(vs)], setv("I", 1), repeat(len(Sn.SPOTS), [replace("Checked", V("I"), 0), chv("I", 1)]), setv("I", 1), repeat(4, [replace("WireDone", V("I"), 0), chv("I", 1)]), call("shuffle posts"),
     setv("I", 1), repeat(CARS, [replace("CLane", V("I"), 0), replace("CModel", V("I"), 0), replace("CWait", V("I"), mul(V("I"), .8)), chv("I", 1)]),
     replace("CLane", 1, 3), replace("CPos", 1, 9.5), replace("CModel", 1, 1), replace("CWant", 1, 7), replace("CV", 1, 7), replace("CLane", 2, 1), replace("CPos", 2, 24), replace("CModel", 2, 2), replace("CWant", 2, 9), replace("CV", 2, 9),
-    setv("NowT", timer()), setv("IS", "t")])
+    call("begin hud"), setv("NowT", timer()), setv("IS", "t")])
 st.script([recv("Start Intro"), call("begin intro")])
 st.script([recv("Page In"), if_(eq(V("Page"), "s"), [bcast("Apply Settings")])])                             # brings the menu music back up
 
@@ -282,7 +282,7 @@ def mark_art(t):
 actor_sprite("Marks", 10, mark_art, [
     gotoxy(mul(sub(item("MarkX", V("K")), V("CamX")), PX), mul(sub(4.02, V("CamY")), PY)),
     ifelse(lt(V("K"), 7), [
-        setv("Aim", 100), if_(and_(scene("w"), or_(eq(item("Checked", V("K")), 0), eq(V("K"), Sn.FAULT))), [setv("Aim", sub(mul(absv(sub(item("PX", 1), item("SpotX", V("K")))), 14), 22)), if_(lt(V("Aim"), 0), [setv("Aim", 0)])]),
+        setv("Aim", 100), if_(and_(scene("w"), or_(eq(item("Marked", V("K")), 1), eq(V("Near"), V("K")))), [setv("Aim", sub(mul(absv(sub(item("PX", 1), item("SpotX", V("K")))), 14), 22)), if_(lt(V("Aim"), 0), [setv("Aim", 0)])]),
         chv("Gh", mul(sub(V("Aim"), V("Gh")), .25)), seteff("GHOST", V("Gh")), ifelse(eq(V("Near"), V("K")), [costume("pip1")], [costume("pip0")]), ifelse(gt(V("Gh"), 97), [hide()], [show()])],
     [ifelse(eq(V("K"), 7), [hide(), if_(ands(eq(V("Fixed"), 0), scene("d", "w", "i"), eq(V("Paused"), 0), full_motion(), eq(rnd(1, 7), 1)), [costume(join("spark", rnd(1, 3))), seteff("GHOST", rnd(0, 45)), show()])],
         [ifelse(gt(V("Awake"), sub(V("K"), 8)), [show()], [hide()])])])],
@@ -347,24 +347,8 @@ bx.script([clone_start(), rotstyle("all around"), gotoxy(0, 0),
     if_(eq(V("K"), B_END), [costume("end")]),
     seteff("GHOST", 100), call("place part"), if_(lt(V("K"), B_SEG + 1), [show()]), repeat(5, [cheff("GHOST", -20)]), forever([call("place part")])])
 
-# ---- words: 1 the dark strip under them, 2 a line, 3 the black sheet, 4 cards, 5 key hints
-def word_art(t):
-    t.var("Was", ""); t.var("Want", ""); t.costume("bar", *Ai.bar()); t.costume("sheet", Ai.sheet(), SCR_HW + 4, SCR_HH + 4)
-    for i, (w, l, _) in enumerate(Wd.TALK, 1): cost(t, "talk%d" % i, Ai.line(w, l))
-    for i, (n, ask_, l) in enumerate(Wd.FINDS, 1): cost(t, "look%d" % i, Ai.found(n, ask_)); (l and cost(t, "find%d" % i, Ai.found(n, l)))
-    cost(t, "goal", Ai.found(*Wd.GOAL)); cost(t, "nudge", Ai.found(*Wd.NUDGE)); cost(t, "box", Ai.found(*Wd.BOX_HELP)); cost(t, "after", Ai.line(*Wd.AFTER))
-    cost(t, "title", Ai.title()); cost(t, "card_end", Ai.card(Wd.INTRO_END)); cost(t, "card_pause", Ai.card(Wd.PAUSED))
-    for n in Ai.HINTS: cost(t, "keys_" + n, Ai.hints(n))
-def shows_if(c, a, b): return [ifelse(c, [setv("Want", a)], [setv("Want", b)]), *shows(V("Want"))]
-def shows(want): return [setv("Want", want), ifelse(eq(V("Want"), ""), [hide()], [if_(not_(eq(V("Want"), V("Was"))), [costume(V("Want"))]), show()]), setv("Was", V("Want"))]
-paused = lambda: eq(V("Paused"), 1)
-wd = actor_sprite("Words", 5, word_art, [*chain([
-    (1, [ifelse(or_(eq(V("Word"), ""), eq(V("Black"), 0)), [hide()], [show()])]),
-    (2, shows(V("Word"))),
-    (3, [ifelse(paused(), [seteff("GHOST", 24), show()], [ifelse(gt(V("Black"), 98), [hide()], [seteff("GHOST", V("Black")), show()])])]),
-    (4, [*shows_if(paused(), "card_pause", V("Card")), ifelse(paused(), [seteff("GHOST", 0)], [seteff("GHOST", V("Black"))])]),
-    (5, shows_if(paused(), "keys_pause", V("Hint")))], "K")],
-    [gotoxy(0, 0), if_(eq(V("K"), 1), [costume("bar")]), if_(eq(V("K"), 3), [costume("sheet")])])
+# ---- words, prompts, the map and the pause screen
+exec(open(os.path.join(HERE, "game_hud.py"), encoding="utf-8").read())
 
 # ---- sound: one-shots from the sprite itself; clones keep the loops, each at its own distance (1 the loose wire, 2 the train awake, 3 a car going under)
 def sound_art(t):

@@ -54,6 +54,7 @@ SETTINGS = [
     ("Motion", "Reduced turns off flicker, drift and the train.", ("Full", "Reduced")),
     ("Highlight", "Color of the outline around your choice.", ("Cream", "Amber", "Blue")),
 ]
+SETTINGS_HEAD = ("SETTINGS", "Changes apply right away.")
 SETTINGS_DEFAULT = [7, 6, 7, 3, 1, 1]
 HIGHLIGHTS = ("#fff6cb", "#ffb14a", "#8cc7ff")
 
@@ -77,19 +78,21 @@ TALK = [
     (1, "I'll tell him. Drive slow.", 0),
 ]
 SPEAKERS = ("MARCUS", "WALT")
-# the places to look, in the order of station.SPOTS: name, what the prompt says, what he finds
+# the places to look, in the order of station.SPOTS: what the prompt says, what Marcus says about it
 FINDS = [
-    ("CAB INTERCOM", "Call the train from the cab", "Car 113 answers loud and clear. Nothing from 127."),
-    ("FUSE PANEL", "Check the fuses", "All six are good. There's power on the line."),
-    ("DOOR", "Try the door", "Opens, closes, seals. Walt was right about the doors."),
-    ("PLUG BETWEEN THE CARS", "Check the plug", "Clean pins, seated tight. The line is good this far."),
-    ("LOOSE COVER", "Open the junction box", ""),
-    ("REAR SPEAKER", "Listen at the speaker", "Dead quiet, not even a hiss. The break is ahead of it."),
+    ("Call the train from the cab", "Car 113 answers loud and clear. Nothing from 127."),
+    ("Check the fuses", "All six are good. There's power on the line."),
+    ("Try the door", "Opens, closes, seals. Walt was right about the doors."),
+    ("Check the plug between the cars", "Clean pins, seated tight. The line is good this far."),
+    ("Open the junction box", "There it is. Four wires, all shaken loose."),
+    ("Listen at the speaker", "Dead quiet, not even a hiss. The break is ahead of it."),
 ]
-GOAL = ("LOOK OVER THE TRAIN", "The front car can hear the cab. The back car can't.")
-NUDGE = ("LOOK OVER THE TRAIN", "Something is crackling along the side of car 127.")
-BOX_HELP = ("CAR 127, CALL LINE", "Four wires have shaken loose. Match each one to the post with its tag.")
+# objectives: a short order with its {key word}. 1 searching, 2 after a while without finding it, 3 the cover is found, 4 at the wires
+OBJECTIVES = ["Check the {train} for the fault", "Follow the {crackling} along car 127", "Fix the {call line}", "Match each {wire} to its tag"]
+NUDGE = (1, "Something's crackling, back along 127.")                   # Marcus, when the search takes long
+CAR_NO = ("127", "113")                                                 # rear car, front car, as on the map
 WIRES = [("TALK", "#b5392c", "plain"), ("CALL", "#d9a63a", "bands"), ("BELL", "#3f74b8", "line"), ("LAMP", "#d8d2c0", "dots")]        # tag, colour, pattern
 AFTER = (1, "There you are.")
 INTRO_END = ("END OF THE INTRO", "The line holds. The next scene starts here once it's built.")
-PAUSED = ("PAUSED", "Leaving takes you back to the menu. The intro starts over next time.")
+PAUSED = ("PAUSED", "Gant Yard station")
+PAUSE_ROWS = [("RESUME", "Back to the platform"), ("CONTROLS", "Every key, and what the mouse does"), ("SETTINGS", "Sound, brightness and motion"), ("QUIT TO MENU", "The intro starts over next time")]

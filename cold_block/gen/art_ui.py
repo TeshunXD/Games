@@ -1,7 +1,7 @@
 """Menu chrome: everything that is not a picture. Coordinates are screen pixels on the 960x540 stage, y down.
 crop() turns a screen region into a costume whose sprite sits at (0, 0), so nothing needs positioning in the scripts."""
 from kit import *
-import world as Wd
+import controls as Ct, world as Wd
 
 W, H = 960, 540
 # measured from the owner's reference (2560x1440, scaled by 0.375)
@@ -84,31 +84,32 @@ def context(head, detail, badge=None, badge_w=None):
         b += '<rect x="54.5" y="494.6" width="%.1f" height="15" rx="2.2" fill="none" stroke="#a5a3a8" stroke-width=".7"/>' % w
         if badge: b += text(58.3, 504.6, badge, 7, WHITE, "body")
     return crop(50, 460, 480, 54, b)
-def keycap(x, label):
-    """cream cap with a dark legend; returns (svg, width)"""
-    if label == "move":
-        return '<circle cx="%.2f" cy="491.4" r="6.75" fill="%s"/>' % (x + 6.75, CREAM) + G("".join(P("M0 -4.9l2 2.3h-4z", "#15141a", 'transform="rotate(%d)"' % a) for a in (0, 90, 180, 270)), 'transform="translate(%.2f 491.4)"' % (x + 6.75)), 13.5
-    w = max(13.5, text_w(label, 7.6, "body") + 9)
-    return '<rect x="%.2f" y="484.65" width="%.2f" height="13.5" rx="%g" fill="%s"/>' % (x, w, 6.75 if w < 14 else 4.2, CREAM) + text(x + w / 2, 494.1, label, 7.6, "#15141a", "body", "middle"), w
-def hint_layout(items):
-    """items: (label, [keys], action). Right-aligned to 894.4 like the reference; returns [(x0, x1, svg, action)]"""
-    x = 894.4; out = []
+def keycap(x, label, k=1.0, base=BASE_Y):
+    """cream cap with a dark legend, k times the menu's size; returns (svg, width)"""
+    h = 13.5 * k; w = max(h, text_w(label, 7.6 * k, "body") + 9 * k)
+    return '<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="%.2f" fill="%s"/>' % (x, base - 9.95 * k, w, h, 4.2 * k, CREAM) + text(x + w / 2, base - .5 * k, label, 7.6 * k, "#15141a", "body", "middle"), w
+def caps(x, keys, k=1.0, base=BASE_Y):
+    """a row of keycaps from x; returns (svg, width)"""
+    b = ""; x0 = x
+    for c in keys: sv, w = keycap(x, c, k, base); b += sv; x += w + 3 * k
+    return b, x - 3 * k - x0
+def hint_layout(items, k=1.0, words=text, x=894.4, base=BASE_Y):
+    """items: (label, caps, action). Right-aligned to x, 894.4 like the reference; returns [(x0, x1, svg, action)]"""
+    out = []
     for lab, keys, act in reversed(items):
-        body = ""; x1 = x
-        for k in reversed(keys):
-            sv, w = keycap(0, k); x -= w; body += keycap(x, k)[0]; x -= 3
-        x -= 5.5; tw = text_w(lab, 10.2, "body"); x -= tw
-        body += text(x, BASE_Y, lab, 10.2, CREAM, "body"); out.append((x, x1, body, act)); x -= 11.5
+        x1 = x; x -= caps(0, keys, k)[1]; body = caps(x, keys, k, base)[0]
+        x -= 7 * k + text_w(lab, 10.2 * k, "body")
+        out.append((x, x1, body + words(x, base, lab, 10.2 * k, CREAM, "body"), act)); x -= 13 * k
     return out[::-1]
-HINTS = {"s": [("Move", ["move"], ""), ("Select", ["Enter"], "o")], "c": [("Browse", ["move"], ""), ("Back", ["Esc"], "k")],
-         "o": [("Back", ["Esc"], "k")], "p": [("Back", ["Esc"], "k")], "e": [("Change", ["move"], ""), ("Back", ["Esc"], "k")]}
-def hints(page, hover=""):
+HINTS = {"s": [("Move", Ct.WALK_CAPS, ""), ("Select", Ct.OK_CAPS, "o")], "c": [("Browse", Ct.WALK_CAPS, ""), ("Back", Ct.BACK_CAPS, "k")],
+         "o": [("Back", Ct.BACK_CAPS, "k")], "p": [("Back", Ct.BACK_CAPS, "k")], "e": [("Change", Ct.SIDE_CAPS, ""), ("Back", Ct.BACK_CAPS, "k")]}
+def hints(items, hover=""):
     b = '<rect x="706" y="468.2" width="182" height="1.1" fill="#3f3e43"/>'
-    for x0, x1, sv, act in hint_layout(HINTS[page]):
+    for x0, x1, sv, act in hint_layout(items):
         if act and act == hover: b += '<rect x="%.1f" y="480.4" width="%.1f" height="22" rx="7" fill="#fff" fill-opacity=".12"/>' % (x0 - 6, x1 - x0 + 12)
         b += sv
-    return crop(700, 464, 206, 42, b)
-def hint_rects(page): return [(x0 - 6, 479, x1 + 6, 504, act) for x0, x1, _, act in hint_layout(HINTS[page]) if act]
+    return crop(690, 464, 216, 42, b)
+def hint_rects(items): return [(x0 - 6, 479, x1 + 6, 504, act) for x0, x1, _, act in hint_layout(items) if act]
 
 # ---------------- numbers ----------------
 NUM_BADGE = 38                       # width of the badge that holds a number

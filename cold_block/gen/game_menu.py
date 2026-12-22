@@ -1,9 +1,10 @@
 # Menu logic. Exec'd by build.py after lib is loaded.
 #
-# Pages (one letter each): s Story, c The City, o Collectibles, p Progress, e Settings, h the intro (game_intro.py).
+# Pages (one letter each): s Story, c The City, o Collectibles, p Progress, e Settings, h the intro (game_intro.py);
+# while the intro is paused (game_hud.py): u the pause list, k Controls, and e again.
 # One sprite, Menu, draws every page with clones; each clone has a kind K and the list Shown says on which pages it is visible.
 import os
-import art_tiles as T, art_ui as U, art_pages as Pg
+import art_hud as Hu, art_tiles as T, art_ui as U, art_pages as Pg, controls as Ct
 from kit import ART
 sx = lambda x: x - SCR_HW                       # screen px -> stage coordinates
 sy = lambda y: SCR_HH - y
@@ -26,6 +27,7 @@ st.lst("Progress", [0, 0, 0, 0])                # chapters finished, jobs closed
 st.lst("Places", [0] * len(Wd.PLACES))          # 1 = reached
 st.lst("Frames", [0] * len(Wd.FRAMES))          # 1 = found
 st.var("HasSave", 0)
+st.var("HasTab", 0)                             # 1 in the packaged page, which hands Tab to the game (see controls.py)
 SET_MAX = [10 if o is None else len(o) for _, _, o in Wd.SETTINGS]; SET_MIN = [0 if o is None else 1 for _, _, o in Wd.SETTINGS]
 NSET = len(Wd.SETTINGS)
 st.lst("SetMin", SET_MIN); st.lst("SetMax", SET_MAX); st.lst("SetDefault", list(Wd.SETTINGS_DEFAULT))
@@ -33,14 +35,14 @@ MUSIC, CITYSND, SFXVOL, BRIGHT, MOTION, HILITE = range(1, 7)
 full_motion = lambda: eq(item("Settings", MOTION), 1)
 
 for n, v in (("Page", ""), ("NextPage", "s"), ("Busy", 1), ("Sel", 1), ("SelD", 1), ("Row", 1), ("BackTo", 2), ("HovTab", 0), ("HovHint", ""),
-             ("Dir", 0), ("LastDir", 0), ("Act", 0), ("KeyT", 0), ("MX", 0), ("MY", 0), ("WasDown", 0), ("Hit", ""), ("N", 0), ("I", 0), ("Txt", ""),
-             ("GW", 0), ("GX", 0), ("SfxName", "")): st.var(n, v)
+             ("Dir", 0), ("Act", 0), ("KeyT", 0), ("MX", 0), ("MY", 0), ("WasDown", 0), ("Hit", ""), ("N", 0), ("I", 0), ("Txt", ""),
+             ("GW", 0), ("GX", 0), ("SfxName", ""), ("IS", "")): st.var(n, v)          # IS: the intro's scene, "" while it is not running
 
 # ================ tables ================
 KINDS = [("tile1", "s"), ("tile2", "s"), ("tile3", "s"), ("tile4", "s"), ("tile5", "se"), ("lite1", "s"), ("lite2", "s"), ("lite3", "s"), ("lite4", "s"), ("lite5", "se"),
          ("labels", "s"), ("ring", "s"), ("tabs", "sc"), ("logo", "scope"), ("head", "ope*"), ("body", "cope*"), ("spot", "c"), ("card", "c"), ("rowbar", "e")] + [("val%d" % i, "e") for i in range(1, NSET + 1)] + [("ctx", "scope*"), ("hints", "scope*")]
 K = {n: i + 1 for i, (n, _) in enumerate(KINDS)}; SLOT = 99
-st.lst("Shown", [p for _, p in KINDS])
+st.lst("Shown", [p for _, p in KINDS]); st.lst("Held", [0] * len(Ct.KEYS))
 st.lst("TileX", [sx(x + w / 2) for x, y, w, h in U.RECTS]); st.lst("TileY", [sy(y + h / 2) for x, y, w, h in U.RECTS]); RSHAPE = [1, 1, 2, 2, 3]
 # up right down left for each tile; -1 = back to the tile we came from
 st.lst("Nav", [0, 2, 3, 0,  0, 5, 4, 1,  1, 4, 0, 0,  2, 5, 0, 3,  0, 0, 0, -1])
@@ -48,7 +50,7 @@ st.lst("NavCity", Pg.city_nav())
 # hot areas: page, box, action (t tile, b tab, d district, r settings row, v value control, k back, o select)
 HITS = [("s", x, y, x + w, y + h, "t%d" % (i + 1)) for i, (x, y, w, h) in enumerate(U.RECTS)]
 HITS += [(p, x0, 60, x1, 100, "b%d" % i) for p in "sc" for i, x0, x1 in U.tab_rects()]
-HITS += [(p, *r) for p in U.HINTS for r in U.hint_rects(p)]
+HITS += [(p, *r) for p, its in {**U.HINTS, **Ct.PAUSE_PROMPTS[1]}.items() for r in U.hint_rects(its)] + [("u", *Hu.pause_rect(i), "m%d" % (i + 1)) for i in range(len(Wd.PAUSE_ROWS))]
 HITS += [("c", *r, "d%d" % (i + 1)) for i, r in enumerate(Pg.city_rects())]
 HITS += [("e", *Pg.row_rect(i), "r%d" % i) for i in range(1, NSET + 2)] + [("e", *Pg.control_rect(i), "v%d" % i) for i in range(1, NSET + 1)]
 for n, f in (("HitP", lambda h: h[0]), ("HitX0", lambda h: sx(h[1])), ("HitY0", lambda h: sy(h[4])), ("HitX1", lambda h: sx(h[3])), ("HitY1", lambda h: sy(h[2])), ("HitA", lambda h: h[5])): st.lst(n, [f(h) for h in HITS])
@@ -92,7 +94,8 @@ define(st, "layout", [], [
     bcast("Slots")])
 
 # ================ stage: moving around ================
-refresh = lambda: [call("layout"), bcast("Refresh")]
+define(st, "refresh menu", [], [if_(eq(V("IS"), ""), [call("layout"), bcast("Refresh")])])               # the pause screen redraws itself
+refresh = lambda: [call("refresh menu")]
 def go(p): return [setv("NextPage", p), setv("Busy", 1), bcast("Go")]
 st.script([recv("Go"), setv("HovTab", 0), setv("HovHint", ""),
     if_(and_(eq(V("NextPage"), "h"), full_motion()), [bcast("Train"), repeat(12, [wait(0)])]),
@@ -112,8 +115,9 @@ define(st, "confirm", [], [
         ifelse(and_(eq(V("Sel"), 2), eq(V("HasSave"), 0)), [*sfx("deny"), bcast("Deny")],
                [*sfx("go"), *chain([(1, go("h")), (2, go("h")), (3, go("o")), (4, go("p")), (5, go("e"))], "Sel")])]),
     if_(eq(V("Page"), "e"), [ifelse(gt(V("Row"), NSET), [call("reset settings")],
-        [if_(eq(item("SetMin", V("Row")), 1), [call("set value", V("Row"), add(mod(item("Settings", V("Row")), item("SetMax", V("Row"))), 1))])])])])
-back_out = lambda: [if_(not_(eq(V("Page"), "s")), [*sfx("back"), *go("s")])]
+        [if_(eq(item("SetMin", V("Row")), 1), [call("set value", V("Row"), add(mod(item("Settings", V("Row")), item("SetMax", V("Row"))), 1))])])]),
+    if_(eq(V("Page"), "u"), [call("pause choice")])])                                                        # last: it changes the page
+back_out = lambda: [ifelse(eq(V("IS"), ""), [if_(not_(eq(V("Page"), "s")), [*sfx("back"), *go("s")])], [call("back from pause")])]
 define(st, "key action", [], [
     if_(eq(V("Act"), 5), [call("confirm")]),
     if_(eq(V("Act"), 6), back_out()),
@@ -125,20 +129,21 @@ define(st, "key action", [], [
         if_(eq(V("Page"), "e"), [
             if_(and_(eq(V("Act"), 1), gt(V("Row"), 1)), [call("select row", sub(V("Row"), 1))]),
             if_(and_(eq(V("Act"), 3), lt(V("Row"), NSET + 1)), [call("select row", add(V("Row"), 1))]),
-            if_(and_(lt(V("Row"), NSET + 1), eq(mod(V("Act"), 2), 0)), [call("set value", V("Row"), add(item("Settings", V("Row")), sub(3, V("Act"))))])])])])
+            if_(and_(lt(V("Row"), NSET + 1), eq(mod(V("Act"), 2), 0)), [call("set value", V("Row"), add(item("Settings", V("Row")), sub(3, V("Act"))))])]),
+        if_(and_(eq(V("Page"), "u"), eq(mod(V("Act"), 2), 1)), [call("select pause row", add(V("PRow"), sub(V("Act"), 2)))])])])
 
 # ================ stage: input, once per frame ================
 hitnum = lambda: letter(2, V("Hit"))
 kind = lambda c: eq(letter(1, V("Hit")), c)
 place_no = lambda: join(letter(2, V("Hit")), letter(3, V("Hit")))
 hover = [
-    if_(kind("t"), [call("select tile", hitnum())]), if_(kind("d"), [call("select place", place_no())]), if_(or_(kind("r"), kind("v")), [call("select row", hitnum())]),
+    if_(kind("t"), [call("select tile", hitnum())]), if_(kind("d"), [call("select place", place_no())]), if_(or_(kind("r"), kind("v")), [call("select row", hitnum())]), if_(kind("m"), [call("select pause row", hitnum())]),
     setv("Txt", join(V("HovTab"), V("HovHint"))),
     ifelse(kind("b"), [setv("HovTab", hitnum())], [setv("HovTab", 0)]), ifelse(or_(kind("k"), kind("o")), [setv("HovHint", V("Hit"))], [setv("HovHint", "")]),
-    if_(not_(eq(V("Txt"), join(V("HovTab"), V("HovHint")))), [bcast("Refresh")])]
+    if_(and_(eq(V("IS"), ""), not_(eq(V("Txt"), join(V("HovTab"), V("HovHint"))))), [bcast("Refresh")])]
 CX0, CW_ = Pg.BAR_X0, Pg.BAR_W
 click = [
-    if_(or_(kind("t"), kind("o")), [call("confirm")]), if_(kind("k"), back_out()),
+    if_(or_(or_(kind("t"), kind("m")), kind("o")), [call("confirm")]), if_(kind("k"), back_out()),
     if_(kind("b"), [if_(and_(eq(hitnum(), 1), eq(V("Page"), "c")), [*sfx("go"), *go("s")]), if_(and_(eq(hitnum(), 2), eq(V("Page"), "s")), [*sfx("go"), *go("c")])]),
     if_(and_(kind("r"), gt(V("Row"), NSET)), [call("reset settings")])]
 # a bar takes the value under the pointer; a choice steps left or right of its middle
@@ -147,12 +152,14 @@ set_from_mouse = [ifelse(eq(item("SetMin", V("Row")), 0), [call("set value", V("
 keyset = lambda *ks: key(ks[0]) if len(ks) == 1 else or_(key(ks[0]), keyset(*ks[1:]))
 define(st, "find hit", [], [setv("Hit", ""), setv("I", 1), repeat(len(HITS), [
     if_(eq(item("HitP", V("I")), V("Page")), [if_(and_(and_(gt(V("MX"), item("HitX0", V("I"))), lt(V("MX"), item("HitX1", V("I")))), and_(gt(V("MY"), item("HitY0", V("I"))), lt(V("MY"), item("HitY1", V("I"))))), [setv("Hit", item("HitA", V("I")))])]), chv("I", 1)])])
+# Act is the key that went down in this frame (numbers in controls.py), 0 if none. Each key remembers whether it is still held, so a held
+# key, or letting go of one of two, never counts as a second press. Only the four directions repeat.
+define(st, "read keys", [], [setv("Act", 0),
+    *[ifelse(keyset(*ks), [if_(eq(item("Held", c), 0), [replace("Held", c, 1), setv("Act", c), *([setv("Dir", c), setv("KeyT", add(timer(), 0.4))] if c < 5 else [])])], [replace("Held", c, 0)]) for c, ks in Ct.KEYS.items()],
+    if_(and_(and_(eq(V("Act"), 0), gt(V("Dir"), 0)), gt(timer(), V("KeyT"))), [ifelse(eq(item("Held", V("Dir")), 1), [setv("Act", V("Dir")), setv("KeyT", add(timer(), 0.11))], [setv("Dir", 0)])])])
 define(st, "read input", [], [
-    setv("Dir", 0),
-    *[if_(keyset(*ks), [setv("Dir", d)]) for d, ks in ((1, ("up arrow", "w")), (2, ("right arrow", "d")), (3, ("down arrow", "s")), (4, ("left arrow", "a")), (5, ("enter", "space")), (6, ("escape", "backspace")), (7, ("q",)), (8, ("e",)))],
-    setv("Act", 0),
-    ifelse(not_(eq(V("Dir"), V("LastDir"))), [setv("LastDir", V("Dir")), setv("Act", V("Dir")), setv("KeyT", add(timer(), 0.4))],
-        [if_(and_(and_(gt(V("Dir"), 0), lt(V("Dir"), 5)), gt(timer(), V("KeyT"))), [setv("Act", V("Dir")), setv("KeyT", add(timer(), 0.11))])]),
+    call("read keys"),
+    if_(and_(and_(eq(V("Act"), Ct.PAUSE), eq(V("Busy"), 0)), not_(eq(V("IS"), ""))), [call("pause key")]),
     if_(and_(and_(gt(V("Act"), 0), eq(V("Busy"), 0)), not_(eq(V("Page"), "h"))), [call("key action")]),
     if_(eq(V("Page"), "h"), [call("intro tick"), stop_script()]),
     # the pointer only takes over when it moves or clicks, so a resting mouse never fights the keys
@@ -164,8 +171,8 @@ define(st, "read input", [], [
 define(st, "hover", [], hover); define(st, "click", [], click)
 
 st.script([flag(), setv("Page", ""), setv("NextPage", "s"), setv("Busy", 1), ifelse(eq(V("HasSave"), 1), [setv("Sel", 2)], [setv("Sel", 1)]),
-    setv("SelD", 1), setv("Row", 1), setv("BackTo", 2), setv("LastDir", 0), setv("WasDown", 1), setv("MX", mousex()), setv("MY", mousey()),
-    bcast("Apply Settings"), bcast("Boot"), wait(0.1), bcast("Go"), forever([call("read input"), ifelse(eq(V("Page"), "h"), [seteff("GHOST", 0)], [wait(0)])])])
+    setv("SelD", 1), setv("Row", 1), setv("BackTo", 2), setv("IS", ""), setv("WasDown", 1), setv("MX", mousex()), setv("MY", mousey()),
+    bcast("Apply Settings"), bcast("Boot"), wait(0.1), bcast("Go"), forever([call("read input"), ifelse(or_(eq(V("Page"), "h"), not_(eq(V("IS"), ""))), [seteff("GHOST", 0)], [wait(0)])])])
 
 # ================ background light ================
 gl = sprite("Glow"); gl.var("Mood", 0); gl.var("Gh", 100); gl.var("Want", 0)
@@ -191,9 +198,9 @@ for shape in range(3):
 for p, a in (("s", 1), ("c", 2)):
     cost(mn, "tabs_%s0" % p, U.tabs(a)); cost(mn, "tabs_%s%d" % (p, 3 - a), U.tabs(a, 1))
 for p, its in U.HINTS.items():
-    cost(mn, "hint_" + p, U.hints(p))
+    cost(mn, "hint_" + p, U.hints(its))
     for _, _, act in its:
-        if act: cost(mn, "hint_" + p + act, U.hints(p, act))
+        if act: cost(mn, "hint_" + p + act, U.hints(its, act))
 for i, (lab, det, bad) in enumerate(Wd.TILES, 1):
     cost(mn, "ctx_s%d" % i, U.context(lab, det, bad, None if bad else U.NUM_BADGE))
 cost(mn, "ctx_s2n", U.context(Wd.TILES[1][0], Wd.NO_SAVE[0], Wd.NO_SAVE[1]))
@@ -255,7 +262,7 @@ def audio(t, name):
     data = open(os.path.join(HERE, "audio", name + ".mp3"), "rb").read(); secs = {"music": 52, "city": 30, "train": 2.3, "move": .07, "tick": .05, "go": .32, "back": .22, "deny": .3}.get(name, len(data) / 8000)
     t.sounds.append((name, data, 32000, int(secs * 32000)))
 audio(st, "music")
-st.script([recv("Apply Settings"), volume(mul(item("Settings", MUSIC), 7))])
+st.script([recv("Apply Settings"), if_(eq(V("IS"), ""), [volume(mul(item("Settings", MUSIC), 7))])])         # the menu music stays out of the intro
 st.script([recv("Boot"), forever([sound_wait("music")])])
 amb = sprite("City Sound"); amb.costume("empty", EMPTY, 1, 1); audio(amb, "city")
 amb.script([flag(), hide()])

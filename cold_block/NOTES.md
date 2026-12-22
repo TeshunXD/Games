@@ -13,6 +13,7 @@ node tests/check.js                  # plays the menu with keys and mouse
 node tests/intro.js                  # plays the intro twice (keys, then mouse) and tries to break it; a few minutes
 node tests/shots.js                  # screenshots/*.png at 2x
 node tests/package.js                # builds/Cold_Block.html, one standalone page
+node tests/tab.js                    # opens that page and checks with real key events that Tab pauses and the page keeps the focus
 ```
 
 The build needs only Python. It reuses the block DSL in `../gen/lib.py` and changes nothing in it.
@@ -21,6 +22,8 @@ The build needs only Python. It reuses the block DSL in `../gen/lib.py` and chan
 
 - `gen/world.py`: every name and line of text (title, logo, city, tiles, places, photo titles, settings, everything said or shown in the intro). `FILE` is the build's file name; if it changes, change `build()` in `tests/session.js` too.
 - `gen/game_menu.py`: the menu logic. `gen/art_ui.py`: logo, tabs, labels, hints. `gen/art_pages.py`: The City, Collectibles, Progress, Settings. `gen/art_tiles.py`: the five tiles, their moving light, the train wipe.
+- `gen/controls.py`: every key and what it does. The game, the prompts on screen and the Controls page all read this one table, so change a key here and nowhere else.
+- `gen/game_hud.py`: objective, subtitles, map, prompts, pause screen. `gen/art_hud.py`: their pictures and where they sit.
 - `gen/stills/`: finished pictures (JPEG at 2x display size). `render/`: the 3D scenes they come from.
 - `gen/game_intro.py`: the intro. `gen/art_intro.py`: its pictures and words. `gen/station.py`: every measurement of the station, shared by the renderer and the game. `gen/map/`: rendered map tiles, people and cars; `index.json` holds each picture's size and place.
 - `gen/sound_intro.py`: the intro's sounds, made the same way as `gen/sound.py`.
@@ -39,6 +42,19 @@ New Game (and Continue, once there is a save) runs the train wipe, switches to p
 
 **Next scene:** `Intro Done` is broadcast once, behind a black screen, after the line is fixed. Today it brings up the end card. Search for WHERE THE NEXT SCENE PLUGS IN in `game_intro.py` and replace that.
 
+### Objectives, speech and the map
+
+- **An objective is an order to the player:** `OBJECTIVES` in `world.py`, with the key word in braces. It has no name on it, and the key word has the accent colour (`ACCENT` in `art_hud.py`), which is also the colour of the markers in the world and the dots and the route on the map. Give one with `call("objective", n)`; 0 clears it. It stays for 10 seconds, leaves, and comes back after a line is said, after 5 seconds of standing still and on the pause screen. At the wires it stays up.
+- **A line is a person talking:** it always carries the speaker's name. While `Word` is set the objective is hidden, so only one of the two is ever at the bottom centre. The build stops if a line or an objective is too wide to clear the map or the prompts.
+- **The map** is one drawn picture (`yard_map`) with an arrow, a dot per place, one dashed line cut to 8 lengths and three digits on top: 13 clones, no pen. `Sheet` holds the place on screen, the corner of the world and the scale, so another place needs another `Sheet` and drawing. While he searches, every place he has not looked at has a dot and the distance is to the nearest; it never says which one is right. North is up in the world too.
+
+### Pause and the Tab key
+
+- While `IS` is set, `Page` is `h` (playing), `u` (pause list), `k` (Controls) or `e` (the menu's own Settings page). `intro tick` does not run while `Paused` is 1, and the menu's input loop drives the pages. The pause screen's clones exist only while it is open.
+- Scratch blocks cannot sense Tab, and TurboWarp drops the key before a project sees it. `package.js` adds a small script to the packaged page that catches Tab and passes it on as the tab character, which the key block does accept. It also sets `HasTab` to 1, so the prompts say Tab.
+- In the plain `.sb3`, `HasTab` is 0 and the prompts say P. On turbowarp.org Tab does nothing in the game and moves the focus to the project box, after which the game gets no keys until it is clicked. P works everywhere, Tab only in the packaged page.
+- `read keys` remembers each key on its own (`Held`), so a held key counts once and a key held across a change of screen does nothing on the new one.
+
 How it is put together, meant to be reused for later maps:
 
 - **One tick.** `intro tick` on the stage does all the thinking once per frame. Clones only place pictures from the stage's numbers. Time runs on `DT` (30ths of a second since the last frame, at most 3), so a slow machine drops frames and not speed, until it falls under 10 fps.
@@ -47,7 +63,7 @@ How it is put together, meant to be reused for later maps:
 - **Light.** The lamps are baked into the tiles. A person is drawn once in neutral light, then again in black on top; how solid the black is comes from the lamps nearby (`light`), and so does the direction of the shadow. The failing lamp and the car that wakes up are overlays holding only the difference between two renders. Cars use the brightness effect, driven by the street lamps.
 - **Collision.** `SOLIDS` and `WALK` in `station.py`, tested one axis at a time so he slides along things.
 - **Traffic.** `LANES` in `station.py`, `LANE`, `MODELS` and `MIX` in `game_intro.py`. Cars keep their distance, stop at the light and brake. Models are built by `vehicles.build(kind, colour, snow)`.
-- **People.** 16 headings, 8 walk frames; the sprite turns the last few degrees itself. Frames follow the distance walked, so feet do not slide. Walt only has the headings he uses.
+- **People.** 16 headings, 8 walk frames; the sprite turns the last few degrees itself. Frames follow the distance walked, so feet do not slide, walking or running (`SPEED`, `RUN`). Walt only has the headings he uses.
 - **Loading.** The title card is a closed sheet. Behind it the camera crosses the map once, so every tile is on the graphics card before anything is seen.
 
 ## Things that bite
@@ -61,8 +77,8 @@ How it is put together, meant to be reused for later maps:
 
 ## Speed of the intro
 
-- 127 clones while walking, 164 with the junction box open. About 44 MB of textures if every intro picture is loaded at 960x540; a larger window or a dense screen loads sharper copies and needs up to about four times that. Largest single picture: 968x548.
-- Measured on a 4-core 2.1 GHz Xeon server with no graphics card. Script and draw calls while walking: 0.5 ms per frame (median), 3.6 ms with the processor slowed six times, out of 33 ms.
+- 142 clones while walking (13 of them the map, 7 the words), 179 with the junction box open, 191 if it is paused there. About 44 MB of textures if every intro picture is loaded at 960x540; a larger window or a dense screen loads sharper copies and needs up to about four times that. Largest single picture: 968x548.
+- Measured on a 4-core 2.1 GHz Xeon server with no graphics card. Script and draw calls while walking: 0.6 ms per frame (median), 2.7 ms at the 95th percentile, out of 33 ms.
 - Frame rate there is held back by drawing in software: 25 FPS walking at 960x540 (the menu gives 24), and a steady 30 in a 480x270 window with the same game work. It has not been measured on a Chromebook.
 
 ## Rendering a picture again

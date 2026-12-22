@@ -12,9 +12,11 @@ const { open, ROOT } = require('./session');
     await visit(3, 'collectibles'); await visit(4, 'progress'); await visit(5, 'settings');
     // the intro, stage by stage
     const until = async (e, s) => { if (!(await g.until(e, s))) throw new Error('never: ' + e); }, put = async (x, y, f = 70) => { await g.setItem('PX', 1, x); await g.setItem('PY', 1, y); await g.step(f); };
+    await g.set('HasTab', 1);                                                          // the prompts as the packaged page shows them
     await g.set('Sel', 1); await g.press('Enter', 2, 2); await until("get('Hint')=='keys_title'", 9); await g.step(3); await shot('intro_1_title');
     await g.press('Enter', 2, 60); for (let i = 1; i < 7; i++) await g.press('Enter', 2, 8); await g.step(30); await shot('intro_2_talk'); await g.press('Escape', 2, 4); await g.step(70);
     await g.keyDown('ArrowLeft'); await g.step(95); await shot('intro_3_walk'); await g.keyUp('ArrowLeft');
+    await g.pause(); await shot('pause'); await g.press('ArrowDown', 2, 2); await g.press('Enter', 2, 4); await shot('controls'); await g.press('\t', 2, 4);
     await put(21.65, 3.2); await g.press('e', 2, 45); await shot('intro_4_search'); await g.press('Enter', 2, 4); await put(15, 3.2); await g.press('e', 2, 60);
     const at = await g.get('PostOf'); for (const i of [0, 1]) { const w = await g.get('Wire'); await g.press('Enter', 2, 3); for (let t = 0; t < 4 && await g.get('Post') !== at[w - 1]; t++) await g.press('ArrowDown', 2, 2); await g.press('Enter', 2, 4); }
     const w = await g.get('Wire'), row = [142, 216, 290, 364]; await g.call('mouse', -105, 254 - row[w - 1], true); await g.step(3); await g.call('mouse', 70, 270 - (row[w - 1] + row[at[w - 1] - 1]) / 2, true); await g.step(12); await shot('intro_5_wires'); await g.call('mouse', 160, 270 - row[at[w - 1] - 1], true); await g.step(10); await g.call('mouse', 160, 270 - row[at[w - 1] - 1], false); await g.step(4);

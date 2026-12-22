@@ -162,18 +162,21 @@ def costumes(add, glyphs):
     """add every sub-screen costume the menu switches to"""
     n = len(Wd.PLACES)
     add("page_c", city_map()); add("page_o", collect_page()); add("page_p", progress_page()); add("page_e", settings_page())
-    add("head_o", heading("COLLECTIBLES", "The police gave back the camera and a contact sheet. Danny had already given the prints away.")); add("head_p", heading("PROGRESS", "What the game is keeping track of.")); add("head_e", heading("SETTINGS", "Changes apply right away."))
+    add("head_o", heading("COLLECTIBLES", "The police gave back the camera and a contact sheet. Danny had already given the prints away.")); add("head_p", heading("PROGRESS", "What the game is keeping track of.")); add("head_e", heading(*Wd.SETTINGS_HEAD))
     add("ctx_o", context("DANNY'S LAST ROLL", "Frames show up here as you find them")); add("ctx_p", context("PROGRESS", "Counts go up as you play"))
     for i, (name, short, _d) in enumerate(Wd.PLACES, 1):
         add("card%d" % i, card(i - 1)); add("ctx_c%d" % i, context(name, "District of " + Wd.CITY if i <= len(Wd.DISTRICTS) else "Outside the city"))
         for c, col in enumerate(Wd.HIGHLIGHTS, 1): add("spot%d_%d" % (i, c), spot(i - 1, col))
     add("seen0", seen(0)); add("seen1", seen(1)); add("tick", tick())
     for i in range(len(Wd.FRAMES)): add("frame%d" % (i + 1), frame(i))
+    settings_costumes(add)
+    for size in (1, 2):
+        for k, ch in enumerate(glyphs, 1):
+            if (size, ch) != (1, "$"): add("g%d_%d" % (size, k), glyph(ch, size))
+def settings_costumes(add):
+    """the moving parts of the Settings page; the pause screen shows them too"""
     for c, col in enumerate(Wd.HIGHLIGHTS, 1): add("rowbar%d" % c, rowbar(col))
     for i, (name, help_, opts) in enumerate(Wd.SETTINGS, 1):
         add("ctx_e%d" % i, context(name.upper(), help_))
         for v in range(11) if opts is None else range(1, len(opts) + 1): add("val%d_%d" % (i, v), value(i, v))
     add("ctx_e%d" % (NS + 1), context("RESET", "Puts all %d settings back to where they started." % NS))
-    for size in (1, 2):
-        for k, ch in enumerate(glyphs, 1):
-            if (size, ch) != (1, "$"): add("g%d_%d" % (size, k), glyph(ch, size))

@@ -35,6 +35,8 @@ async function open({ sb3 = build(), scale = 2 } = {}) {
     g.move = async (x, y) => { await g.call('mouse', x - W / 2, H / 2 - y, false); await g.step(2); };
     g.click = async (x, y) => { await g.move(x, y); await g.call('mouse', x - W / 2, H / 2 - y, true); await g.step(2); await g.call('mouse', x - W / 2, H / 2 - y, false); await g.step(2); await g.ready(); await g.step(8); };
     g.shot = async file => { fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true }); await page.evaluate(() => window.vm.renderer.draw()); await page.screenshot({ path: file }); return file; };
+    // pause the intro and choose a row of the pause screen (1 Resume, 2 Controls, 3 Settings, 4 Quit to menu)
+    g.pause = async (row = 0) => { await g.press('\t', 2, 3); for (let i = 1; i < row; i++) await g.press('ArrowDown', 2, 2); if (row) await g.press('Enter', 2, 3); };
     // a slow machine: every frame takes `ms` longer, so timed waits run out sooner than frame-counted fades
     g.slow = ms => page.evaluate(ms => { if (!window.lag) { const now = Date.now; window.lag = { sum: 0 }; Date.now = () => now() + window.lag.sum; } window.lag.ms = ms; }, ms);
     g.slowStep = n => page.evaluate(n => { for (let i = 0; i < n; i++) { window.lag.sum += window.lag.ms; window.gs.step(1); } }, n);

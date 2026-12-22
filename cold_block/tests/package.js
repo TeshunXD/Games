@@ -7,13 +7,26 @@ const { need, build, ROOT } = require('./session');
 const Packager = need('@turbowarp/packager');
 const JSZip = need('@turbowarp/jszip');
 
+// Runs in the packaged page. The player ignores Tab and the browser would move the focus with it, so it is caught here and passed on as the
+// tab character. A window that loses the focus never hears its keys go up, so they are let go for it.
+function keys() {
+    const send = (key, isDown) => window.vm.postIOData('keyboard', { key, isDown });
+    for (const type of ['keydown', 'keyup']) window.addEventListener(type, e => {
+        if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey) return;
+        e.preventDefault(); e.stopImmediatePropagation(); send('\t', type === 'keydown');
+    }, true);
+    window.addEventListener('blur', () => { for (const key of ['\t', 'w', 'a', 's', 'd', 'e', 'p', ' ', 'Shift', 'Enter', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) send(key, false); });
+}
+
 (async () => {
     const inFile = path.resolve(process.argv[2] || build());
     const outFile = path.resolve(process.argv[3] || inFile.replace(/\.sb3$/, '.html'));
-    const buf = fs.readFileSync(inFile);
+    const zip = await JSZip.loadAsync(fs.readFileSync(inFile)), project = JSON.parse(await zip.file('project.json').async('string')), stage = project.targets.find(t => t.isStage);
+    // Tab pauses here: the script below hands it to the game, and HasTab makes the prompts say so (gen/controls.py)
+    Object.values(stage.variables).find(v => v[0] === 'HasTab')[1] = 1;
+    const buf = await zip.file('project.json', JSON.stringify(project)).generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
     // the window title follows the game's name in gen/world.py
     const title = /^TITLE = "([^"]+)"/m.exec(fs.readFileSync(path.join(ROOT, 'gen', 'world.py'), 'utf8'))[1].toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
-    const stage = JSON.parse(await (await JSZip.loadAsync(buf)).file('project.json').async('string')).targets.find(t => t.isStage);
     const text = Object.values(stage.comments).find(c => /_twconfig_/.test(c.text)).text;
     const cfg = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
 
@@ -28,6 +41,7 @@ const JSZip = need('@turbowarp/jszip');
     o.appearance.background = '#121118'; o.appearance.accent = '#fcefc6';
     o.loadingScreen.text = 'Loading...';
     o.app.windowTitle = title; o.app.packageName = title.toLowerCase().replace(/\W+/g, '-');
+    o.custom.js = `(${keys})();`;
     const result = await p.package();
     fs.writeFileSync(outFile, result.data);
     console.log('packaged', path.relative(process.cwd(), outFile), (result.data.length / 1e6).toFixed(1) + ' MB', '"' + title + '"', o.stageWidth + 'x' + o.stageHeight, o.framerate + ' fps');
