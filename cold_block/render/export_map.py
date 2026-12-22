@@ -34,6 +34,16 @@ if f("flicker"):
 if f("canopy"): X0, X1, Y0, Y1 = St.CANOPY; cut(grade(load(tag + "canopy"), 1.0, scale=s, **LOOK), "canopy", 2, 1, X0 - .3, X1 + .3, Y0 - .2, Y1 + .8, St.PPM, St.PPM * C, 2, 80)
 if f("head"): h = load(tag + "head"); put(grade(h, .62, .5, .12, s), "head", 1.6 * St.PPM, 1.4 * St.PPM * C, 0, .4, 2)
 if f("street"): X0, X1, Y0, Y1 = St.STREET; p = St.PPM * St.FAR; a = load(tag + "street").copy(); q = a[..., :3].max(2, keepdims=True); a[..., :3] *= 2.2 / (1 + q / .16); cut(grade(a, 1.0, sat=.80, bloom=.0, scale=s, tint=(.88, .96, 1.10)), "street", 5, 2, X0, X1, Y0, Y1, p, p, 1.4, 74, False)
+# the signal mast, one picture for each phase, with the lit lamps' glow already round them
+if f("signal1"):
+    import gant_street as Gs
+    x0, y0, x1, y1 = Gs.SPAN; w, h = (x1 - x0) * St.PPM * St.FAR, (y1 - y0) * St.PPM * St.FAR
+    for i in range(1, 6):
+        g = grade(load("signal%d" % i), 1.0, 1.0, .10, 2, .006).astype(np.float32) / 255; Y, X = np.mgrid[0:g.shape[0], 0:g.shape[1]].astype(np.float32); lum = np.zeros(g.shape[:2] + (3,), np.float32)
+        for px, py, col in Gs.lit_at(i):
+            d = np.hypot(X - (px - x0) / (x1 - x0) * g.shape[1], Y - (y1 - py) / (y1 - y0) * g.shape[0]) / (St.PPM * St.FAR * 2); lum += np.array(col, np.float32) * ((.34 * np.exp(-(d / .34) ** 2) + .20 * np.exp(-(d / .85) ** 2)) * np.clip((1.9 - d) / .8, 0, 1))[..., None]
+        la = np.clip(lum.max(2, keepdims=True), 0, 1); lc = lum / np.maximum(la, 1e-4); a = g[..., 3:4]; c = np.clip(g[..., :3] + lum * .55, 0, 1); al = a + la * (1 - a); out = (c * a + lc * la * (1 - a)) / np.maximum(al, 1e-4)
+        put((np.concatenate([out, al], 2) * 255 + .5).astype(np.uint8), "signal%d" % i, w, h, (x0 + x1) / 2, (y0 + y1) / 2, 2, 86)
 # what a car throws on wet asphalt, drawn from its middle with the nose to the right: two overlapping cones, their glare on the road, the red behind
 for kind, ln in ((0, 4.85), (1, 8.30)):
     for brake in (0, 1):

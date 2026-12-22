@@ -70,11 +70,52 @@ const ok = (name, got, want) => { n++; const g = JSON.stringify(got), w = JSON.s
     // ---- settings reach the intro
     await g.setItem('Settings', 5, 2); await g.step(10); ok('reduced motion: no snow, steady lamp', [(await g.sprites('Air')).filter(s => s.clone && s.visible && /^flake/.test(s.costume)).length, await g.get('Bulb')], [0, 1]); await g.setItem('Settings', 5, 1);
     // ---- a car and the light it throws are two clones: both have to move every frame
-    const apart = await g.page.evaluate(() => { const at = {}; for (const t of window.vm.runtime.targets) if (t.sprite.name === 'Traffic' && !t.isOriginal && t.visible) { const n = t.getCurrentCostume().name; if (n === 'go' || n === 'stop') continue; const kind = n.startsWith('beam') ? 'beam' : 'car'; (at[kind] = at[kind] || []).push(Math.round(t.x) + ',' + Math.round(t.y)); } return [(at.beam || []).sort(), (at.car || []).sort()]; });
+    const apart = await g.page.evaluate(() => { const at = {}; for (const t of window.vm.runtime.targets) if (t.sprite.name === 'Traffic' && !t.isOriginal && t.visible) { const n = t.getCurrentCostume().name; if (n.startsWith('signal')) continue; const kind = n.startsWith('beam') ? 'beam' : 'car'; (at[kind] = at[kind] || []).push(Math.round(t.x) + ',' + Math.round(t.y)); } return [(at.beam || []).sort(), (at.car || []).sort()]; });
     ok('every car sits on its own headlights', apart[0], apart[1]);
-    // ---- traffic keeps its distance for two minutes
-    const crash = []; let most = 0; const LEN = await g.get('ModelLen'); for (let i = 0; i < 240; i++) { await g.step(15); const L = await g.get('CLane'), P = await g.get('CPos'), M = await g.get('CModel'); most = Math.max(most, L.filter(Boolean).length); for (let a = 0; a < 7; a++) for (let b = 0; b < a; b++) if (L[a] && L[a] === L[b] && Math.abs(P[a] - P[b]) < (LEN[M[a] - 1] + LEN[M[b] - 1]) / 2) crash.push([i, a, b]); }
-    ok('no car drives into another', crash.slice(0, 3), []); ok('there is traffic', most > 3, true);
+    // ---- Walt leaves. Marcus stands in every kind of place, runs at him, runs ahead of him, camps on the stairs: the two never touch, and Walt always gets down the stairs
+    // node intro.js old.sb3 shows these and the traffic checks failing on a build from before they existed
+    const leave = o => g.page.evaluate(async o => {
+        const G = window.gs, draw = vm.renderer.draw, down = {}; vm.renderer.draw = () => {}; const key = (k, d) => { if (!!down[k] !== d) { down[k] = d; d ? G.keyDown(k) : G.keyUp(k); } }; let seed = o.seed || 1, goal = null; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+        G.setItem('PX', 1, o.m[0]); G.setItem('PY', 1, o.m[1]); G.setItem('PX', 2, o.w[0]); G.setItem('PY', 2, o.w[1]); G.setItem('PGh', 2, 0); G.set('Way', o.w[0] > 32.1 ? 1 : 2); G.set('VX', 0); G.set('VY', 0);
+        const has = n => { try { return G.get(n); } catch (e) { return null; } }, trail = []; let f = 0, close = 9, at = null, wall = null, helped = false, paced = 0; const S = ['SolX0', 'SolY0', 'SolX1', 'SolY1'].map(n => G.get(n));
+        for (; f < 1800 && G.get('PGh')[1] < 97; f++) {
+            const X = G.get('PX'), Y = G.get('PY'); if (o.lag) window.lag.sum += o.lag;
+            if (o.bot === 'ahead') goal = [X[1] - 1.2, Y[1]]; if (o.bot === 'stairs') goal = [4.7, 1.17]; if (o.bot === 'at him') goal = [X[1], Y[1]]; if (o.bot === 'about' && f % 25 === 0) goal = [X[1] - 3 + 5 * rnd(), .5 + 2.9 * rnd()];
+            if (goal) { key('ArrowRight', goal[0] - X[0] > .1); key('ArrowLeft', X[0] - goal[0] > .1); key('ArrowUp', goal[1] - Y[0] > .1); key('ArrowDown', Y[0] - goal[1] > .1); }
+            await G.step(1); const x = G.get('PX'), y = G.get('PY'), d = Math.hypot((x[0] - x[1]) / 1.05, (y[0] - y[1]) / 1.2);           // 1.05 m beside, 1.2 m above or below: where the two pictures begin to touch
+            helped = helped || !!has('Aside'); trail.push([x[1], y[1]]); const far = (i, j) => Math.hypot(trail[i][0] - trail[j][0], trail[i][1] - trail[j][1]); if (!o.bot && f > 30) { let steps = 0; for (let i = f - 29; i <= f; i++) steps += far(i, i - 1); paced += steps > .8 && far(f, f - 30) < .35; }      // walking on the spot
+            if (d < close) { close = d; at = [f, x, y]; } if (S[0].some((_, i) => x[0] > S[0][i] + 1e-6 && x[0] < S[2][i] - 1e-6 && y[0] > S[1][i] + 1e-6 && y[0] < S[3][i] - 1e-6)) wall = [x[0], y[0]];
+        }
+        for (const k in down) key(k, false); await G.step(4); let free = false; const end = ['IS', 'Paused', 'Aside', 'Wait', 'Way', 'PX', 'PY'].map(has);
+        for (const k of ['ArrowLeft', 'ArrowRight', 'ArrowUp']) { const x0 = G.get('PX')[0], y0 = G.get('PY')[0]; G.keyDown(k); await G.step(15); G.keyUp(k); await G.step(4); free = free || Math.abs(G.get('PX')[0] - x0) + Math.abs(G.get('PY')[0] - y0) > .3; } vm.renderer.draw = draw;
+        return { gone: f < 1800, touched: close < .999 && [close, at], wall, free, helped, paced, seconds: f / 30, end };
+    }, o);
+    const blocked = []; let runs = 0, longest = 0; const tryLeave = async o => { const r = await leave(o); runs++; longest = Math.max(longest, r.seconds); if (!r.gone || r.touched || r.wall || !r.free || r.paced || (o.open && r.helped)) blocked.push([o, r]); };
+    await put(33.2, 2.7); await tryLeave({ m: [33.2, 2.7], w: [34.75, 2.62], open: 1 });                                                                               // the way the talk leaves them
+    for (const [x, ys] of [[4.7, [.5, 1.2, 2, 2.7, 3.3]], [5.6, [.5, 1.4, 2.4]], [6.8, [1, 2.3, 3]], [13, [1.4, 2.3, 2.6, 3.3]], [18, [1.4, 2.3, 2.7]], [27.8, [1, 2.2]], [31, [2, 2.4, 2.66, 3, 3.35]], [32.3, [1.2, 2.2, 2.9]]]) for (const y of ys) await tryLeave({ m: [x, y], w: [Math.min(34.75, x + 2.6), 2.28] });
+    for (const [x, y] of [[13, 2.1], [24.1, 2.1], [8.5, 2.6]]) await tryLeave({ m: [x, y], w: [x + 3, 2.28], open: 1 });                                          // room to go round: he does, and the controls stay with the player
+    for (const bot of ['ahead', 'stairs', 'at him']) for (const x of [34.75, 20, 9]) await tryLeave({ m: [x - 1.6, 2.6], w: [x, 2.28], bot });
+    for (let k = 1; k < 7; k++) await tryLeave({ m: [31, 2.6], w: [34.75, 2.62], bot: 'about', seed: k * 7919 });
+    await g.slow(0); for (const [x, y] of [[33.2, 2.7], [31, 2.6], [4.8, 1.2]]) await tryLeave({ m: [x, y], w: [Math.min(34.75, x + 2.6), 2.4], lag: 90 });
+    ok('Walt and Marcus never touch, Walt always leaves, Marcus is free again (' + runs + ' tries, longest ' + longest.toFixed(0) + ' s)', blocked.slice(0, 4), []);
+
+    // ---- traffic: every frame for six minutes, then two at about eight frames a second. Bodies are measured as drawn, mirrors included
+    const watch = (frames, lag) => g.page.evaluate(async ([frames, lag]) => {
+        const G = window.gs, R = vm.renderer, draw = R.draw, bad = { overlap: [], redRun: [], lamp: [], twice: [], beam: [] }, note = (k, v) => { if (bad[k].length < 4) bad[k].push(v); }, get = n => { try { return G.get(n); } catch (e) { return null; } };
+        R.draw = () => {}; const LX = G.get('LnX'), LY = G.get('LnY'), DX = G.get('LnDX'), DY = G.get('LnDY'), STOP = G.get('LnStop'), LEN = G.get('ModelLen'), nose = {}, last = {}, was = {}, held = new Set(), seen = new Set(), side = {}; let count = 0; const kind = m => m === 4 ? 3 : m;
+        for (let i = 0; i < frames; i++) {
+            if (lag) window.lag.sum += lag; await G.step(1); const L = G.get('CLane'), P = G.get('CPos'), M = G.get('CModel'), V = G.get('CV'), sig = get('Sig'), clock = Math.round(G.get('Clock')), drawn = [], all = vm.runtime.targets.filter(t => t.sprite.name === 'Traffic' && !t.isOriginal && t.visible);
+            all.forEach((t, z) => { const n = t.getCurrentCostume().name, v = Object.values(t.variables).find(v => v.name === 'C').value - 1; if (/^car/.test(n)) { const b = R.getBounds(t.drawableID); drawn.push([v, b.left, b.right, b.bottom, b.top]); count += b.right > -480 && b.left < 480 && b.top > -270 && b.bottom < 270; }
+                if (/^signal/.test(n)) { side.signal = 1; if (n !== 'signal' + (sig === 6 ? 3 : sig)) note('lamp', [clock, n, sig]); } if (/^beam/.test(n) && all.some(c => /^car/.test(c.getCurrentCostume().name) && R._drawList.indexOf(c.drawableID) < R._drawList.indexOf(t.drawableID))) note('beam', [clock, v]); });
+            for (let a = 0; a < drawn.length; a++) for (let b = 0; b < a; b++) { const p = drawn[a], q = drawn[b]; if (Math.min(p[2], q[2]) - Math.max(p[1], q[1]) > 0 && Math.min(p[4], q[4]) - Math.max(p[3], q[3]) > 0) note('overlap', [clock, 'lanes', L[p[0]], L[q[0]], 'models', M[p[0]], M[q[0]]]); }
+            seen.add(sig); for (let c = 0; c < L.length; c++) { if (!L[c]) { delete nose[c]; delete was[c]; continue; } const l = L[c] - 1, f = P[c] + LEN[M[c] - 1] / 2, red = l < 2 ? sig > 2 : sig < 4 || sig === 6; if (nose[c] < STOP[l] + .04 && f > STOP[l] + .06 && red) note('redRun', [clock, l + 1, sig]); if (red && V[c] < .05 && STOP[l] - f < .3) held.add(l + 1); nose[c] = f;
+                const at = l < 2 ? LX[l] + DX[l] * P[c] : LY[l] + DY[l] * P[c]; for (const mark of l < 2 ? [2, 20, 35, 46] : [-5, 3]) { const id = (l < 2 ? 'x' : 'y') + mark; if (was[c] !== undefined && (was[c] - mark) * (at - mark) <= 0 && was[c] !== mark) { const k = kind(M[c]); if (last[id] === k) note('twice', [clock, id, k]); last[id] = k; } } was[c] = at; }
+        }
+        R.draw = draw; return { bad, mean: count / frames, held: [...held].sort(), seen: [...seen].sort(), signal: side.signal };
+    }, [frames, lag]);
+    await put(35.4, 2.6); const none = { overlap: [], redRun: [], lamp: [], twice: [], beam: [] }, day = await watch(10800, 0); ok('six minutes of traffic: no bodies overlap, nobody runs a red, the lamps match, no model twice in a row', day.bad, none);
+    ok('cars wait at the line in every lane, all six phases come round, the mast is there', [day.held, day.seen, day.signal], [[1, 2, 3, 4], [1, 2, 3, 4, 5, 6], 1]); ok('there is traffic', day.mean > 2, true);
+    ok('the same at a low frame rate', (await watch(960, 90)).bad, none);
     ok('runtime errors', [await g.errors(), g.pageErrors], [[], []]);
     console.log(fails ? fails + ' of ' + n + ' checks FAILED' : 'all ' + n + ' checks passed', '| clones', await g.cloneCount()); await g.close(); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
