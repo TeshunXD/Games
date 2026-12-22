@@ -29,15 +29,15 @@ lst("LampX", [l[0] for l in Sn.LAMPS]); lst("LampY", [l[1] for l in Sn.LAMPS]); 
 lst("SpotX", [s[0] for s in Sn.SPOTS]); lst("Checked", [0] * len(Sn.SPOTS)); lst("Marked", [0] * len(Sn.SPOTS)); FAILING = 5                     # the lamp that flickers
 lst("TalkShrug", [t[2] for t in Wd.TALK])
 # Marcus is person 1, Walt person 2
-for n, v in (("PX", (33.2, 34.75)), ("PY", (2.7, 2.62)), ("PH", (0, 180)), ("PPose", ("s1", "s1")), ("PL", (1, 1)), ("PSx", (0, 0)), ("PSy", (0, 0)), ("PGh", (0, 100)), ("PStep", (0, 0))): lst(n, v)
-HOME = {"PX": (33.2, 34.75), "PY": (2.7, 2.62), "PH": (0, 180), "PPose": ("s1", "s1"), "PGh": (0, 0), "PStep": (0, 0)}
-WALT_WAY = [(32.0, 2.2), (6.9, 2.28), (5.2, 1.17), (1.6, 1.17)]                                            # past the tool trolley, along the platform, to the top of the stairs, down
+for n, v in (("PX", (34.0, 35.55)), ("PY", (2.7, 2.62)), ("PH", (0, 180)), ("PPose", ("s1", "s1")), ("PL", (1, 1)), ("PSx", (0, 0)), ("PSy", (0, 0)), ("PGh", (0, 100)), ("PStep", (0, 0))): lst(n, v)
+HOME = {"PX": (34.0, 35.55), "PY": (2.7, 2.62), "PH": (0, 180), "PPose": ("s1", "s1"), "PGh": (0, 0), "PStep": (0, 0)}
+WALT_WAY = [(31.7, 2.62), (6.9, 2.28), (5.2, 1.17), (1.6, 1.17)]                                            # past the work lamp and the tool trolley, along the platform, to the top of the stairs, down
 lst("WayX", [p[0] for p in WALT_WAY]); lst("WayY", [p[1] for p in WALT_WAY])
 for n, v in (("IT", 0), ("DT", 1), ("Clock", 0), ("Paused", 0), ("CamX", 30), ("CamY", 3.8), ("VX", 0), ("VY", 0), ("MovX", 0), ("MovY", 0), ("Pace", 0), ("Lead", 0), ("NX", 0), ("NY", 0), ("Ok", 0), ("Go1", 0), ("Turn", 0),
              ("Line", 0), ("Near", 0), ("Found", 0), ("Quiet", 0), ("Way", 0), ("Bulb", 1), ("RoofG", 0), ("Awake", 0), ("Fixed", 0), ("LitG", 100),
              ("Word", ""), ("Hint", ""), ("Black", 0), ("Card", ""), ("Tap", 0), ("TapWas", 0), ("Q", 0), ("R", 0), ("S", 0), ("Warm", 0), ("Foot", 0),
              ("Wire", 1), ("Post", 1), ("Hold", ""), ("EndX", 0), ("EndY", 0), ("Left", 4), ("BadRow", 0), ("BadT", 0)): st.var(n, v)
-for n in ("Gap", "Side", "Wait", "Aside", "Aim", "Walk", "Best", "Met", "Went", "Sig", "SigT", "InBox", "Room"): st.var(n, 0)
+for n in ("Gap", "Side", "Wait", "Aside", "Aim", "Walk", "Best", "Met", "Went", "Sig", "SigT", "InBox", "Room", "Slip", "MovS"): st.var(n, 0)
 lst("WireDone", [0] * 4); lst("PostOf", [1, 2, 3, 4]); lst("WireAt", [1, 2, 3, 4])
 sfx3 = lambda n: [setv("SfxName", n), bcast("Station Sfx")]
 to_scene = lambda s: [setv("IS", s), setv("IT", 0)]
@@ -53,6 +53,13 @@ define(st, "can stand", ["x", "y"], [call("free spot", Arg("x"), Arg("y")),
     if_(and_(eq(V("Ok"), 1), lt(item("PGh", 2), 97)), [                                                      # Walt is solid too, but never a trap: stepping away from him always works
         call("gap to", 2, item("PX", 1), item("PY", 1)), setv("R", V("Gap")), call("gap to", 2, Arg("x"), Arg("y")), if_(and_(lt(V("Gap"), 1), lt(V("Gap"), V("R"))), [setv("Ok", 0)])])])
 SPEED = 2.7; RUN = 4.4                                                                                      # metres a second
+assert all(min(x1 - x0, y1 - y0) > RUN * 3 / 30 for x0, y0, x1, y1 in Sn.SOLIDS)                             # the longest step (three frames at a run) cannot jump over anything
+# Walking straight at the side of a post, he goes round it: the nearest clear line within reach to one side, at walking pace.  mx, my = the step that was blocked, sx, sy = which way is sideways
+define(st, "slip", ["mx", "my", "sx", "sy", "reach"], [setv("Slip", 0), call("free spot", add(V("NX"), Arg("mx")), add(V("NY"), Arg("my"))), if_(eq(V("Ok"), 1), [stop_script()]),              # that was Walt, not a thing
+    setv("I", 1), repeat(6, [setv("Gap", mul(div(floor(div(add(V("I"), 1), 2)), 3), Arg("reach"))), setv("R", sub(mul(mod(V("I"), 2), 2), 1)),
+        call("free spot", add(add(V("NX"), Arg("mx")), mul(Arg("sx"), mul(V("Gap"), V("R")))), add(add(V("NY"), Arg("my")), mul(Arg("sy"), mul(V("Gap"), V("R"))))),
+        if_(eq(V("Ok"), 1), [low("Gap", mul(V("Pace"), V("S"))), setv("Gap", mul(V("Gap"), V("R"))), setv("MovS", V("Gap")), call("can stand", add(V("NX"), mul(Arg("sx"), V("MovS"))), add(V("NY"), mul(Arg("sy"), V("MovS")))),
+            if_(eq(V("Ok"), 1), [chv("NX", mul(Arg("sx"), V("MovS"))), chv("NY", mul(Arg("sy"), V("MovS"))), setv("Slip", 1), stop_script()])]), chv("I", 1)])])
 STRIDE = 1.95                                                                                                # metres per full step cycle
 define(st, "turn to", ["who", "heading", "rate"], [                                                          # shortest way round
     setv("Turn", sub(mod(add(sub(Arg("heading"), item("PH", Arg("who"))), 540), 360), 180)), replace("PH", Arg("who"), mod(add(item("PH", Arg("who")), mul(V("Turn"), Arg("rate"))), 360))])
@@ -70,8 +77,10 @@ define(st, "walk marcus", [], [
     setv("Q", mul(.24, V("DT"))), low("Q", 1), ease("VX", mul(V("MovX"), V("Pace")), V("Q")), ease("VY", mul(V("MovY"), V("Pace")), V("Q")),       # a short lean into the first step and out of the last
     if_(eq(V("Aside"), 1), [call("step aside")]), setv("Walk", V("R")),
     setv("NX", item("PX", 1)), setv("NY", item("PY", 1)), setv("S", div(V("DT"), 30)),
-    call("can stand", add(V("NX"), mul(V("VX"), V("S"))), V("NY")), ifelse(eq(V("Ok"), 1), [chv("NX", mul(V("VX"), V("S")))], [setv("VX", 0)]),
-    call("can stand", V("NX"), add(V("NY"), mul(V("VY"), V("S")))), ifelse(eq(V("Ok"), 1), [chv("NY", mul(V("VY"), V("S")))], [setv("VY", 0)]),
+    call("can stand", add(V("NX"), mul(V("VX"), V("S"))), V("NY")), ifelse(eq(V("Ok"), 1), [setv("Slip", 0), chv("NX", mul(V("VX"), V("S")))], [
+        setv("Slip", 0), if_(ands(eq(V("Aside"), 0), gt(absv(V("MovX")), .5)), [setv("R", 1), if_(lt(V("MovY"), -.3), [setv("R", -1)]), call("slip", mul(V("VX"), V("S")), 0, 0, V("R"), .42)]), if_(eq(V("Slip"), 0), [setv("VX", 0)])]),
+    ifelse(eq(V("Slip"), 1), [setv("VY", 0)], [call("can stand", V("NX"), add(V("NY"), mul(V("VY"), V("S")))), ifelse(eq(V("Ok"), 1), [chv("NY", mul(V("VY"), V("S")))], [
+        if_(ands(eq(V("Aside"), 0), lt(absv(V("MovX")), .3), gt(absv(V("MovY")), .5)), [call("slip", 0, mul(V("VY"), V("S")), 1, 0, .2)]), if_(eq(V("Slip"), 0), [setv("VY", 0)])])]),
     setv("Go1", sqrt(add(mul(sub(V("NX"), item("PX", 1)), sub(V("NX"), item("PX", 1))), mul(sub(V("NY"), item("PY", 1)), sub(V("NY"), item("PY", 1)))))), replace("PX", 1, V("NX")), replace("PY", 1, V("NY")),
     if_(gt(V("Walk"), 0), [call("heading of", V("MovX"), V("MovY")), call("turn to", 1, V("Q"), .32)]),
     ifelse(gt(V("Go1"), .012), [call("stride", 1, V("Go1"), 1)], [call("stand", 1)])])
@@ -79,10 +88,12 @@ define(st, "heading of", ["dx", "dy"], [ifelse(eq(Arg("dx"), 0), [ifelse(gt(Arg(
 define(st, "stand", ["who"], [ifelse(lt(mod(add(V("Clock"), mul(Arg("who"), 1.3)), 3.4), 1.6), [replace("PPose", Arg("who"), "s2")], [replace("PPose", Arg("who"), "s1")])])
 # Walt on his way out. He walks round Marcus on the side that has room. Where the two cannot pass (beside the tool trolley, at the top of the
 # stairs) he stops and waits, and after a moment Marcus steps over to the train and lets him by. So whatever the player does, Walt gets home.
-PATIENCE = 2.4; LET_BY = 3.34; PASS = 2.05                                                                                # seconds; where Marcus stands to let him by; the line Walt then takes, clear of Marcus and of everything along the railing
+NARROW = lambda: ands(gt(item("PX", 1), 31.05), lt(item("PX", 1), 33.95))                                    # beside the work lamp there is no room for two, even along the edge
+PATIENCE = 2.4; LET_BY = 3.36; PASS = 2.05                                                                               # seconds; where Marcus stands to let him by; the line Walt then takes, clear of Marcus and of everything along the railing
 define(st, "step aside", [], [                                                                               # Marcus walks himself: north to the edge, or first away from Walt if Walt is in the way of that
     setv("MovX", 0), setv("MovY", 0), setv("S", sub(LET_BY, item("PY", 1))), if_(gt(V("S"), .02), [low("S", div(V("DT"), 15)), setv("MovY", 1), call("can stand", item("PX", 1), add(item("PY", 1), V("S"))),
-        if_(eq(V("Ok"), 0), [setv("MovY", 0), ifelse(lt(item("PX", 1), item("PX", 2)), [setv("MovX", -1)], [setv("MovX", 1)]), call("can stand", add(item("PX", 1), mul(V("MovX"), V("S"))), item("PY", 1)), if_(eq(V("Ok"), 0), [setv("MovX", 0), setv("Aside", 2)])])]),
+        if_(eq(V("Ok"), 0), [setv("MovY", 0), ifelse(and_(lt(item("PX", 1), item("PX", 2)), gt(item("PX", 1), 4.94)), [setv("MovX", -1)], [setv("MovX", 1)]), call("can stand", add(item("PX", 1), mul(V("MovX"), V("S"))), item("PY", 1)), if_(eq(V("Ok"), 0), [setv("MovX", 0), setv("Aside", 2)])])]),
+    if_(ands(le(V("S"), .02), NARROW()), [setv("S", div(V("DT"), 15)), setv("MovX", -1), call("can stand", sub(item("PX", 1), V("S")), item("PY", 1)), if_(eq(V("Ok"), 0), [setv("MovX", 0), setv("Aside", 2)])]),                    # and on along the train until the lamp is behind him
     setv("R", add(absv(V("MovX")), V("MovY"))), setv("S", mul(V("S"), div(30, V("DT")))), setv("VX", mul(V("MovX"), V("S"))), setv("VY", mul(V("MovY"), V("S"))),
     if_(eq(V("R"), 0), [call("heading of", sub(item("PX", 2), item("PX", 1)), sub(item("PY", 2), item("PY", 1))), call("turn to", 1, V("Q"), .2)])])
 define(st, "walt spot", ["x", "y"], [call("free spot", Arg("x"), Arg("y")), if_(lt(Arg("y"), .8), [setv("Ok", 0)]), if_(and_(lt(Arg("x"), 5.4), lt(absv(sub(Arg("y"), 1.17)), .25)), [setv("Ok", 1)])])      # the stairs are open to him, the slot behind the trolley is not
@@ -107,7 +118,7 @@ define(st, "walk walt", [], [if_(and_(gt(V("Way"), 0), le(V("Way"), len(WALT_WAY
             ifelse(ands(gt(V("Way"), 2), lt(item("PX", 1), 6.1), lt(item("PY", 1), 2.6)), [setv("Walk", "")], [call("find way"), if_(and_(lt(V("Way"), 3), not_(eq(V("Walk"), ""))), [
                 ifelse(and_(not_(eq(V("Went"), "")), lt(cos(sub(V("Walk"), V("Went"))), -.7)), [setv("Walk", "")], [setv("Went", V("Walk"))])])])],      # having to turn back means there is no way: he stands and waits rather than pacing about
         [setv("Went", ""), setv("Side", 0), if_(lt(V("Way"), 3), [setv("Side", -1), call("find way"), setv("Side", 0)])]),
-    if_(gt(V("Aside"), 0), [ifelse(lt(item("PY", 1), LET_BY - .03), [setv("Walk", "")], [if_(lt(V("Way"), 3), [setv("MovY", sub(PASS, item("PY", 2))), call("heading of", mul(-1.2, lt(absv(V("MovY")), .08)), V("MovY")), setv("Walk", V("Q"))])]), if_(eq(V("Aside"), 2), [setv("Walk", 0), setv("Aside", 1)])]),       # Marcus has no room to step aside: back off a little, the way he came
+    if_(gt(V("Aside"), 0), [ifelse(or_(lt(item("PY", 1), LET_BY - .03), NARROW()), [setv("Walk", "")], [if_(lt(V("Way"), 3), [setv("MovY", sub(PASS, item("PY", 2))), if_(and_(gt(item("PX", 2), 31.95), lt(item("PX", 2), 33.1)), [setv("MovY", sub(2.47, item("PY", 2)))]), if_(gt(absv(V("MovY")), .02), [low("S", absv(V("MovY")))]), call("heading of", mul(-1.2, lt(absv(V("MovY")), .02)), V("MovY")), setv("Walk", V("Q"))])]), if_(eq(V("Aside"), 2), [ifelse(and_(lt(absv(sub(item("PX", 2), item("PX", 1))), .9), lt(item("PY", 2), item("PY", 1))), [setv("Walk", 270)], [setv("Walk", 0)]), setv("Aside", 1)])]),       # Marcus has no room to step aside: back off a little, the way he came, or towards the railing if he stands right behind Marcus
     if_(and_(gt(V("Wait"), PATIENCE), and_(eq(V("Aside"), 0), scene("w"))), [setv("Aside", 1)]),
     setv("Ok", 0), if_(not_(eq(V("Walk"), "")), [if_(eq(V("Way"), len(WALT_WAY)), [setv("S", mul(V("S"), .6))]),
         setv("NX", add(item("PX", 2), mul(V("S"), cos(V("Walk"))))), setv("NY", add(item("PY", 2), mul(V("S"), sin(V("Walk"))))), call("gap to", 1, item("PX", 2), item("PY", 2)), setv("R", V("Gap")), call("gap to", 1, V("NX"), V("NY")),
@@ -125,7 +136,7 @@ define(st, "light", ["who"], [setv("R", .55), setv("NX", 0), setv("NY", 0), setv
 
 # ================ the camera ================
 define(st, "camera", ["rate"], [
-    setv("Q", item("PX", 1)), if_(full_motion(), [chv("Q", mul(V("VX"), .55))]), if_(scene("d"), [setv("Q", 34.2)]), if_(scene("b"), [setv("Q", 14.8)]),
+    setv("Q", item("PX", 1)), if_(full_motion(), [chv("Q", mul(V("VX"), .55))]), if_(scene("d"), [setv("Q", 35)]), if_(scene("b"), [setv("Q", 14.8)]),
     high("Q", Sn.CAM_X[0]), low("Q", Sn.CAM_X[1]), ease("CamX", V("Q"), Arg("rate")),
     setv("Q", add(Sn.CAM_Y[0], mul(sub(item("PY", 1), Sn.WALK[2]), (Sn.CAM_Y[1] - Sn.CAM_Y[0]) / (Sn.WALK[3] - Sn.WALK[2])))), ease("CamY", V("Q"), Arg("rate"))])
 
@@ -176,7 +187,7 @@ done_talking = [setv("Way", 1), setv("Word", ""), setv("Quiet", 0), call("object
 define(st, "scene title", [], [
     setv("Q", sub(1, div(V("IT"), 1.6))), high("Q", 0), volume(mul(mul(item("Settings", MUSIC), 7), V("Q"))),                # the menu's music makes way for the street
     # the whole map passes behind the closed title card once, so nothing has to load later in view
-    ifelse(lt(V("Warm"), 40), [chv("Warm", 1), setv("CamX", add(10.7, mul(floor(div(V("Warm"), 8)), 6.2))), if_(eq(V("Warm"), 40), [setv("CamX", 34.2), setv("Hint", "keys_title")])],
+    ifelse(lt(V("Warm"), 40), [chv("Warm", 1), setv("CamX", add(10.7, mul(floor(div(V("Warm"), 8)), 6.2))), if_(eq(V("Warm"), 40), [setv("CamX", 35), setv("Hint", "keys_title")])],
         [if_(or_(press(), or_(eq(V("Act"), 6), gt(V("IT"), 6))), [*to_scene("d"), setv("Hint", ""), setv("Line", 0), volume(0)])])])
 define(st, "scene talk", [], [
     ease("Black", 100, .10), call("stand", 1), call("stand", 2),
@@ -342,13 +353,13 @@ actor_sprite("Marks", 10, mark_art, [
         [ifelse(gt(V("Awake"), sub(V("K"), 8)), [show()], [hide()])])])],
     [setv("Gh", 100), if_(gt(V("K"), 7), [costume("call")])])
 
-# ---- the canopy, which fades while he is under it, and the lamp heads on their posts
-CAN_ = numbered("canopy"); POSTS = [(i + 1, l) for i, l in enumerate(Sn.LAMPS) if l[5] != "c"]; lst("HeadX", [l[0] for _, l in POSTS]); lst("HeadN", [i for i, _ in POSTS])
-def roof_art(t): t.var("X", 0); tile_costumes(t, CAN_); w, h = Ai.INDEX["head"][:2]; t.costume("head", Ai.picture("head", w, h), w / 2, h / 2)
-actor_sprite("Canopy", len(CAN_) + len(POSTS), roof_art, [ifelse(gt(V("K"), len(CAN_)),
-    [gotoxy(mul(sub(item("HeadX", sub(V("K"), len(CAN_))), V("CamX")), PX), mul(sub(1.5 + Ai.INDEX["head"][3], V("CamY")), PY)), if_(eq(item("HeadN", sub(V("K"), len(CAN_))), FAILING), [seteff("BRIGHTNESS", mul(-55, sub(1, V("Bulb"))))]), show()],
-    put_tile("Canopy", PX, PY, [ifelse(scene("t"), [seteff("GHOST", 0)], [seteff("GHOST", V("RoofG"))])]))],
-    [costume(V("K")), setsize(ZM), if_(gt(V("K"), len(CAN_)), [costume("head")])])
+# ---- the canopy, which fades while he is under it, the lamp posts with their arms, and the lamp heads on them. All of it over the people: whoever is on the platform is behind a post or under its arm
+CAN_ = numbered("canopy"); OVER = CAN_ + numbered("post"); POSTS = [(i + 1, l) for i, l in enumerate(Sn.LAMPS) if l[5] != "c"]; lst("HeadX", [l[0] for _, l in POSTS]); lst("HeadN", [i for i, _ in POSTS])
+def roof_art(t): t.var("X", 0); tile_costumes(t, OVER); w, h = Ai.INDEX["head"][:2]; t.costume("head", Ai.picture("head", w, h), w / 2, h / 2)
+actor_sprite("Canopy", len(OVER) + len(POSTS), roof_art, [ifelse(gt(V("K"), len(OVER)),
+    [gotoxy(mul(sub(item("HeadX", sub(V("K"), len(OVER))), V("CamX")), PX), mul(sub(1.5 + Ai.INDEX["head"][3], V("CamY")), PY)), if_(eq(item("HeadN", sub(V("K"), len(OVER))), FAILING), [seteff("BRIGHTNESS", mul(-55, sub(1, V("Bulb"))))]), show()],
+    put_tile("Canopy", PX, PY, [ifelse(or_(scene("t"), gt(V("K"), len(CAN_))), [seteff("GHOST", 0)], [seteff("GHOST", V("RoofG"))])]))],
+    [costume(V("K")), setsize(ZM), if_(gt(V("K"), len(OVER)), [costume("head")])])
 
 # ---- the air: snow between the camera and the ground, and breath
 FLAKES = 22
