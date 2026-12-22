@@ -1,0 +1,58 @@
+name: Jockstar UI
+on:
+  push:
+    paths:
+      - "Jockstar/src/Jockstar.Launcher/**"
+      - ".github/workflows/jockstar-ui.yml"
+permissions:
+  contents: read
+concurrency:
+  group: jockstar-ui-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+jobs:
+  ui:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Jockstar
+            .github
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-ui-${{ hashFiles('Jockstar/src/Jockstar.Launcher/*.csproj', 'Jockstar/src/Jockstar.Core/*.csproj') }}
+          restore-keys: nuget-ui-
+      - name: Build release configuration
+        run: dotnet publish Jockstar/src/Jockstar.Launcher -c Release -o out/release -v m
+      - name: Build with fixtures
+        run: dotnet publish Jockstar/src/Jockstar.Launcher -c Release -p:Fixtures=true -p:IntermediateOutputPath=obj/fixtures/ -o out/fixtures -v m
+      - name: Render pages
+        shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          Start-Sleep 2
+          New-Item -ItemType Directory -Force shots | Out-Null
+          $env:JOCKSTAR_FIXTURES = "1"
+          $env:JOCKSTAR_FIXTURE_ART = "$PWD\Jockstar\games"
+          $env:JOCKSTAR_SHOTS = "$PWD\shots"
+          $env:JOCKSTAR_DATA = "$PWD\data"
+          $p = Start-Process out/fixtures/JockstarLauncher.exe -PassThru
+          if (-not $p.WaitForExit(600000)) { $p.Kill(); "timeout" | Out-File shots/timeout.txt }
+          "exit code $($p.ExitCode)"
+          Get-ChildItem data -Recurse -Filter *.log -ErrorAction SilentlyContinue | Get-Content -Tail 60
+          Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-12)} -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'JockstarLauncher' } | Select-Object -First 3 | ForEach-Object { $_.Message }
+          (Get-ChildItem shots -Filter *.png).Count
+          if ((Get-ChildItem shots -Filter *.png).Count -lt 20 -or $p.ExitCode -ne 0) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jockstar-ui-screenshots
+          path: shots
+          if-no-files-found: warn
