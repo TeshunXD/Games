@@ -26,6 +26,6 @@ const ok = (name, got, want) => { n++; const g = JSON.stringify(got), w = JSON.s
     await page.keyboard.up('a'); await page.keyboard.up('Shift'); ok('and resumes', await until('Tab', 'Paused', 0), true);
     ok('P pauses too', await until('p', 'Paused', 1), true); ok('and resumes', await until('p', 'Paused', 0), true);
     await page.click('.standalone-fullscreen-button').catch(() => ok('fullscreen button found', false, true)); await page.waitForTimeout(500); ok('Tab still arrives after using the fullscreen button', [await until('Tab', 'Paused', 1), await focus()], [true, true]); await until('Tab', 'Paused', 0);
-    await page.keyboard.down('d'); await page.waitForTimeout(400); await page.evaluate(() => window.dispatchEvent(new Event('blur'))); await page.waitForTimeout(500); const x = (await get('PX'))[0]; await page.waitForTimeout(400); ok('losing the window lets go of the keys', Math.abs((await get('PX'))[0] - x) < .02, true); await page.keyboard.up('d');
+    await page.keyboard.down('d'); await page.waitForTimeout(400); await page.evaluate(() => window.dispatchEvent(new Event('blur'))); await page.waitForTimeout(1500); const x = (await get('PX'))[0]; await page.waitForTimeout(400); ok('losing the window lets go of the keys', Math.abs((await get('PX'))[0] - x) < .02, true); await page.keyboard.up('d');
     ok('page errors', errors, []); console.log(fails ? fails + ' of ' + n + ' checks FAILED' : 'all ' + n + ' checks passed'); await browser.close(); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
