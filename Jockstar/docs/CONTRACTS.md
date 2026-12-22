@@ -59,7 +59,7 @@ Offline policy: a license works offline until `offlineUntil` (30 days), and the 
 
 Auth: `Authorization: Bearer <access>`. Access token lives 15 min, the refresh token 30 days and rotates on each use (reuse of an old one revokes the session).
 Errors: `{error:{code, message}}` with a correct HTTP status. Lists are paged as `{items:[], nextCursor}`.
-Password handling: the client sends `authKey` = base64(PBKDF2-HMAC-SHA256(password, salt = "jockstar:v1:"+username lowercased, 600000 iterations, 32 bytes)). The server hashes it again with a random salt (PBKDF2 100000, the Workers limit). The server never sees the password. Usernames: `^[a-zA-Z0-9_]{3,20}$`, unique without case, permanent.
+Password handling: the client sends `authKey` = base64(PBKDF2-HMAC-SHA256(password, salt = "jockstar:v1:"+username lowercased, 600000 iterations, 32 bytes)). The server hashes it again with a random salt (PBKDF2 10000, which fits the free Workers CPU limit). The server never sees the password. Usernames: `^[a-zA-Z0-9_]{3,20}$`, unique without case, permanent.
 
 | Method and path | Body -> Response |
 |---|---|
@@ -95,6 +95,8 @@ Password handling: the client sends `authKey` = base64(PBKDF2-HMAC-SHA256(passwo
 | GET /messages/{userId}?cursor= , POST /messages/{userId} `{text}` | -> `{items:[{id, fromUserId, text, sentAt}]}` newest first / item. Friends only |
 | GET /ws (Bearer or `?ticket=` from POST /ws-ticket) | WebSocket. Client sends `{t:"presence", state, gameId, text}`. Server sends `{t:"presence", userId, state, gameId, text}`, `{t:"message", message}`, `{t:"friends"}` (reload the list) |
 | GET /launcher/update?channel=&version= | -> Envelope or 204 |
+
+Clarifications: presence is nested as `presence:{state,gameId,text}`. Hidden parts of a profile are absent, and private achievements answer 403. `xp` is the total and `xpForNext` is the total for the next level. PATCH /me: null or absent = unchanged, `""` clears. License `keyId` = buildId. Asset URLs are `/v1/assets/<key>`. The releases list omits rolled-back builds, so its first item is current. A password change signs out the other sessions.
 
 Developer API (role `developer`, checked on the server) under `/dev`: 
 PUT /dev/games/{id} (Game fields), POST /dev/assets?name= (binary body -> `{key,url}`), PUT /dev/games/{id}/builds/{buildId}/package (binary, `x-sha256`), 

@@ -1,0 +1,32 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "jockstar-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "triggers": { "crons": ["17 * * * *"] },
+  "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "jockstar", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+  ],
+  "r2_buckets": [
+    { "binding": "PACKAGES", "bucket_name": "jockstar-packages" },
+    { "binding": "ASSETS", "bucket_name": "jockstar-assets" }
+  ],
+  "vars": { "TRUSTED_KEYS": "{\"keys\":[]}" },
+
+  // Production leaves the R2 bindings out, because R2 needs billing enrolment.
+  // Add "r2_buckets" here once the buckets exist.
+  "env": {
+    "production": {
+      "name": "jockstar-api",
+      "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }] },
+      "d1_databases": [
+        { "binding": "DB", "database_name": "jockstar", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+      ],
+      "vars": { "TRUSTED_KEYS": "{\"keys\":[]}" }
+    }
+  }
+}
