@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>JockstarUpdater</AssemblyName>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <AssemblyTitle>Jockstar Updater</AssemblyTitle>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <AppIcon>$(MSBuildThisFileDirectory)..\..\assets\jockstar.ico</AppIcon>
+    <!-- The launcher copies this one file to a temp folder and runs it there, so it must not need any file beside it. -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+  <PropertyGroup Condition="Exists('$(AppIcon)')">
+    <ApplicationIcon>$(AppIcon)</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\Jockstar.Core\Contracts.cs" LinkBase="Core" />
+    <Compile Include="..\Jockstar.Core\Signing.cs" LinkBase="Core" />
+  </ItemGroup>
+</Project>
