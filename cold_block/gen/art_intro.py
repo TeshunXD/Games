@@ -5,15 +5,17 @@ from kit import CREAM, G, L, P, css_transforms, text, text_w
 from art_hud import ACCENT
 from art_ui import MUTE, WHITE, crop
 HERE = os.path.dirname(os.path.abspath(__file__)); MAP = os.path.join(HERE, "map")
-INDEX = json.load(open(os.path.join(MAP, "index.json")))                 # picture -> width, height (stage units), centre on the map (metres)
+DIRS = [*filter(None, os.environ.get("CB_ART", "").split(os.pathsep)), MAP]                                   # CB_ART: folders to look in first, to try pictures out before they are in the repo
+def found(file): return next(p for p in (os.path.join(d, file) for d in DIRS) if os.path.exists(p))
+INDEX = json.load(open(found("index.json")))                             # picture -> width, height (stage units), centre on the map (metres)
 W, H = 960, 540
 def svg(w, h, body, defs=""): return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="%g" height="%g" viewBox="0 0 %g %g"><defs>%s</defs>%s</svg>' % (w, h, w, h, defs, body)
 def picture(name, w, h):
     """a rendered webp inside an SVG: TurboWarp scales plain bitmap costumes with hard pixels"""
-    return svg(w, h, '<image width="%g" height="%g" preserveAspectRatio="none" xlink:href="data:image/webp;base64,%s"/>' % (w, h, base64.b64encode(open(os.path.join(MAP, name + ".webp"), "rb").read()).decode()))
+    return svg(w, h, '<image width="%g" height="%g" preserveAspectRatio="none" xlink:href="data:image/webp;base64,%s"/>' % (w, h, base64.b64encode(open(found(name + ".webp"), "rb").read()).decode()))
 def size_of(name):
     """pixel size of a lossy or alpha webp"""
-    d = open(os.path.join(MAP, name + ".webp"), "rb").read(40)
+    d = open(found(name + ".webp"), "rb").read(40)
     if d[12:16] == b"VP8X": return 1 + int.from_bytes(d[24:27], "little"), 1 + int.from_bytes(d[27:30], "little")
     return int.from_bytes(d[26:28], "little") & 0x3fff, int.from_bytes(d[28:30], "little") & 0x3fff
 def radial(i, stops): return '<radialGradient id="%s">%s</radialGradient>' % (i, "".join('<stop offset="%g" stop-color="%s" stop-opacity="%g"/>' % s for s in stops))
@@ -80,6 +82,7 @@ def jewel(on): return (soft(17, "#8effa8", .95, None, .12) if on == 1 else soft(
 def pick_ring(col): return svg(76, 60, '<rect x="2" y="2" width="72" height="56" rx="7" fill="none" stroke="#0d0c0e" stroke-opacity=".7" stroke-width="4"/><rect x="2" y="2" width="72" height="56" rx="7" fill="none" stroke="%s" stroke-width="2"/>' % col)
 
 # ---------------- cards (subtitles, objectives and prompts are in art_hud.py) ----------------
-def title(): a, b, c = Wd.INTRO_TITLE; return crop(80, 190, 800, 160, text(480, 262, a, 58, CREAM, "label", "middle", track=2) + text(480, 296, b, 17, WHITE, "body", "middle") + text(480, 320, c, 14, MUTE, "body", "middle"))
+def title(words):
+    a, b, c = words; return crop(80, 190, 800, 160, text(480, 262, a, 58, CREAM, "label", "middle", track=2) + text(480, 296, b, 17, WHITE, "body", "middle") + text(480, 320, c, 14, MUTE, "body", "middle"))
 def card(words): return crop(80, 200, 800, 130, text(480, 262, words[0], 40, CREAM, "label", "middle", track=1.6) + text(480, 294, words[1], 14.5, WHITE, "body", "middle"))
 def sheet(): return svg(W + 8, H + 8, '<rect width="%d" height="%d" fill="#050508"/>' % (W + 8, H + 8))

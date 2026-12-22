@@ -5,7 +5,7 @@ chrome in art_ui.py, sub-screens in art_pages.py, all wording in world.py. The i
 import json, os, sys, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.dont_write_bytecode = True                       # no __pycache__ in the repo
-sys.path[:0] = [HERE, os.path.join(HERE, "..", "..", "gen")]
+sys.path[:0] = [*filter(None, os.environ.get("CB_ART", "").split(os.pathsep)), HERE, os.path.join(HERE, "..", "..", "gen")]
 import lib
 from lib import *
 import world as Wd
