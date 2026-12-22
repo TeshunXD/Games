@@ -7,8 +7,8 @@ A new TurboWarp game (960x540, 30 FPS): the main menu, the intro at the station 
 ```bash
 cd cold_block
 python3 gen/build.py                 # builds/Cold_Block.sb3
-python3 ../tools/audit.py builds/Cold_Block.sb3     # must print CLEAN
-(cd ../tests && npm install)         # once; the tests borrow the repo's TurboWarp player
+python3 ../grand_seas/tools/audit.py builds/Cold_Block.sb3     # must print CLEAN
+(cd ../grand_seas/tests && npm install)         # once; the tests borrow the repo's TurboWarp player
 node tests/check.js                  # plays the menu with keys and mouse
 node tests/intro.js                  # plays the intro twice (keys, then mouse) and tries to break it; a few minutes
 node tests/drive.js                  # plays the drive home from the stairs to the end card and tries to break it; under two minutes
@@ -18,7 +18,7 @@ node tests/package.js                # builds/Cold_Block.html, one standalone pa
 node tests/tab.js                    # opens that page and checks with real key events that Tab pauses and the page keeps the focus
 ```
 
-The build needs only Python. It reuses the block DSL in `../gen/lib.py` and changes nothing in it.
+The build needs only Python. It reuses the block DSL in `../grand_seas/gen/lib.py` and changes nothing in it.
 
 ## Where things are
 

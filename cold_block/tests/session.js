@@ -1,10 +1,10 @@
-// Opens a Cold Block build in the TurboWarp player (Chromium) with the repo's frame-stepped harness core (tests/harness/core.js).
+// Opens a Cold Block build in the TurboWarp player (Chromium) with the repo's frame-stepped harness core (grand_seas/tests/harness/core.js).
 //   const g = await require('./session').open({ scale: 2 });   g.press / mouse / step / get / set / shot / errors ...
-// Screenshots are taken at scale x 960x540. Needs `npm install` in ../../tests first.
+// Screenshots are taken at scale x 960x540. Needs `npm install` in ../../grand_seas/tests first.
 const fs = require('fs');
 const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
-const SHARED = path.resolve(ROOT, '..', 'tests');
+const SHARED = path.resolve(ROOT, '..', 'grand_seas', 'tests');
 const need = m => require(require.resolve(m, { paths: [SHARED, ...module.paths, ...(process.env.NODE_PATH || '').split(':').filter(Boolean)] }));
 const build = () => path.join(ROOT, 'builds', 'Cold_Block.sb3');
 const W = 960, H = 540;
