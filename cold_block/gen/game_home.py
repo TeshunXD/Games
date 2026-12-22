@@ -127,18 +127,18 @@ ACTS = {
     "get out": [setv("DoorWord", "_open2"), *sfx3("door"), *dress(1, "marcusgun", 3), *at(1, PARK_X - .15, PARK_Y - 1.95, 270), *at(3, PARK_X - .1, PARK_Y + 1.75, 90), *cam(PARK_X, 114.4, .95)],
     "shut the doors": [setv("DoorWord", ""), *sfx3("door")],
     # ---- the porch
-    "up to the steps": [*anim("steps"), *walk(1, [(GATE_X, 122.4)], 2.2, 90), *walk(3, [(GATE_X + 1.3, 120.9)], 2.4, 90), *cam(GATE_X - .4, 121.8, .98)],
+    "up to the steps": [*anim("steps"), *walk(1, [(GATE_X, 122.4)], 2.2, 90), *walk(3, [(GATE_X + 1.3, 120.9)], 2.4, 90), *cam(GATE_X - .4, 123.8, .98)],
     "aim": [*dress(1, "marcus", 0), *fix(1, "aim_4")],
-    "police": [*anim("police"), *dress(5, "cop1", 2), *dress(6, "cop2", 2), *at(5, 42.35, 126.2, 270), *at(6, 42.75, 126.9, 270), *walk(5, [(41.3, 125.2)], 3.2, 270), *walk(6, [(42.8, 126), (43.8, 125.3)], 3.2, 270), call("cruiser comes"), *sfx3("whoop"), *cam(GATE_X - 1.6, 118.4, .75)],
+    "police": [*anim("police"), *dress(5, "cop1", 2), *dress(6, "cop2", 2), *at(5, 42.35, 126.2, 270), *at(6, 42.75, 126.9, 270), *walk(5, [(41.3, 125.2)], 3.2, 270), *walk(6, [(42.8, 126), (43.8, 125.3)], 3.2, 270), call("cruiser comes"), *sfx3("whoop"), *cam(GATE_X - 1.2, 118.9, .72)],
     "put it down": anim("put down"),
-    "step back": [*cam(GATE_X - .2, 122.2, 1), *fix(1, ""), *walk(1, [(41.1, 121)], -1.1, 90)],
+    "step back": [*cam(GATE_X - .2, 124, 1), *fix(1, ""), *walk(1, [(41.1, 121)], -1.1, 90)],
     "take the gun": [*anim("take"), *fix(6, ""), *walk(6, [(43.1, 124.3), (GATE_X + .3, 123.5)], 1.8, 270)],
     "walk off": [*walk(6, [(43.8, 125)], 1.5, 270), *sfx3("radio")],
     "Ray steps up": walk(3, [(44, 122.2)], 1.7, 100),
     "hold it up": [*fix(5, "paper"), *sfx3("paper")],
     # ---- after the paper
     "lower the paper": [*fix(5, ""), *walk(5, [(41.1, 125)], 1, 270), *walk(6, [(43.95, 125)], 1, 270), *walk(1, [(40.75, 120.9)], 1.1, 90), *walk(3, [(44.3, 121.8)], 1.1, 100),                    # room for what is carried between them
-        *cam(GATE_X - .2, 120.9, .94)],
+        *cam(GATE_X - .2, 122.8, .94)],
     "carry": [*dress(4, "movertv", 4), *at(4, 42.5, 126.4, 270), *walk(4, [(42.55, 123), (42.5, 117.2), (43, 114.7), (47.6, 114.6), (50.5, 107), (54.2, 104.6)], 1.7), 
         *dress(2, "moverbox", 4), *at(2, 42.5, 128.4, 270), *walk(2, [(42.55, 123), (42.5, 117.2), (43, 114.7), (47.6, 114.6), (50.5, 107)], 1.7), *sfx3("shuffle")],
     "look at Ray": [*face(1, 10), *face(3, 190)],
