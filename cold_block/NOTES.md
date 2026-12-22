@@ -1,6 +1,6 @@
 # Cold Block: notes
 
-Main menu for a new TurboWarp game (960x540, 30 FPS). COLD BLOCK is a working title. The intro and the game itself are not built yet.
+A new TurboWarp game (960x540, 30 FPS): the main menu and the playable intro. COLD BLOCK is a working title. Nothing after the intro is built yet.
 
 ## Build and test
 
@@ -10,6 +10,7 @@ python3 gen/build.py                 # builds/Cold_Block.sb3
 python3 ../tools/audit.py builds/Cold_Block.sb3     # must print CLEAN
 (cd ../tests && npm install)         # once; the tests borrow the repo's TurboWarp player
 node tests/check.js                  # plays the menu with keys and mouse
+node tests/intro.js                  # plays the intro twice (keys, then mouse) and tries to break it; a few minutes
 node tests/shots.js                  # screenshots/*.png at 2x
 node tests/package.js                # builds/Cold_Block.html, one standalone page
 ```
@@ -18,9 +19,11 @@ The build needs only Python. It reuses the block DSL in `../gen/lib.py` and chan
 
 ## Where things are
 
-- `gen/world.py`: every name and line of text (title, logo, city, tiles, places, photo titles, settings, hand-off). `FILE` is the build's file name; if it changes, change `build()` in `tests/session.js` too.
-- `gen/game_menu.py`: the menu logic. `gen/art_ui.py`: logo, tabs, labels, hints. `gen/art_pages.py`: The City, Collectibles, Progress, Settings, hand-off. `gen/art_tiles.py`: the five tiles, their moving light, the train wipe.
+- `gen/world.py`: every name and line of text (title, logo, city, tiles, places, photo titles, settings, everything said or shown in the intro). `FILE` is the build's file name; if it changes, change `build()` in `tests/session.js` too.
+- `gen/game_menu.py`: the menu logic. `gen/art_ui.py`: logo, tabs, labels, hints. `gen/art_pages.py`: The City, Collectibles, Progress, Settings. `gen/art_tiles.py`: the five tiles, their moving light, the train wipe.
 - `gen/stills/`: finished pictures (JPEG at 2x display size). `render/`: the 3D scenes they come from.
+- `gen/game_intro.py`: the intro. `gen/art_intro.py`: its pictures and words. `gen/station.py`: every measurement of the station, shared by the renderer and the game. `gen/map/`: rendered map tiles, people and cars; `index.json` holds each picture's size and place.
+- `gen/sound_intro.py`: the intro's sounds, made the same way as `gen/sound.py`.
 - `gen/sound.py`: makes the music, city sound and clicks from scratch into `gen/audio/` (needs numpy and lameenc; only when a sound changes).
 
 ## Game state the menu reads
@@ -30,17 +33,37 @@ The build needs only Python. It reuses the block DSL in `../gen/lib.py` and chan
 - `Places`: one 0/1 per place, in the order of `PLACES`. `Frames`: one 0/1 per photo, in the order of `FRAMES`.
 - `Settings`: music, city sound, menu sounds (0-10), brightness (1-5), motion (1 full, 2 reduced), highlight (1-3). It lives in the project, so it resets when the page is reloaded until there is a save system.
 
-## Where the intro plugs in
+## The intro
 
-New Game (and Continue, once there is a save) runs the train wipe, switches to page `h` and broadcasts `Start Intro`. The sprite `Intro` receives it and shows the hand-off text. Replace that sprite's scripts with the opening. `Page Out` is broadcast when the player leaves; Esc, Backspace or the Back hint returns to the menu.
+New Game (and Continue, once there is a save) runs the train wipe, switches to page `h` and broadcasts `Start Intro`. `Page Out` removes everything the intro made. `IS` holds the scene: `t` title, `d` talk, `w` walk, `i` looking, `p` junction box, `b` the line comes back, `x` end card, `z` leaving.
+
+**Next scene:** `Intro Done` is broadcast once, behind a black screen, after the line is fixed. Today it brings up the end card. Search for WHERE THE NEXT SCENE PLUGS IN in `game_intro.py` and replace that.
+
+How it is put together, meant to be reused for later maps:
+
+- **One tick.** `intro tick` on the stage does all the thinking once per frame. Clones only place pictures from the stage's numbers. Time runs on `DT` (30ths of a second since the last frame, at most 3), so a slow machine drops frames and not speed, until it falls under 10 fps.
+- **Map.** Two layers of tiles cut from renders: the street, drawn at 80 percent and scrolling at 80 percent of the camera, and the deck above it with real holes. A tile is shown only while the camera sees it. The camera leans 8.5 degrees, so walls and the train show a sliver of their south side; `station.LEAN` and `PY` in `game_intro.py` must agree with the renders.
+- **Framing.** `station.ZOOM` shrinks the map and the cars together so the whole street shows below the platform. People are not shrunk (`PX` in `walkers.py`), so they stay readable. `lift` in `walkers.py` gives them a light rim and a dark outline.
+- **Light.** The lamps are baked into the tiles. A person is drawn once in neutral light, then again in black on top; how solid the black is comes from the lamps nearby (`light`), and so does the direction of the shadow. The failing lamp and the car that wakes up are overlays holding only the difference between two renders. Cars use the brightness effect, driven by the street lamps.
+- **Collision.** `SOLIDS` and `WALK` in `station.py`, tested one axis at a time so he slides along things.
+- **Traffic.** `LANES` in `station.py`, `LANE`, `MODELS` and `MIX` in `game_intro.py`. Cars keep their distance, stop at the light and brake. Models are built by `vehicles.build(kind, colour, snow)`.
+- **People.** 16 headings, 8 walk frames; the sprite turns the last few degrees itself. Frames follow the distance walked, so feet do not slide. Walt only has the headings he uses.
+- **Loading.** The title card is a closed sheet. Behind it the camera crosses the map once, so every tile is on the graphics card before anything is seen.
 
 ## Things that bite
 
 - Scratch's SVG loader rewrites `transform="..."` but not blurs, clips or user-space gradients. `kit.css_transforms` turns transforms into CSS ones, which it leaves alone.
 - TurboWarp scales bitmap costumes with hard pixels, so the pictures sit inside an SVG (`kit.still`).
 - Count a transition in frames or wait for its broadcast; do not pair a frame-counted fade with a timed `wait`. On a slow machine the old page's `hide` lands after the new page is up. `check.js` plays a few pages at about 6 fps to catch this.
-- Every `forever` needs a `wait(0)`, even when it only calls a custom block. Without one it uses up the whole frame, and the frame-stepped tests hang.
+- Every `forever` needs something that asks for a redraw, or it uses up the whole frame and the frame-stepped tests hang. The menu uses `wait(0)`, but that costs a second frame per round (15 rounds a second). While the intro runs, the stage sets its own ghost effect to 0 once per frame instead, and the intro's loops have no wait at all.
+- A `repeat` inside a clone's `forever` gives up a frame on every pass. The cars once lagged five frames behind their own headlights because of it. Put such a loop in a run-without-refresh block (`light car`).
 - A plain `repeat` that clones makes one clone per frame. Clones are made in run-without-refresh blocks.
+
+## Speed of the intro
+
+- 127 clones while walking, 164 with the junction box open. About 44 MB of textures if every intro picture is loaded at 960x540; a larger window or a dense screen loads sharper copies and needs up to about four times that. Largest single picture: 968x548.
+- Measured on a 4-core 2.1 GHz Xeon server with no graphics card. Script and draw calls while walking: 0.5 ms per frame (median), 3.6 ms with the processor slowed six times, out of 33 ms.
+- Frame rate there is held back by drawing in software: 25 FPS walking at 960x540 (the menu gives 24), and a steady 30 in a 480x270 window with the same game work. It has not been measured on a Chromebook.
 
 ## Rendering a picture again
 
@@ -53,7 +76,18 @@ python render/new_game.py 100 1 post       # only redo the colour grade of the l
 python render/places.py 140 tamarack       # samples, then the city cards to redo (none = all ten)
 ```
 
-Dressed people are kept in the cache as `person_*.blend`; delete one to rebuild it. A tile takes roughly 5 to 20 minutes on four cores.
+The intro's pictures (numbers in `gen/station.py`):
+
+```bash
+python render/gant_station.py              # deck, canopy, lamp head and the two light overlays; add preview for a quick look
+python render/gant_street.py               # the street below
+python render/export_map.py                # cuts both into gen/map/ and writes index.json
+python render/walkers.py marcus walt       # people; python render/vehicles.py for the cars; python render/junction_box.py for the box
+```
+
+The deck takes about 20 minutes on four cores, the others 2 to 8.
+
+Dressed people are kept in the cache as `person_*.blend`; delete one to rebuild it (needed after changing `STAND` in `walkers.py`). A tile takes roughly 5 to 20 minutes on four cores.
 
 The Settings picture in the repo was rendered at 70 percent (still larger than it is shown), the others at 100.
 

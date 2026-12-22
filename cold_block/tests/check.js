@@ -13,6 +13,9 @@ const ok = (name, got, want) => { n++; const g = JSON.stringify(got), w = JSON.s
     const vol = name => g.page.evaluate(n => (n ? vm.runtime.getSpriteTargetByName(n) : vm.runtime.getTargetForStage()).volume, name);
     const ghost = (sprite, pick) => g.page.evaluate(([s, p]) => vm.runtime.targets.filter(t => t.sprite.name === s && t.visible && t.getCostumes()[t.currentCostume].name === p).map(t => Math.round(t.effects.ghost))[0], [sprite, pick]);
 
+    // New Game leads into the intro (tests/intro.js plays it); here only the way in and the way back matter
+    const inIntro = async () => (await g.until("get('IS')=='t'", 4)) && (await g.sprites('Words')).some(s => s.clone && s.visible && s.costume === 'title');
+    const leaveIntro = async () => { await g.until("get('Hint')=='keys_title'", 9); await g.step(3); await g.press('Enter', 2, 50); await g.press('Escape', 2, 6); await g.press('Escape', 2, 6); await g.press('Enter', 2, 20); await g.ready(); await g.step(12); };
     await g.boot();
     ok('starts on Story / New Game', [await page(), await sel()], ['s', 1]);
 
@@ -22,15 +25,17 @@ const ok = (name, got, want) => { n++; const g = JSON.stringify(got), w = JSON.s
     await g.keyDown('ArrowRight'); await g.seconds(1.2); await g.keyUp('ArrowRight'); await g.step(3); ok('held key repeats', await sel(), 5);
 
     // ---- every tile by key, and back
-    for (const [i, p] of [[1, 'h'], [2, 's'], [3, 'o'], [4, 'p'], [5, 'e']]) {
+    for (const [i, p] of [[2, 's'], [3, 'o'], [4, 'p'], [5, 'e']]) {
         for (const [go, back] of [['Enter', 'Escape'], [' ', 'Backspace']]) {
             await g.set('Sel', i); await g.tap(go); await g.step(40); ok('open tile ' + i + ' with ' + JSON.stringify(go), await page(), p);
             if (p !== 's') { await g.tap(back); ok('back from ' + p + ' with ' + back, [await page(), await sel()], ['s', i]); }
         }
     }
+    for (const key of ['Enter', ' ']) { await g.set('Sel', 1); await g.tap(key); ok('New Game with ' + JSON.stringify(key) + ' opens the intro', [await inIntro(), await page()], [true, 'h']); await leaveIntro(); ok('and leaving it comes back', [await page(), await sel()], ['s', 1]); }
     // ---- mouse: hover selects, click opens, the Back hint returns
     for (let i = 1; i <= 5; i++) { await g.move(...TILE[i - 1]); ok('hover tile ' + i, await sel(), i); }
-    for (const [i, p] of [[1, 'h'], [2, 's'], [3, 'o'], [4, 'p'], [5, 'e']]) {
+    await g.click(...TILE[0]); ok('click New Game opens the intro', await inIntro(), true); await leaveIntro();
+    for (const [i, p] of [[2, 's'], [3, 'o'], [4, 'p'], [5, 'e']]) {
         await g.click(...TILE[i - 1]); await g.step(40); ok('click tile ' + i, await page(), p);
         if (p !== 's') { await g.click(875, 491); ok('click Back on ' + p, await page(), 's'); }
     }
@@ -56,11 +61,12 @@ const ok = (name, got, want) => { n++; const g = JSON.stringify(got), w = JSON.s
 
     // ---- six frames a second: pages still arrive whole
     await g.slow(140); const slowTap = async key => { await g.call('keyDown', key); await g.slowStep(2); await g.call('keyUp', key); await g.slowStep(45); };
-    for (const [i, p, part] of [[1, 'h', 'hint_h'], [3, 'o', 'page_o'], [4, 'p', 'page_p'], [5, 'e', 'page_e']]) {
-        await g.set('Sel', i); await slowTap('Enter'); const o = (await g.sprites('Intro'))[0];
-        ok('slow machine: ' + p + ' arrives whole', [await page(), (await shown()).some(c => c.startsWith(part)), o.visible], [p, true, p === 'h']);
-        await slowTap('Escape'); ok('slow machine: back from ' + p, [await page(), (await shown()).includes('tabs_s0'), (await g.sprites('Intro'))[0].visible], ['s', true, false]);
+    for (const [i, p, part] of [[3, 'o', 'page_o'], [4, 'p', 'page_p'], [5, 'e', 'page_e']]) {
+        await g.set('Sel', i); await slowTap('Enter');
+        ok('slow machine: ' + p + ' arrives whole', [await page(), (await shown()).some(c => c.startsWith(part))], [p, true]);
+        await slowTap('Escape'); ok('slow machine: back from ' + p, [await page(), (await shown()).includes('tabs_s0')], ['s', true]);
     }
+    await g.set('Sel', 1); await slowTap('Enter'); ok('slow machine: the intro arrives with the menu gone', [await inIntro(), await shown()], [true, []]); await g.slow(0); await leaveIntro(); ok('slow machine: and back', [await page(), (await shown()).includes('tabs_s0')], ['s', true]);
     await g.slow(0);
 
     // ---- Settings: keys, mouse, and the real effect of each
@@ -79,10 +85,10 @@ const ok = (name, got, want) => { n++; const g = JSON.stringify(got), w = JSON.s
     ok('reduced motion holds background and lights still', [a === await pos(), l === await ghost('Menu', 'lite5')], [true, true]);
     await g.click(400 + 180, mid('v6')[1]); ok('Highlight by mouse', [await g.item('Settings', 6), (await shown()).includes('rowbar2')], [2, true]);
     await g.tap('Escape'); ok('outline takes the highlight color', (await shown()).includes('ring3_2'), true);
-    await g.set('Sel', 1); await g.press('Enter', 2, 14); ok('no train with reduced motion', await g.cloneCount('Train'), 0); await g.ready(); await g.step(8); ok('still reaches the hand-off', [await page(), (await g.sprites('Intro'))[0].visible], ['h', true]);
-    await g.tap('Escape'); ok('hand-off clears', [(await g.sprites('Intro'))[0].visible, await page()], [false, 's']);
+    await g.set('Sel', 1); await g.press('Enter', 2, 14); ok('no train with reduced motion', await g.cloneCount('Train'), 0); await g.ready(); ok('still reaches the intro', [await inIntro(), await page()], [true, 'h']);
+    await leaveIntro(); ok('intro clears', [await g.cloneCount('Words'), await page()], [0, 's']);
     await g.set('Sel', 5); await g.tap('Enter'); await g.click(...mid('r7')); ok('Reset puts all back', await g.get('Settings'), [7, 6, 7, 3, 1, 1]); ok('and applies it', [await vol(''), (await g.sprites('Shade'))[0].visible], [49, false]); await g.tap('Escape');
-    await g.set('Sel', 1); await g.press('Enter', 2, 12); ok('train crosses with full motion', await g.cloneCount('Train') > 0, true); await g.ready(); await g.step(45); ok('train gone, hand-off up', [await g.cloneCount('Train'), await page()], [0, 'h']); await g.tap('Escape');
+    await g.set('Sel', 1); await g.press('Enter', 2, 12); ok('train crosses with full motion', await g.cloneCount('Train') > 0, true); await g.ready(); await g.step(45); ok('train gone, intro up', [await g.cloneCount('Train'), await page()], [0, 'h']); await leaveIntro();
 
     // ---- the screens read real state
     const read = async () => { const G = '0123456789/$hm '; const c = await g.get('SlotC'), y = await g.get('SlotY'); const rows = {}; c.forEach((s, i) => { const m = /^g\d_(\d+)$/.exec(s); if (m) rows[y[i]] = (rows[y[i]] || '') + G[m[1] - 1]; }); return Object.keys(rows).map(Number).sort((p, q) => q - p).map(k => rows[k]); };

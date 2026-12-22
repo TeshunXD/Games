@@ -53,6 +53,7 @@ class Nodes:
         if hasattr(v, "outputs"): v = v.outputs[0]
         if isinstance(v, bpy.types.NodeSocket): s.t.links.new(v, sock)
         elif isinstance(v, str): sock.default_value = srgb(v)
+        elif isinstance(v, (int, float)) and hasattr(sock.default_value, "__len__"): sock.default_value = (v, v, v, 1)[:len(sock.default_value)]
         else: sock.default_value = v
     def math(s, op, a, b=0, clamp=False): return s("ShaderNodeMath", {"operation": op, "use_clamp": clamp}, i0=a, i1=b).outputs[0]
     def ramp(s, fac, stops, mode="LINEAR"):

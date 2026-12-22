@@ -1,6 +1,6 @@
 # Menu logic. Exec'd by build.py after lib is loaded.
 #
-# Pages (one letter each): s Story, c The City, o Collectibles, p Progress, e Settings, h hand-off to the intro.
+# Pages (one letter each): s Story, c The City, o Collectibles, p Progress, e Settings, h the intro (game_intro.py).
 # One sprite, Menu, draws every page with clones; each clone has a kind K and the list Shown says on which pages it is visible.
 import os
 import art_tiles as T, art_ui as U, art_pages as Pg
@@ -37,8 +37,8 @@ for n, v in (("Page", ""), ("NextPage", "s"), ("Busy", 1), ("Sel", 1), ("SelD", 
              ("GW", 0), ("GX", 0), ("SfxName", "")): st.var(n, v)
 
 # ================ tables ================
-KINDS = [("tile1", "sh"), ("tile2", "s"), ("tile3", "s"), ("tile4", "s"), ("tile5", "se"), ("lite1", "sh"), ("lite2", "s"), ("lite3", "s"), ("lite4", "s"), ("lite5", "se"),
-         ("labels", "s"), ("ring", "s"), ("tabs", "sc"), ("logo", "scopeh"), ("head", "ope*"), ("body", "cope*"), ("spot", "c"), ("card", "c"), ("rowbar", "e")] + [("val%d" % i, "e") for i in range(1, NSET + 1)] + [("ctx", "scope*"), ("hints", "scopeh*")]
+KINDS = [("tile1", "s"), ("tile2", "s"), ("tile3", "s"), ("tile4", "s"), ("tile5", "se"), ("lite1", "s"), ("lite2", "s"), ("lite3", "s"), ("lite4", "s"), ("lite5", "se"),
+         ("labels", "s"), ("ring", "s"), ("tabs", "sc"), ("logo", "scope"), ("head", "ope*"), ("body", "cope*"), ("spot", "c"), ("card", "c"), ("rowbar", "e")] + [("val%d" % i, "e") for i in range(1, NSET + 1)] + [("ctx", "scope*"), ("hints", "scope*")]
 K = {n: i + 1 for i, (n, _) in enumerate(KINDS)}; SLOT = 99
 st.lst("Shown", [p for _, p in KINDS])
 st.lst("TileX", [sx(x + w / 2) for x, y, w, h in U.RECTS]); st.lst("TileY", [sy(y + h / 2) for x, y, w, h in U.RECTS]); RSHAPE = [1, 1, 2, 2, 3]
@@ -153,7 +153,8 @@ define(st, "read input", [], [
     setv("Act", 0),
     ifelse(not_(eq(V("Dir"), V("LastDir"))), [setv("LastDir", V("Dir")), setv("Act", V("Dir")), setv("KeyT", add(timer(), 0.4))],
         [if_(and_(and_(gt(V("Dir"), 0), lt(V("Dir"), 5)), gt(timer(), V("KeyT"))), [setv("Act", V("Dir")), setv("KeyT", add(timer(), 0.11))])]),
-    if_(and_(gt(V("Act"), 0), eq(V("Busy"), 0)), [call("key action")]),
+    if_(and_(and_(gt(V("Act"), 0), eq(V("Busy"), 0)), not_(eq(V("Page"), "h"))), [call("key action")]),
+    if_(eq(V("Page"), "h"), [call("intro tick"), stop_script()]),
     # the pointer only takes over when it moves or clicks, so a resting mouse never fights the keys
     ifelse(mousedown(), [setv("N", 1)], [setv("N", 0)]),
     if_(and_(eq(V("Busy"), 0), or_(not_(and_(eq(V("MX"), mousex()), eq(V("MY"), mousey()))), gt(V("N"), V("WasDown")))), [
@@ -164,12 +165,12 @@ define(st, "hover", [], hover); define(st, "click", [], click)
 
 st.script([flag(), setv("Page", ""), setv("NextPage", "s"), setv("Busy", 1), ifelse(eq(V("HasSave"), 1), [setv("Sel", 2)], [setv("Sel", 1)]),
     setv("SelD", 1), setv("Row", 1), setv("BackTo", 2), setv("LastDir", 0), setv("WasDown", 1), setv("MX", mousex()), setv("MY", mousey()),
-    bcast("Apply Settings"), bcast("Boot"), wait(0.1), bcast("Go"), forever([call("read input"), wait(0)])])
+    bcast("Apply Settings"), bcast("Boot"), wait(0.1), bcast("Go"), forever([call("read input"), ifelse(eq(V("Page"), "h"), [seteff("GHOST", 0)], [wait(0)])])])
 
 # ================ background light ================
 gl = sprite("Glow"); gl.var("Mood", 0); gl.var("Gh", 100); gl.var("Want", 0)
 for i in range(5): cost(gl, "glow%d" % (i + 1), U.glow(i))
-mood = [ifelse(eq(V("Page"), "s"), [setv("Want", V("Sel"))], chain([("h", [setv("Want", 1)]), ("c", [setv("Want", 2)]), ("o", [setv("Want", 3)]), ("p", [setv("Want", 4)]), ("e", [setv("Want", 5)])], "Page"))]
+mood = [ifelse(eq(V("Page"), "s"), [setv("Want", V("Sel"))], chain([("h", [setv("Want", 0)]), ("c", [setv("Want", 2)]), ("o", [setv("Want", 3)]), ("p", [setv("Want", 4)]), ("e", [setv("Want", 5)])], "Page"))]
 ease_glow = [if_(gt(V("Mood"), 0), [*mood, show(), repeat(14, [ifelse(eq(V("Want"), V("Mood")), [chv("Gh", mul(V("Gh"), -0.25))], [chv("Gh", mul(sub(100, V("Gh")), 0.25))]), seteff("GHOST", V("Gh"))]), if_(gt(V("Gh"), 90), [hide()])])]
 gl.script([flag(), hide(), setv("Mood", 0), setv("Gh", 100)])
 # clones are made in "run without screen refresh" blocks: a plain loop would make one per frame
@@ -251,7 +252,7 @@ mn.script([recv("Deny"), if_(eq(V("K"), K["ring"]), [repeat(2, [seteff("GHOST", 
 # Music plays on the stage; the city and the menu clicks have their own sprites, so each has its own volume.
 EMPTY = svg(2, 2, "")                           # Scratch needs every sprite to have a costume, even one that is only heard
 def audio(t, name):
-    data = open(os.path.join(HERE, "audio", name + ".mp3"), "rb").read(); secs = {"music": 52, "city": 30, "train": 2.3, "move": .07, "tick": .05, "go": .32, "back": .22, "deny": .3}[name]
+    data = open(os.path.join(HERE, "audio", name + ".mp3"), "rb").read(); secs = {"music": 52, "city": 30, "train": 2.3, "move": .07, "tick": .05, "go": .32, "back": .22, "deny": .3}.get(name, len(data) / 8000)
     t.sounds.append((name, data, 32000, int(secs * 32000)))
 audio(st, "music")
 st.script([recv("Apply Settings"), volume(mul(item("Settings", MUSIC), 7))])
@@ -266,12 +267,8 @@ fxs.script([flag(), hide()])
 fxs.script([recv("Apply Settings"), volume(mul(item("Settings", SFXVOL), 8))])
 fxs.script([recv("Sfx"), sound(V("SfxName"))])
 
-# ================ the hand-off ================
-# "Start Intro" is where the opening plugs in: replace this sprite's scripts with the real intro.
-intro = sprite("Intro"); cost(intro, "handoff", Pg.handoff())
-intro.script([flag(), hide()])
-intro.script([recv("Start Intro"), gotoxy(0, 0), seteff("GHOST", 100), show(), repeat(6, [cheff("GHOST", -17)])])
-intro.script([recv("Page Out"), repeat(4, [cheff("GHOST", 25)]), hide()])
+# ================ the intro ================
+exec(open(os.path.join(HERE, "game_intro.py"), encoding="utf-8").read())
 
 # ================ the train that wipes from the menu to the intro ================
 CAR = 1000

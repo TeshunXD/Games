@@ -57,5 +57,39 @@ SETTINGS = [
 SETTINGS_DEFAULT = [7, 6, 7, 3, 1, 1]
 HIGHLIGHTS = ("#fff6cb", "#ffb14a", "#8cc7ff")
 
-HANDOFF = ("THE INTRO STARTS HERE", "The opening isn't built yet, so the game stops at this point.",
-           "It picks up from the New Game picture: Marcus in the pit at Gant Yard, twenty minutes before the end of his shift, when his phone rings.")
+# ---------------- the intro ----------------
+INTRO_TITLE = ("1:32 AM", "December 23", "Gant Yard station, Port Solana")
+# who is speaking (1 Marcus, 2 Walt), the line, and 1 where Walt shrugs
+TALK = [
+    (2, "That's it. Doors, brakes, heat. Sheet's signed.", 0),
+    (1, "Did you call the back car from the cab?", 0),
+    (2, "I called it. It crackles. It's a sixty-year-old train.", 0),
+    (1, "It didn't crackle. It cut out.", 0),
+    (2, "It cut back in.", 1),
+    (1, "And the call lamps are dark on 127.", 0),
+    (2, "Then it's bulbs. Marcus, it's one thirty in the morning.", 1),
+    (1, "It goes out at six with people on it, Walt.", 0),
+    (2, "And it'll run. It passed. I was standing right there.", 0),
+    (1, "I want to look at the line once more.", 0),
+    (2, "Then look. My feet are gone. I'm clocking out.", 1),
+    (1, "Go on home. I'll lock up.", 0),
+    (2, "See you after Christmas. Tell Danny he still owes me a thermos.", 0),
+    (1, "I'll tell him. Drive slow.", 0),
+]
+SPEAKERS = ("MARCUS", "WALT")
+# the places to look, in the order of station.SPOTS: name, what the prompt says, what he finds
+FINDS = [
+    ("CAB INTERCOM", "Call the train from the cab", "Car 113 answers loud and clear. Nothing from 127."),
+    ("FUSE PANEL", "Check the fuses", "All six are good. There's power on the line."),
+    ("DOOR", "Try the door", "Opens, closes, seals. Walt was right about the doors."),
+    ("PLUG BETWEEN THE CARS", "Check the plug", "Clean pins, seated tight. The line is good this far."),
+    ("LOOSE COVER", "Open the junction box", ""),
+    ("REAR SPEAKER", "Listen at the speaker", "Dead quiet, not even a hiss. The break is ahead of it."),
+]
+GOAL = ("LOOK OVER THE TRAIN", "The front car can hear the cab. The back car can't.")
+NUDGE = ("LOOK OVER THE TRAIN", "Something is crackling along the side of car 127.")
+BOX_HELP = ("CAR 127, CALL LINE", "Four wires have shaken loose. Match each one to the post with its tag.")
+WIRES = [("TALK", "#b5392c", "plain"), ("CALL", "#d9a63a", "bands"), ("BELL", "#3f74b8", "line"), ("LAMP", "#d8d2c0", "dots")]        # tag, colour, pattern
+AFTER = (1, "There you are.")
+INTRO_END = ("END OF THE INTRO", "The line holds. The next scene starts here once it's built.")
+PAUSED = ("PAUSED", "Leaving takes you back to the menu. The intro starts over next time.")

@@ -1,4 +1,4 @@
-"""The sub-screens: The City (map and place cards), Collectibles (contact sheet), Progress, Settings, and the hand-off text."""
+"""The sub-screens: The City (map and place cards), Collectibles (contact sheet), Progress, Settings."""
 import random
 from kit import *
 from art_ui import crop, Costume, context, heading, glyph, RECTS, CREAM, WHITE, MUTE, DIM, W, H
@@ -157,15 +157,6 @@ def value(i, v):
         b += text(mid, y + 2, opts[v - 1], 13, WHITE, "body", "middle") + P("M%g %gl-7 5l7 5z" % (BAR_X0 + 8, y - 5), CREAM, 'opacity="%g"' % (1 if v > 1 else .25)) + P("M%g %gl7 5l-7 5z" % (BAR_X0 + BAR_W - 8, y - 5), CREAM, 'opacity="%g"' % (1 if v < n else .25))
         for k in range(n): b += '<rect x="%.2f" y="%.2f" width="11" height="2.4" fill="%s"/>' % (mid - n * 7 + k * 14 + 1.5, y + 9, CREAM if k == v - 1 else "#45434f")
     return crop(BAR_X0 - 6, y - ROW_DY / 2 + 2, BAR_W + 40, ROW_DY - 4, b)
-
-# ================================================================== hand-off to the intro
-def handoff():
-    x = 380; head, l1, l2 = Wd.HANDOFF; w = text_w("Hand-off point", 7, "body") + 8
-    b = '<rect x="%d" y="139" width="%.1f" height="15" rx="2.2" fill="none" stroke="#a5a3a8" stroke-width=".7"/>' % (x, w) + text(x + 4, 149, "Hand-off point", 7, WHITE, "body")
-    b += text(x, 192, head, 34, CREAM, "label", track=1.6)
-    p, y = para(x, 220, l1, 13, 430, WHITE, 1.5, "body"); b += p
-    p, y = para(x, y + 8, l2, 13, 430, "#bdbac4", 1.5); b += p
-    return crop(x - 4, 134, 500, 200, b)
 
 def costumes(add, glyphs):
     """add every sub-screen costume the menu switches to"""

@@ -101,7 +101,7 @@ def hint_layout(items):
         body += text(x, BASE_Y, lab, 10.2, CREAM, "body"); out.append((x, x1, body, act)); x -= 11.5
     return out[::-1]
 HINTS = {"s": [("Move", ["move"], ""), ("Select", ["Enter"], "o")], "c": [("Browse", ["move"], ""), ("Back", ["Esc"], "k")],
-         "o": [("Back", ["Esc"], "k")], "p": [("Back", ["Esc"], "k")], "e": [("Change", ["move"], ""), ("Back", ["Esc"], "k")], "h": [("Back to menu", ["Esc"], "k")]}
+         "o": [("Back", ["Esc"], "k")], "p": [("Back", ["Esc"], "k")], "e": [("Change", ["move"], ""), ("Back", ["Esc"], "k")]}
 def hints(page, hover=""):
     b = '<rect x="706" y="468.2" width="182" height="1.1" fill="#3f3e43"/>'
     for x0, x1, sv, act in hint_layout(HINTS[page]):
