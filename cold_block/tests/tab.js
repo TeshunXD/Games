@@ -15,7 +15,7 @@ const ok = (name, got, want) => { n++; const g = JSON.stringify(got), w = JSON.s
     // software rendering takes up to seconds for a frame while the map loads, so a key is held until the game has seen it, and seen it go up
     const until = async (key, n, want, ms = 20000) => { await page.keyboard.down(key); const r = await when(n, want, ms); await page.keyboard.up(key); await page.waitForFunction(() => Object.values(window.vm.runtime.getTargetForStage().variables).find(v => v.name === 'Held').value.slice(4).every(h => !Number(h))); return r; };
     const focus = () => page.evaluate(() => document.activeElement === document.body && document.hasFocus());
-    ok('the menu comes up', await when('Page', 's') && await when('Busy', 0), true); ok('the page says Tab', await get('HasTab'), 1);
+    ok('the menu comes up', await when('Page', 's', 120000) && await when('Busy', 0), true); ok('the page says Tab', await get('HasTab'), 1);
     ok('the intro starts', await until('Enter', 'IS', 't'), true); ok('Tab pauses on the title card', await until('Tab', 'Paused', 1), true); ok('and resumes', await until('Tab', 'Paused', 0), true);
     ok('talk', await until('Enter', 'Hint', 'keys_talk'), true);
     ok('Tab pauses the talk', [await until('Tab', 'Paused', 1), await get('Page'), await focus()], [true, 'u', true]);

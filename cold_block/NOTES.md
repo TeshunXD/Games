@@ -11,8 +11,8 @@ python3 ../grand_seas/tools/audit.py builds/Cold_Block.sb3     # must print CLEA
 (cd ../grand_seas/tests && npm install)         # once; the tests borrow the repo's TurboWarp player
 node tests/check.js                  # plays the menu with keys and mouse
 node tests/intro.js                  # plays the intro twice (keys, then mouse) and tries to break it; a few minutes
-node tests/drive.js                  # plays the drive home from the stairs to the end card and tries to break it; about five minutes, so better in two halves side by side
-node tests/drive.js poles traffic    # only these parts: story replay handling fuel crashes poles traffic guide past talk skip walkers mouse leave
+node tests/drive.js                  # plays the drive home from the stairs to the end card and tries to break it; well over five minutes, so better in parts side by side
+node tests/drive.js crashes poles    # only these parts (poles needs crashes before it): story replay handling fuel crashes poles traffic guide past talk skip walkers mouse leave
 node tests/shots.js                  # screenshots/*.png at 2x
 node tests/package.js                # builds/Cold_Block.html, one standalone page
 node tests/tab.js                    # opens that page and checks with real key events that Tab pauses and the page keeps the focus

@@ -122,7 +122,7 @@ ALLEY = [
     (0, 1.0, "get in"),
 ]
 # all they say on the way. Then it is quiet
-RIDE = [(3, "You got napkins in here?"), (1, "Glove box."), (3, "There's a gun in your glove box."), (1, "It's registered. I walk home at two in the morning."), (3, "All right.")]
+RIDE = [(3, "You got napkins in here?"), (1, "Glove box."), (3, "There's a gun in your glove box."), (1, "It's registered. Leave it where it is."), (3, "All right.")]
 ARRIVE = [
     (3, "Thanks for the ride.", ""),
     (0, 1.6, "look at the house"),
