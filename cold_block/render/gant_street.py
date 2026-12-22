@@ -17,7 +17,7 @@ def asphalt(n):
     near = lambda v, c, w: n.math("LESS_THAN", n.math("ABSOLUTE", sub(v, c)), w); worn = n.ramp(n.noise(3, 7, .7, P), [(.40, 0.0), (.6, .75)]); bars = lambda v: n.math("LESS_THAN", n.math("FRACT", n.math("DIVIDE", v, 1.15)), .5); on_street = mul(near(x, 43.25, 3.9), 1.0)
     zeb = 0
     for c, w, ax in St.CROSSWALKS: zeb = M(zeb, mul(bars(y), near(x, c, w)) if ax == "x" else mul(mul(bars(add(x, .35)), near(y, c, w)), on_street))
-    zeb = M(zeb, M(mul(near(x, St.STOP[0], .2), near(y, L1, 1.2)), M(mul(near(x, St.STOP[1], .2), near(y, L2, 1.2)), mul(near(y, St.STOP[3], .2), near(x, (I1 + 47.1) / 2, (47.1 - I1) / 2 - .1))))); road = n.mix(mul(zeb, worn), road, "#66665f")
+    zeb = M(zeb, M(mul(near(x, St.STOP[0], .2), near(y, L1, 1.2)), M(mul(near(x, St.STOP[1], .2), near(y, L2, 1.2)), mul(near(y, St.STOP[3], .2), near(x, (39.4 + I0) / 2, (I0 - 39.4) / 2 - .1))))); road = n.mix(mul(zeb, worn), road, "#66665f")
     slush = n.mix(n.noise(3, 8, .7, P), "#73757a", "#37373a"); c = n.mix(s, road, slush); return n.bsdf(Base_Color=c, Roughness=n.mix(s, n.ramp(wetn, [(.38, .13), (.66, .38)]), .7), Specular_IOR_Level=.55, Normal=n.bump(n.math("ADD", mul(s, 2.0), mul(n.noise(12, 7, .7, P), n.mix(s, .15, 1.5))), .7, .03))
 def build():
     reset(6); world("#3d5a88", "#3d5a88", "#34456a", .20); b = Batch("street"); sn = snow_mat("bank", .85, "#6f757e"); walk = mat("walk", lambda n: snowed(n, "#5d5b57", .8, .55, n.bump(n.noise(9, 7), .4, .02)))
@@ -43,16 +43,17 @@ def build():
 # ------------------------------------------------------------------ the signal mast
 ARM = 4.3                                                                                 # height of the arms
 RISE = ARM * math.tan(math.radians(St.LEAN))                                              # how far north of its foot the lean draws them
-SPAN = (St.MAST[0] - 2.3, St.MAST[1] + RISE - 7.4, 45.55, 4.1)                             # x0, y0, x1, y1 of the pictures, on the street
+SPAN = (St.MAST[0] - 3.4, St.MAST[1] + RISE - 8.1, St.MAST[0] + 3.4, 4.1)                             # x0, y0, x1, y1 of the pictures, on the street
 # where each signal hangs, and which way its traffic goes: east and west over the avenue, north and south beside the mast
-HEADS = [((St.MAST[0] - .22, L1 - RISE, ARM - .1), (1, 0, 0)), ((St.MAST[0] + .22, L2 - RISE, ARM - .1), (-1, 0, 0)), ((St.MAST[0] - .72, St.MAST[1] - .1, ARM - .1), (0, 1, 0)), ((St.MAST[0] + .72, St.MAST[1] + .1, ARM - .1), (0, -1, 0))]
+OUT = .58                                                                                 # the arm's two signals hang this far out from it
+HEADS = [((St.MAST[0] - OUT, L1 - RISE, ARM - .1), (1, 0, 0)), ((St.MAST[0] + OUT, L2 - RISE, ARM - .1), (-1, 0, 0)), ((St.MAST[0] + .72, St.MAST[1] - .1, ARM - .1), (0, 1, 0)), ((St.MAST[0] - .72, St.MAST[1] + .1, ARM - .1), (0, -1, 0))]
 LENS = (-.31, -.81, -1.31)                                                                # red, yellow, green along the housing
 def frame(to): d = Vector(to); a = math.radians(24 if d.y >= 0 else 10); return d * math.cos(a) + Vector((0, 0, math.sin(a))), Vector((0, 0, math.cos(a))) - d * math.sin(a)
 def head(b, at, to, lit):
     """one three-lamp signal, tipped back so its face reads from above: red farthest from the driver it faces. at = where it hangs, to = the way its traffic goes"""
     d = Vector(to); u, n_ = frame(to); v = u.cross(n_); o = Vector(at); q = lambda i, j, k: o + u * i + v * j + n_ * k
     shell_, face, rim = painted_steel("housing", "#b8871b", .10, False, .42), plain("face", "#0b0b0c", .5), plain("visor", "#0d0d0e", .45); L_, w = 1.62, .60
-    b.beam(q(-L_, 0, 0), q(0, 0, 0), w, .24, shell_, n_); b.beam(q(-L_ + .04, 0, .125), q(-.04, 0, .125), w - .09, .02, face, n_); b.beam(q(-.1, 0, -.12), q(.34, 0, .02), .10, .08, rim, n_)
+    b.beam(q(-L_, 0, 0), q(0, 0, 0), w, .24, shell_, n_); b.beam(q(-L_ + .04, 0, .125), q(-.04, 0, .125), w - .09, .02, face, n_); b.beam(q(-.1, 0, -.12), q(OUT + .12 if d.x else .34, 0, .02), .10, .08, rim, n_)
     for k, (name, off, on) in enumerate((("red", "#2e0705", "#ff2312"), ("yellow", "#33220a", "#ff7206"), ("green", "#05281a", "#18ff70"))):
         c = LENS[k]; m = glow("lens_%s_on" % name, on, 2.4) if lit == k else plain("lens_" + name, off, .18, 0, Coat_Weight=.6); b.rod(q(c, 0, .12), q(c, 0, .165), .195, m, 28)
         for t in range(12):                                                               # the visor: half a tube round the side the snow falls from
@@ -62,7 +63,7 @@ def mast(avenue=None, street=None):
     """avenue, street = the lamp that is lit for each road: 0 red, 1 yellow, 2 green"""
     x, y = St.MAST; b = Batch("mast"); steel = painted_steel("mast green", "#46564c", .35, False, .45); conc = stone("mast foot", "#8a867c"); sn = snow_mat("signal snow", .45, "#b9c0c9"); yl = plain("hazard", "#b8871b", .6)
     b.rod((x, y, .1), (x, y, .62), .40, conc, 28); [b.rod((x, y, z), (x, y, z + .10), .407, yl, 28) for z in (.22, .44)]; b.rod((x, y, .62), (x, y, .68), .24, steel, 20); b.rod((x, y, .6), (x, y, ARM + .25), .115, steel, 20); b.rod((x, y, ARM + .25), (x, y, ARM + .33), .16, steel, 20)
-    end = L2 - RISE - .55                                                                 # the long arm over the avenue: two tubes with lacing, so the mast shows between them
+    end = min(L1, L2) - RISE - .55                                                                 # the long arm over the avenue: two tubes with lacing, so the mast shows between them
     for s in (-1, 1): b.rod((x + s * .19, y + .12, ARM), (x + s * .19, end, ARM), .045, steel, 12)
     k = 0; yy = y - .30
     while yy > end: b.rod((x - .19, yy, ARM), (x + .19, yy, ARM), .028, steel, 8); b.rod((x - .19 * (1 - 2 * (k % 2)), yy, ARM), (x + .19 * (1 - 2 * (k % 2)), max(end, yy - .62), ARM), .022, steel, 8); yy -= .62; k += 1

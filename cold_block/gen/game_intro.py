@@ -132,7 +132,7 @@ define(st, "camera", ["rate"], [
 # ================ the street: cars follow lanes, keep their distance and stop at the light ================
 CARS = 7
 # start x, y, direction, heading, length, where a nose stops (just behind the painted line), where a tail has left the crossing. All start and end out of sight, headlights included
-LANE = [(-15.5, -2.3, 1, 0, 90, 70.5, 51.2, 62.2), (61.5, -5.05, -1, 0, 270, 71, 10.6, 21.7), (41.4, -19, 0, 1, 0, 34, 9, 18.3), (45.1, 21.5, 0, -1, 180, 34.5, 19, 28.2)]
+LANE = [(-15.5, -5.05, 1, 0, 90, 70.5, 51.2, 62.2), (61.5, -2.3, -1, 0, 270, 71, 10.6, 21.7), (45.1, -19, 0, 1, 0, 34, 9, 18.3), (41.4, 21.5, 0, -1, 180, 34.5, 19, 28.2)]
 for i, n in enumerate(("LnX", "LnY", "LnDX", "LnDY", "LnH", "LnEnd", "LnStop", "LnClear")): lst(n, [l[i] for l in LANE])
 assert [(l[0] if l[2] == 0 else l[1], l[4]) for l in LANE] == Sn.LANES
 for l, line in zip(LANE, Sn.STOP): assert .3 < (line - (l[0] + l[2] * l[6] if l[2] else l[1] + l[3] * l[6])) * (l[2] + l[3]) - .2 < .7     # noses stop just short of the paint

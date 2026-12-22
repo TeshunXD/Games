@@ -154,20 +154,27 @@ const ok = (name, got, want) => { n++; const g = JSON.stringify(got), w = JSON.s
 
     // ---- traffic: every frame for six minutes, then two at about eight frames a second. Bodies are measured as drawn, mirrors included
     const watch = (frames, lag) => g.page.evaluate(async ([frames, lag]) => {
-        const G = window.gs, R = vm.renderer, draw = R.draw, bad = { overlap: [], redRun: [], lamp: [], twice: [], beam: [] }, note = (k, v) => { if (bad[k].length < 4) bad[k].push(v); }, get = n => { try { return G.get(n); } catch (e) { return null; } };
-        R.draw = () => {}; const LX = G.get('LnX'), LY = G.get('LnY'), DX = G.get('LnDX'), DY = G.get('LnDY'), STOP = G.get('LnStop'), LEN = G.get('ModelLen'), nose = {}, last = {}, was = {}, held = new Set(), seen = new Set(), side = {}; let count = 0; const kind = m => m === 4 ? 3 : m;
+        const G = window.gs, R = vm.renderer, draw = R.draw, bad = { overlap: [], redRun: [], lamp: [], twice: [], beam: [], wrongSide: [] }, note = (k, v) => { if (bad[k].length < 4) bad[k].push(v); }, get = n => { try { return G.get(n); } catch (e) { return null; } };
+        R.draw = () => {}; const LX = G.get('LnX'), LY = G.get('LnY'), DX = G.get('LnDX'), DY = G.get('LnDY'), STOP = G.get('LnStop'), LEN = G.get('ModelLen'), nose = {}, last = {}, was = {}, held = new Set(), seen = new Set(), side = {}, at0 = {}, sides = new Set(); let count = 0; const kind = m => m === 4 ? 3 : m;
         for (let i = 0; i < frames; i++) {
             if (lag) window.lag.sum += lag; await G.step(1); const L = G.get('CLane'), P = G.get('CPos'), M = G.get('CModel'), V = G.get('CV'), sig = get('Sig'), clock = Math.round(G.get('Clock')), drawn = [], all = vm.runtime.targets.filter(t => t.sprite.name === 'Traffic' && !t.isOriginal && t.visible);
             all.forEach((t, z) => { const n = t.getCurrentCostume().name, v = Object.values(t.variables).find(v => v.name === 'C').value - 1; if (/^car/.test(n)) { const b = R.getBounds(t.drawableID); drawn.push([v, b.left, b.right, b.bottom, b.top]); count += b.right > -480 && b.left < 480 && b.top > -270 && b.bottom < 270; }
                 if (/^signal/.test(n)) { side.signal = 1; if (n !== 'signal' + (sig === 6 ? 3 : sig)) note('lamp', [clock, n, sig]); } if (/^beam/.test(n) && all.some(c => /^car/.test(c.getCurrentCostume().name) && R._drawList.indexOf(c.drawableID) < R._drawList.indexOf(t.drawableID))) note('beam', [clock, v]); });
             for (let a = 0; a < drawn.length; a++) for (let b = 0; b < a; b++) { const p = drawn[a], q = drawn[b]; if (Math.min(p[2], q[2]) - Math.max(p[1], q[1]) > 0 && Math.min(p[4], q[4]) - Math.max(p[3], q[3]) > 0) note('overlap', [clock, 'lanes', L[p[0]], L[q[0]], 'models', M[p[0]], M[q[0]]]); }
+            // the side comes from how the picture moves and which way its nose points, against the middle of each road: the centre line at y -3.65, the island at x 43.25
+            const camX = G.get('CamX'), camY = G.get('CamY');
+            for (const [v, l, r, b, t] of drawn) {
+                const x = (l + r) / 2 / 36.1917 + camX, y = (b + t) / 2 / 36.1917 + camY, p = at0[v]; at0[v] = [x, y, L[v]]; if (!p || p[2] !== L[v]) continue; const dx = x - p[0], dy = y - p[1], d = Math.hypot(dx, dy); if (d < .02 || d > 3) continue;
+                const right = Math.abs(dx) > Math.abs(dy) ? (y + 3.65) * -Math.sign(dx) : (x - 43.25) * Math.sign(dy), nose = all.find(t => /^car/.test(t.getCurrentCostume().name) && Object.values(t.variables).find(q => q.name === 'C').value - 1 === v).direction * Math.PI / 180;
+                sides.add(L[v]); if (right < 1 || (Math.sin(nose) * dx + Math.cos(nose) * dy) / d < .99) note('wrongSide', [clock, 'lane', L[v], 'moving', +dx.toFixed(2), +dy.toFixed(2), 'metres right of the middle', +right.toFixed(2)]);
+            }
             seen.add(sig); for (let c = 0; c < L.length; c++) { if (!L[c]) { delete nose[c]; delete was[c]; continue; } const l = L[c] - 1, f = P[c] + LEN[M[c] - 1] / 2, red = l < 2 ? sig > 2 : sig < 4 || sig === 6; if (nose[c] < STOP[l] + .04 && f > STOP[l] + .06 && red) note('redRun', [clock, l + 1, sig]); if (red && V[c] < .05 && STOP[l] - f < .3) held.add(l + 1); nose[c] = f;
                 const at = l < 2 ? LX[l] + DX[l] * P[c] : LY[l] + DY[l] * P[c]; for (const mark of l < 2 ? [2, 20, 35, 46] : [-5, 3]) { const id = (l < 2 ? 'x' : 'y') + mark; if (was[c] !== undefined && (was[c] - mark) * (at - mark) <= 0 && was[c] !== mark) { const k = kind(M[c]); if (last[id] === k) note('twice', [clock, id, k]); last[id] = k; } } was[c] = at; }
         }
-        R.draw = draw; return { bad, mean: count / frames, held: [...held].sort(), seen: [...seen].sort(), signal: side.signal };
+        R.draw = draw; return { bad, mean: count / frames, held: [...held].sort(), seen: [...seen].sort(), signal: side.signal, sides: [...sides].sort() };
     }, [frames, lag]);
-    await put(35.4, 2.6); const none = { overlap: [], redRun: [], lamp: [], twice: [], beam: [] }, day = await watch(10800, 0); ok('six minutes of traffic: no bodies overlap, nobody runs a red, the lamps match, no model twice in a row', day.bad, none);
-    ok('cars wait at the line in every lane, all six phases come round, the mast is there', [day.held, day.seen, day.signal], [[1, 2, 3, 4], [1, 2, 3, 4, 5, 6], 1]); ok('there is traffic', day.mean > 2, true);
+    await put(35.4, 2.6); const none = { overlap: [], redRun: [], lamp: [], twice: [], beam: [], wrongSide: [] }, day = await watch(10800, 0); ok('six minutes of traffic: no bodies overlap, nobody runs a red, the lamps match, no model twice in a row, everybody keeps to the right', day.bad, none);
+    ok('cars wait at the line in every lane, all six phases come round, the mast is there, and the side was measured in every lane', [day.held, day.seen, day.signal, day.sides], [[1, 2, 3, 4], [1, 2, 3, 4, 5, 6], 1, [1, 2, 3, 4]]); ok('there is traffic', day.mean > 2, true);
     ok('the same at a low frame rate', (await watch(960, 90)).bad, none);
     const hud = await g.page.evaluate(() => window.hud); ok('an objective and a line never share the picture', [hud.frames > 5000, hud.both], [true, 0]); ok('words, prompts and map never touch', [...new Set(hud.touch)], []);
     ok('runtime errors', [await g.errors(), g.pageErrors], [[], []]);

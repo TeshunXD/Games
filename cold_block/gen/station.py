@@ -32,8 +32,8 @@ CALL_LAMPS = [8.6, 13.0, 17.4, 23.7, 28.1, 32.5]                 # the small lam
 # places to look: x, y to stand at, key
 SPOTS = [(35.4, 3.2, "cab"), (30.6, 3.2, "fuse"), (26.2, 3.2, "door"), (21.65, 3.2, "plug"), (15.0, 3.2, "box"), (9.2, 3.2, "speaker")]
 FAULT = 5                                # number of the spot that holds the fault
-# street traffic, in street metres: lane axis position, direction (90 east, 270 west, 0 north, 180 south)
-LANES = [(-2.3, 90), (-5.05, 270), (41.4, 0), (45.1, 180)]        # the widest vehicle is 2.68 m from mirror to mirror; two lanes side by side need at least that
+# street traffic keeps to the right, in street metres: lane axis position, direction (90 east, 270 west, 0 north, 180 south)
+LANES = [(-5.05, 90), (-2.3, 270), (45.1, 0), (41.4, 180)]        # the widest vehicle is 2.68 m from mirror to mirror; two lanes side by side need at least that
 STOP = [36.3, 50.3, -9.4, 1.9]           # middle of the painted stop line on each lane, along its axis
 CROSSWALKS = [(38.2, 1.1, "x"), (48.3, 0.9, "x"), (-0.25, 0.65, "y")]              # middle, half width, axis; the one south of the avenue is outside the picture
 ISLAND = (42.95, 43.55, 0.6, 9.4)        # raised strip between the cross street's lanes; the signal mast stands on its south end
