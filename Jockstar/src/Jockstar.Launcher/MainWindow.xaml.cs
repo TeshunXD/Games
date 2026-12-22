@@ -27,6 +27,7 @@ public sealed partial class MainWindow : Window
     readonly TaskbarProgress _taskbar;
     readonly LibraryPage _library = new();
     bool _exiting, _entered, _foreground = true, _coreEvents;
+    readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _refresh = App.Queue.CreateTimer(); // a field, so it is not collected
     string? _dismissedUpdate, _pendingPlay;
 
     internal Tray? Tray { get; private set; }
