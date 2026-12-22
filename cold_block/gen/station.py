@@ -11,21 +11,26 @@ CAM_X = (10.62, 35.38); CAM_Y = (1.2, 1.4)          # how far the camera may go
 
 EDGE = 3.7                               # north edge of the platform, where the gap to the train begins
 WALK = (0.45, 39.55, 0.45, 3.38)         # where feet may go
-# things you walk round: x0, y0, x1, y1 (ground footprint, already grown by the width of a person)
 STAIR = (1.3, 0.45, 4.7, 1.75)
-SOLIDS = [
-    (0.0, 0.3, 4.55, 2.05),              # stairwell and its railing; its open end faces east
-    (16.55, 0.0, 19.45, 1.25),           # bench
-    (20.15, 0.0, 21.25, 1.15),           # bin
-    (25.4, 0.0, 27.3, 1.45),             # salt box
-    (30.15, 0.75, 31.85, 1.95),          # tool trolley
-    (36.1, 0.0, 38.7, 0.95),             # ladder and barrier along the railing
-]
 CANOPY = (8.8, 24.6, -0.45, 2.45)        # roof over the back of the platform: x0, x1, y0, y1
 COLUMNS = [10.2, 14.4, 18.6, 22.8]       # canopy columns, all on y = 0.28
 # platform lamps: x, y, height, strength, colour temperature, kind (c under the canopy, p on a post, f on a post and failing)
 LAMPS = [(12.3, 1.45, 2.75, 1.0, 3400, "c"), (16.5, 1.45, 2.75, 0.85, 3200, "c"), (20.7, 1.45, 2.75, 1.0, 3400, "c"),
          (6.3, 1.5, 3.3, 0.9, 3500, "p"), (28.6, 1.5, 3.3, 0.8, 3500, "f"), (34.2, 1.5, 3.3, 1.15, 3500, "p"), (39.0, 1.5, 3.3, 0.8, 3300, "p")]
+# things you walk round: x0, y0, x1, y1 (ground footprint, already grown by the width of a person)
+# Upright things come first. A lamp post stands at the railing (y 0.16) and its arm hangs above head height, so only its foot is solid
+SOLIDS = [(l[0] - 0.38, 0.0, l[0] + 0.38, 0.72) for l in LAMPS if l[5] != "c"] + [(x - 0.4, 0.0, x + 0.4, 0.72) for x in COLUMNS] + [
+    (4.45, 0.3, 4.93, 0.75), (4.45, 1.45, 4.93, 2.05),               # the two posts at the open end of the stair railing; the way down lies between them
+    (25.1, 0.0, 26.0, 2.02),             # snow shovel standing out from the salt box
+    (32.02, 1.72, 32.83, 2.42),          # work lamp on its stand
+    (15.08, 3.0, 15.98, 3.7),            # lid of the junction box, open across the edge
+    (0.0, 0.3, 4.55, 2.05),              # stairwell and its railing; its open end faces east
+    (16.55, 0.0, 19.45, 1.25),           # bench
+    (20.15, 0.0, 21.25, 1.15),           # bin
+    (25.4, 0.0, 27.3, 1.45),             # salt box
+    (30.15, 0.75, 31.85, 1.95),          # tool trolley
+    (36.1, 0.0, 38.7, 0.95), (38.1, 0.0, 39.0, 0.99),                # ladder and barrier along the railing, and the cone beside them
+]
 CARS_X = [(7.0, 21.2), (22.1, 36.3)]     # the train: rear car, front car (the front faces east)
 TRAIN_Y = (3.84, 6.48)
 CALL_LAMPS = [8.6, 13.0, 17.4, 23.7, 28.1, 32.5]                 # the small lamps along the side that show which cars can hear the cab

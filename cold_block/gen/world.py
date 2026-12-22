@@ -99,7 +99,7 @@ CLOCK_OUT, GET_IN = "Clock out and go down", "Get in"              # prompts at 
 
 # ---------------- the drive home ----------------
 STREET_TITLE = ("2:05 AM", "Clocked out", "Gant Avenue, Port Solana")
-CAR = ("KEELER", "MARCUS'S '87 HERON")                                  # make, whose car and model
+CAR = ("BRANNOCK", "MARCUS'S '89 WARDEN")                                  # make, whose car and model
 TURNS = ("Turn left", "Turn right", "Turn around", "Pull over")
 # what is said. Who speaks (their number in SPEAKERS; 0 nobody, and then how many seconds pass), the line, and what happens as it starts (game_home.py)
 SHOUT = (7, "Get him up. Get him up!")

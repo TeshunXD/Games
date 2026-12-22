@@ -1,7 +1,7 @@
 """Pictures for the drive home: what comes from the renders (gen/map/district.json, cast.json) and what is drawn here (the district map, the turn box,
 the car card, the marker over a destination, the text on the warrant)."""
 import json, math
-import art_intro as Ai, district as D, world as Wd
+import art_icons as Ic, art_intro as Ai, district as D, world as Wd
 from art_hud import ACCENT, EDGE, LEFT, FLOOR, Sheet, outlined, svg_
 from art_ui import MUTE, WHITE, crop
 from kit import CREAM, L, P, text, text_w
@@ -35,8 +35,7 @@ def panel(y, h, more): return '<rect x="%g" y="%g" width="%g" height="%g" rx="8"
 def turn(i):
     """1 left, 2 right, 3 round, 4 stop here; the feet under the words are separate digits"""
     x = LEFT + BOX_W - 41; y = TURN_Y; ink = "#0b1219"
-    if i == 1: d = '<g transform="translate(%g %g)">%s</g>' % (x + 4, y + 3, L("M26 28V18q0 -4 -4 -4H9M14.6 7.4L8 14L14.6 20.6", ink, 3.6))
-    if i == 2: d = '<g transform="translate(%g %g)">%s</g>' % (x + 4, y + 3, L("M8 28V18q0 -4 4 -4H25M19.4 7.4L26 14L19.4 20.6", ink, 3.6))
+    if i < 3: d = Ic.mark(("left", "right")[i - 1], x + 6, y + 8, 24, ink, outline=False)
     if i == 3: d = '<g transform="translate(%g %g)">%s</g>' % (x + 4, y + 3, L("M24 28V13q0 -6 -6.5 -6t-6.5 6v12M5 19.4L11 25.6L17 19.4", ink, 3.6))
     if i == 4: d = '<g transform="translate(%g %g)">%s</g>' % (x + 4, y + 3, P("M17 4a9.4 9.4 0 0 1 9.4 9.4c0 6.4 -9.4 16 -9.4 16s-9.4 -9.6 -9.4 -16a9.4 9.4 0 0 1 9.4 -9.4z", ink) + '<circle cx="17" cy="13.4" r="3.7" fill="%s"/>' % ACCENT)
     plate = P("M%g %gh33a8 8 0 0 1 8 8v%ga8 8 0 0 1 -8 8h-33z" % (x, y, TURN_H - 16), ACCENT)
@@ -45,37 +44,36 @@ def card():
     y = CARD_Y; make, name = Wd.CAR; return crop(LEFT - 1, y - 1, BOX_W + 2, CARD_H + 2, panel(y, CARD_H, "") + text(LEFT + 13, y + 18, make, 10.5, MUTE, "label", track=1.6) + text(LEFT + 13, y + 35.5, name, 14.5, CREAM, "label", track=.6))
 RING, STEPS = 11.5, 24                   # radius of a ring, and in how many steps it empties
 RING_X = (LEFT + BOX_W - 58, LEFT + BOX_W - 24); RING_Y = CARD_Y + CARD_H / 2
-ICONS = {"engine": "M-6.4 -1.2h1.8v-1.8h1.6l1.4 -1.6h4.4l1.4 1.6h1v1.6h1.2v-1.2h1.4v5.6h-1.4v-1.2h-1.2l-1.8 2.4h-6l-1.6 -1.8h-1v2h-1.2z", "fuel": "M-4.6 5V-4.2q0 -1.2 1.2 -1.2h4q1.2 0 1.2 1.2V5zM-3.2 -3.8v2.8h3.6v-2.8zM2.6 -4.8l2.4 2.2v5.4q0 1.3 -1.2 1.3t-1.2 -1.3v-1.6h-.4v-1.2h1.4v2.6q0 .4 .3 .4t.3 -.4v-3.4l-1.7 -.5z"}
 def ring(kind, n):
     """n of STEPS left: light, amber under a third, red under a sixth"""
     col = "#ff5d49" if n <= STEPS / 6 else "#ffb14a" if n <= STEPS / 3 else "#e9eef8"; c = 17; a = 2 * math.pi * n / STEPS - .001
     b = '<circle cx="%d" cy="%d" r="%g" fill="none" stroke="#39404f" stroke-width="2.6"/>' % (c, c, RING)
     if n: b += L("M%d %gA%g %g 0 %d 1 %.2f %.2f" % (c, c - RING, RING, RING, a > math.pi, c + RING * math.sin(a), c - RING * math.cos(a)), col, 2.6)
-    return svg_(34, 34, b + '<g transform="translate(17 17)">%s</g>' % P(ICONS[kind], col, 'fill-rule="evenodd"')), c, c
+    return svg_(34, 34, b + Ic.mark(kind, c - 7, c - 7, 14, col, outline=False)), c, c
 
 # ---------------- over a place in the street: a ring with a picture, and the feet under it ----------------
-MARKS = {"car": "M-7.4 1.4l1 -1.2 1.6 -4q.5 -1.2 1.8 -1.2h6q1.3 0 1.8 1.2l1.6 4 1 1.2v4.4h-2v-1.4h-10.8v1.4h-2zM-4.6 -.4h9.2l-1.2 -2.8h-6.8zM-5.4 2.8h2v-1.4h-2zM3.4 2.8h2v-1.4h-2z", "home": "M-7.2 -.2L0 -6.8L7.2 -.2L6 1L5 .1V6H1.6V1.6h-3.2V6H-5V.1L-6 1z",
-         "noise": "M-6.6 -2h2.8l4 -3.6v11.2l-4 -3.6h-2.8zM2.2 -2.8q1.8 2.8 0 5.6l-1 -.8q1.2 -2 0 -4zM4.4 -5q3.2 5 0 10l-1.1 -.8q2.6 -4.2 0 -8.4z", "door": "M-4.4 6.4V-6.4H4.4V6.4zM2.4 -.2a1 1 0 1 0 0 1.2z"}
+MARKS = {"car": "car", "home": "house", "noise": "M-6.6 -2h2.8l4 -3.6v11.2l-4 -3.6h-2.8zM2.2 -2.8q1.8 2.8 0 5.6l-1 -.8q1.2 -2 0 -4zM4.4 -5q3.2 5 0 10l-1.1 -.8q2.6 -4.2 0 -8.4z", "door": "M-4.4 6.4V-6.4H4.4V6.4zM2.4 -.2a1 1 0 1 0 0 1.2z"}                      # from the shared signs, or drawn here
 def mark(kind):
     c = 21; arcs = "".join(L("M%.2f %.2fA17 17 0 0 1 %.2f %.2f" % (c + 17 * math.cos(q - .52), c + 17 * math.sin(q - .52), c + 17 * math.cos(q + .52), c + 17 * math.sin(q + .52)), col, w) for col, w in ((EDGE, 5), (ACCENT, 2.6)) for q in (0, math.pi / 2, math.pi, 1.5 * math.pi))
-    return svg_(42, 42, arcs + '<circle cx="21" cy="21" r="12.4" fill="%s" stroke="%s" stroke-width="1.6"/><g transform="translate(21 21)">%s</g>' % (EDGE, WHITE, P(MARKS[kind], WHITE, 'fill-rule="evenodd"'))), c, c
+    return svg_(42, 42, arcs + '<circle cx="21" cy="21" r="12.4" fill="%s" stroke="%s" stroke-width="1.6"/>%s' % (EDGE, WHITE, Ic.mark(MARKS[kind], c - 7.5, c - 7.5, 15, WHITE, outline=False) if MARKS[kind] in Ic.ICONS else '<g transform="translate(21 21)">%s</g>' % P(MARKS[kind], WHITE, 'fill-rule="evenodd"'))), c, c
 
 # ---------------- small things of the last scene ----------------
 def gun(): return svg_(26, 18, '<g transform="translate(13 9) rotate(-24)"><ellipse cx="0" cy="2" rx="11" ry="4.6" fill="#03050c" opacity=".35"/>%s%s</g>' % (P("M-9 -3.6H8.6V.2H1.4L.4 2.2H-2.2L-3.2 6.4H-7.6L-6 .2H-9z", "#15161b", 'stroke="#05060a" stroke-width=".8"'), P("M-8.4 -3H8V-1.8H-8.4z", "#4b505c"))), 13, 9
 
 def warrant():
-    """the paper: text over the rendered sheet (440 x 500, middle of the screen)"""
-    d = Wd.WARRANT; w, h, cx, cy = CAST["c_warrant"]; ink, soft_ = "#1d1b1a", "#4b4643"; x0, x1, xm = 262, 698, 480; l, r_ = 290, 670
+    """the paper: text over the rendered sheet (372 x 484, its middle 14 above that of the screen)"""
+    d = Wd.WARRANT; w, h, cx, cy = CAST["c_warrant"]; ink, soft_ = "#1d1b1a", "#4b4643"; xm = 480; l, r_ = 316, 644
     pic = Ai.picture("c_warrant", w, h); body = '<g transform="translate(%g %g)">%s</g>' % (xm - cx, 270 - cy, pic[pic.index("</defs>") + 7:-6])
     t = lambda x, y, s, z, col=ink, face="body", a="start", **k: text(x, y, s, z, col, face, a, **k)
     rule = lambda y, q=1: '<rect x="%g" y="%g" width="%g" height="%g" fill="%s" opacity=".7"/>' % (l, y, r_ - l, q, ink)
-    b = t(xm, 60, d["court"], 11, soft_, "label", "middle", track=1.4) + t(xm, 90, d["title"], 27, ink, "label", "middle", track=1) + t(xm, 107, d["sub"], 11, soft_, "text", "middle") + rule(118, 1.4)
-    for (k, v), y in ((d["who"], 138), (d["where"], 157)): b += t(l, y, k, 11, soft_, "text") + t(l + 58, y, v, 14, ink)
-    b += rule(170) + t(l, 189, d["heads"][0], 12, ink, "label", track=1.2); y = 207
-    for k, v in d["owed"]: b += t(l, y, k, 12.2) + t(r_, y, v, 12.2, ink, "body", "end"); y += 17.6
-    b += rule(y - 10) + t(l, y + 9, d["total"][0], 14, ink, "label", track=1) + t(r_, y + 9, d["total"][1], 17, "#8c1f1a", "label", "end", track=.6); y += 24
-    b += rule(y - 4) + t(l, y + 15, d["heads"][1], 12, ink, "label", track=1.2); y += 33; n = len(d["take"]) // 2
+    b = t(xm, 45, d["court"], 10.5, soft_, "label", "middle", track=1.4) + t(xm, 73, d["title"], 26, ink, "label", "middle", track=1) + t(xm, 89, d["sub"], 10.5, soft_, "text", "middle") + rule(98, 1.4)
+    for (k, v), y in ((d["who"], 116), (d["where"], 133)): b += t(l, y, k, 10.5, soft_, "text") + t(l + 52, y, v, 13.4, ink)
+    b += rule(142) + t(l, 160, d["heads"][0], 12, ink, "label", track=1.2); y = 177
+    for k, v in d["owed"]: b += t(l, y, k, 12) + t(r_, y, v, 12, ink, "body", "end"); y += 16.4
+    b += rule(y - 10) + t(l, y + 8, d["total"][0], 14, ink, "label", track=1) + t(r_, y + 8, d["total"][1], 17, "#8c1f1a", "label", "end", track=.6); y += 22
+    b += rule(y - 5) + t(l, y + 13, d["heads"][1], 12, ink, "label", track=1.2); y += 30; n = len(d["take"]) // 2
     for i, s in enumerate(d["take"]):
-        x, q = l + (i // n) * 190, y + (i % n) * 17.4; b += '<rect x="%g" y="%g" width="8" height="8" fill="none" stroke="%s" stroke-width=".9"/>' % (x, q - 8.4, soft_) + t(x + 14, q, s, 12.2)
+        x, q = l + (i // n) * 172, y + (i % n) * 16.4; b += '<rect x="%g" y="%g" width="8" height="8" fill="none" stroke="%s" stroke-width=".9"/>' % (x, q - 8.4, soft_) + t(x + 14, q, s, 12)
         if i in (1, 5, 6): b += L("M%g %gl2.6 3l5 -7.4" % (x + 1.2, q - 4.6), "#274a8a", 1.5)                       # the three that are already outside
-    return crop(xm - w / 2, 270 - h / 2, w, h, body + b + t(l, 497, d["foot"], 10.6, soft_, "text"))
+    y += n * 16.4 - 6
+    return crop(xm - w / 2, 270 - h / 2, w, h, body + b + rule(y) + t(l, y + 16, d["foot"], 10.6, soft_, "text"))

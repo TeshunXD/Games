@@ -130,12 +130,14 @@ LOADS = math.ceil(max(len(GROUND) / GROUND_N, len(OVER) / OVER_N)) + 3          
 # He walks down, the picture goes black, and behind a card the station's clones make way for the street's and every tile is drawn once.
 define(st, "scene stairs", [], code("""
     if Area == 1:
-        S = .042 * DT; MovX = 1.6 - PX[1]; MovY = 1.17 - PY[1]
-        if PX[1] > 1.7: heading_of(MovX - .4, MovY * 2); turn_to(1, Q, .3); PX[1] -= S * 1.05; PY[1] += MovY * .12; stride(1, S, 1)
+        S = .045 * DT; MovX = 0; MovY = 1.17 - PY[1]                                                               # first level with the gap in the railing, then through it and down
+        if abs(MovY) < .1 or PX[1] < 4.9: MovX = -1
+        elif PX[1] > 5.4: MovX = 5.2 - PX[1]
+        if PX[1] > 1.7: R = sqrt(sq(MovX) + sq(MovY)); heading_of(MovX, MovY); turn_to(1, Q, .3); PX[1] += MovX / R * S; PY[1] += MovY / R * S; stride(1, S, 1)
         if PX[1] < 4.4: PGh[1] = 100 * (4.4 - PX[1]) / 2.7
         low(PGh[1], 100)
-        if IT > 1.3: ease(Black, 0, .2)
-        if IT > 2.4: Black = 0; Card = "title2"; loud("relay"); broadcast("Leave Station"); Area = 2; begin_street(); broadcast("Start Street")
+        if PX[1] < 3.7: ease(Black, 0, .2)
+        if PX[1] < 1.8 or IT > 12: Black = 0; Card = "title2"; loud("relay"); broadcast("Leave Station"); Area = 2; begin_street(); broadcast("Start Street")
     else:
         if Loading > 0:
             Loading += 1

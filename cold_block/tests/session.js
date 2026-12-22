@@ -62,7 +62,7 @@ async function open({ sb3 = build(), scale = 2 } = {}) {
         if (fresh) await g.boot();
         await g.begin(); await g.press('Enter', 2, 45); await g.press('Escape', 2, 6);                                    // past the title and the talk
         if (where === 'stairs') { for (const [n, v] of [['Fixed', 1], ['LitG', 0], ['Awake', 9]]) await g.set(n, v); await g.setItem('PGh', 2, 100); await g.set('Way', 9); await g.set('IS', 'b'); await g.set('IT', 11.2); await g.step(4); await g.setItem('PX', 1, 7); await g.setItem('PY', 1, 1.3); await g.step(2); return; }
-        await g.set('IT', 2.4); await g.set('IS', 's'); await g.step(2); if (!(await g.until("get('IS')=='w'", 8))) throw new Error('never reached the street'); await g.step(30);
+        await g.setItem('PX', 1, 1.9); await g.setItem('PY', 1, 1.17); await g.set('IT', 0); await g.set('IS', 's'); await g.step(2); if (!(await g.until("get('IS')=='w'", 8))) throw new Error('never reached the street'); await g.step(30);
         if (where === 'street') return;
         await g.setItem('PX', 1, 24); await g.setItem('PY', 1, 15.4); await g.step(2); await g.enter();
         if (where === 'drive') return;
