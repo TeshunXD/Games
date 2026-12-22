@@ -151,7 +151,7 @@ def word_art(t):
     for i, (w, l, _) in enumerate(Wd.TALK, 1): cost(t, "talk%d" % i, Hu.line(w, l, False))
     for i, (ask_, l) in enumerate(Wd.FINDS, 1): cost(t, "ask%d" % i, Hu.ask(ask_)); cost(t, "find%d" % i, Hu.line(1, l))
     for i, o in enumerate(Wd.OBJECTIVES, 1): cost(t, "obj%d" % i, Hu.objective(o, ("box",) if i == 4 else ("movecar0", "movecar1") if i in (7, 8, 9) else ("move0", "move1")))
-    cost(t, "nudge", Hu.line(*Wd.NUDGE)); cost(t, "after", Hu.line(*Wd.AFTER)); cost(t, "title", Ai.title(Wd.INTRO_TITLE)); cost(t, "title2", Ai.title(Wd.STREET_TITLE)); cost(t, "card_end", Ai.card(Wd.THE_END)); cost(t, "paper", Dr.warrant())
+    cost(t, "nudge", Hu.line(*Wd.NUDGE)); cost(t, "after", Hu.line(*Wd.AFTER)); cost(t, "title", Ai.title(Wd.INTRO_TITLE)); cost(t, "title2", Ai.title(Wd.STREET_TITLE)); cost(t, "card_end", Ai.card(Wd.THE_END)); t.costume("paper", *Dr.cast("c_warrant"))
     cost(t, "ask7", Hu.ask(Wd.CLOCK_OUT)); cost(t, "ask8", Hu.ask(Wd.GET_IN)); cost(t, "shout", Hu.line(*Wd.SHOUT))
     [cost(t, "say%d" % i, Hu.line(w, l, False)) for i, (w, l, _) in enumerate(BEATS, 1) if w]; [cost(t, "ride%d" % i, Hu.line(*l)) for i, l in enumerate(Wd.RIDE, 1) if l]
     for n in Ct.PROMPTS: cost(t, "keys_" + n, Hu.prompts(n))

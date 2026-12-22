@@ -1,5 +1,5 @@
 """Pictures for the drive home: what comes from the renders (gen/map/district.json, cast.json) and what is drawn here (the district map, the turn box,
-the car card, the marker over a destination, the text on the warrant)."""
+the car card, the marker over a destination)."""
 import json, math
 import art_icons as Ic, art_intro as Ai, district as D, world as Wd
 from art_hud import ACCENT, EDGE, LEFT, FLOOR, Sheet, outlined, svg_
@@ -11,7 +11,7 @@ def tiles(kind): return [n for n in sorted(TILES, key=lambda n: int(n.rsplit("_"
 def cast(name): w, h, x, y = CAST[name]; return Ai.picture(name, w, h), x, y
 
 # ---------------- the map of the district ----------------
-CITY = Sheet(LEFT, FLOOR + 8 - 110, 208, 110, -27, 215, 64)
+CITY = Sheet(LEFT, FLOOR + 8 - 110, 208, 110, -27, 215, 71)
 def frame(m): return '<rect x=".5" y=".5" width="%g" height="%g" rx="7.5" fill="none" stroke="#0a0b0f" stroke-width="1"/><rect x="1.5" y="1.5" width="%g" height="%g" rx="6.6" fill="none" stroke="#e9eef8" stroke-opacity=".28" stroke-width="1"/>' % (m.w - 1, m.h - 1, m.w - 3, m.h - 3)
 def district_map():
     """roads, buildings, the tracks over Gant Avenue. North is up."""
@@ -59,21 +59,3 @@ def mark(kind):
 
 # ---------------- small things of the last scene ----------------
 def gun(): return svg_(26, 18, '<g transform="translate(13 9) rotate(-24)"><ellipse cx="0" cy="2" rx="11" ry="4.6" fill="#03050c" opacity=".35"/>%s%s</g>' % (P("M-9 -3.6H8.6V.2H1.4L.4 2.2H-2.2L-3.2 6.4H-7.6L-6 .2H-9z", "#15161b", 'stroke="#05060a" stroke-width=".8"'), P("M-8.4 -3H8V-1.8H-8.4z", "#4b505c"))), 13, 9
-
-def warrant():
-    """the paper: text over the rendered sheet (372 x 484, its middle 14 above that of the screen)"""
-    d = Wd.WARRANT; w, h, cx, cy = CAST["c_warrant"]; ink, soft_ = "#1d1b1a", "#4b4643"; xm = 480; l, r_ = 316, 644
-    pic = Ai.picture("c_warrant", w, h); body = '<g transform="translate(%g %g)">%s</g>' % (xm - cx, 270 - cy, pic[pic.index("</defs>") + 7:-6])
-    t = lambda x, y, s, z, col=ink, face="body", a="start", **k: text(x, y, s, z, col, face, a, **k)
-    rule = lambda y, q=1: '<rect x="%g" y="%g" width="%g" height="%g" fill="%s" opacity=".7"/>' % (l, y, r_ - l, q, ink)
-    b = t(xm, 45, d["court"], 10.5, soft_, "label", "middle", track=1.4) + t(xm, 73, d["title"], 26, ink, "label", "middle", track=1) + t(xm, 89, d["sub"], 10.5, soft_, "text", "middle") + rule(98, 1.4)
-    for (k, v), y in ((d["who"], 116), (d["where"], 133)): b += t(l, y, k, 10.5, soft_, "text") + t(l + 52, y, v, 13.4, ink)
-    b += rule(142) + t(l, 160, d["heads"][0], 12, ink, "label", track=1.2); y = 177
-    for k, v in d["owed"]: b += t(l, y, k, 12) + t(r_, y, v, 12, ink, "body", "end"); y += 16.4
-    b += rule(y - 10) + t(l, y + 8, d["total"][0], 14, ink, "label", track=1) + t(r_, y + 8, d["total"][1], 17, "#8c1f1a", "label", "end", track=.6); y += 22
-    b += rule(y - 5) + t(l, y + 13, d["heads"][1], 12, ink, "label", track=1.2); y += 30; n = len(d["take"]) // 2
-    for i, s in enumerate(d["take"]):
-        x, q = l + (i // n) * 172, y + (i % n) * 16.4; b += '<rect x="%g" y="%g" width="8" height="8" fill="none" stroke="%s" stroke-width=".9"/>' % (x, q - 8.4, soft_) + t(x + 14, q, s, 12)
-        if i in (1, 5, 6): b += L("M%g %gl2.6 3l5 -7.4" % (x + 1.2, q - 4.6), "#274a8a", 1.5)                       # the three that are already outside
-    y += n * 16.4 - 6
-    return crop(xm - w / 2, 270 - h / 2, w, h, body + b + rule(y) + t(l, y + 16, d["foot"], 10.6, soft_, "text"))

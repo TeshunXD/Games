@@ -33,10 +33,10 @@ define(st, "push out", [], code("""
             Nf = (Px - NrX[SpI]) * NrS[SpI] + (Py - NrY[SpI]) * NrC[SpI]; Nl = (Px - NrX[SpI]) * NrC[SpI] - (Py - NrY[SpI]) * NrS[SpI]
             Qf = Nf; low(Qf, NrL[SpI]); high(Qf, 0 - NrL[SpI]); Ql = Nl; low(Ql, NrW[SpI]); high(Ql, 0 - NrW[SpI])
             Nf -= Qf; Nl -= Ql; Far = sq(Nf) + sq(Nl)
-            if Far < sq(CkQ[Laps]) - .0004:
+            if Far < sq(CkQ[Laps] - Slim) - .0004:
                 Far = sqrt(Far)
                 if Far < .001: Touch = 9; return
-                Nx = (Nf * NrS[SpI] + Nl * NrC[SpI]) / Far; Ny = (Nf * NrC[SpI] - Nl * NrS[SpI]) / Far; Far = CkQ[Laps] - Far
+                Nx = (Nf * NrS[SpI] + Nl * NrC[SpI]) / Far; Ny = (Nf * NrC[SpI] - Nl * NrS[SpI]) / Far; Far = CkQ[Laps] - Slim - Far
                 CarX += Nx * Far; CarY += Ny * Far; Px += Nx * Far; Py += Ny * Far; high(Touch, Far)
                 Vn = CVX * Nx + CVY * Ny
                 if NrV[SpI] > 0: HitV = NrV[SpI]
@@ -104,6 +104,12 @@ define(st, "drive car", [], code("""
     if abs(CarW) * T > 12: S += 2
     S = round(S)
     roll_on(S)
+    # wedged in, with both pedals tried and nothing gained: he may scrape through, a hand closer to things than otherwise
+    if abs(CarX - WgX) + abs(CarY - WgY) > 1.5: WgX = CarX; WgY = CarY; WgF = 0; WgB = 0
+    if Gas == 1: WgF += T
+    if Gas == -1: WgB += T
+    if WgF > .6 and WgB > .6 and WgF + WgB > 2.4: Slim = .22
+    else: Slim -= .5 * T; high(Slim, 0)
     Speed = sqrt(sq(CVX) + sq(CVY)); BumpT -= T
     if Bump > 1.1 and BumpT < 0:
         BumpT = .35; loud("bump")
@@ -182,13 +188,13 @@ define(st, "come along", ["i"], code("""
     if CLane[i] == 0:
         CWait[i] -= T
         # one more, out of sight up the road, if he is on the way and there is room. Never near Ray's house: nothing drives through the last scene
-        if CWait[i] < 0 and IS == "v" and Step < 7 and Lane > 62:
+        if CWait[i] < 0 and IS == "v" and Step < 7 and Lane > 62 and Lane < WAY_END - 40:
             S = Lane - rnd(34, 62); high(S, 1); Ok = 1
             if abs(WpX[floor(S)] - CamX) < 27 and abs(WpY[floor(S)] - CamY) < 18: Ok = 0
             for I in range(1, ONCOMING + 1):
                 if CLane[I] > 0 and abs(CPos[I] - S) < 16: Ok = 0
             CWait[i] = 1
-            if Ok == 1: CLane[i] = 1; CPos[i] = S; CModel[i] = StreetMix[(CModel[i] + i + rnd(0, 1)) % MIXED + 1]; CWant[i] = rnd(74, 96) / 10; CV[i] = CWant[i]; CWait[i] = 0; put_on_way(i)
+            if Ok == 1: CLane[i] = 1; CPos[i] = S; Kind += 1; CModel[i] = StreetMix[Kind % MIXED + 1]; CWant[i] = rnd(74, 96) / 10; CV[i] = CWant[i]; CWait[i] = 0; put_on_way(i)
     else:
         # room ahead: the end of the street, the car in front, Marcus or his car
         S = ModelLen[CModel[i]] / 2; AheadS = WAY_END - CPos[i] - S
@@ -314,9 +320,16 @@ actor_at(actor_sprite("Street Cars", 8, car2_art, code("""
     if VhL[N1] == 0 or S1 == 0 or abs(X) > SCR_HW + 330 * Zm or abs(Y) > SCR_HH + 330 * Zm: hide()
     else:
         gotoxy(X, Y); point(VhH[N1]); setsize(100 * Zm)
-        if K > 3 and K < 7: bright(lux(VhX[N1], VhY[N1]) * 34 - 34)
+        if K > 3 and K < 7: bright(lux(VhX[N1], VhY[N1]) * 22 - 8)
         show()
 """), [*[if_(eq(V("K"), k), [costume(c)]) for k, c in ((1, "c_beam_head"), (3, "c_beam_rev"), (5, "c_van"), (6, "c_car_cop"), (7, "c_cop_red"), (8, "c_cop_blue"))]], start="Start Street"), 0, above="Traffic")
+
+# the cruiser's lights on the front of the house and on whoever is there, red then blue
+def wash_art(t): [t.costume(n, Ai.soft(240, c, .62, 190, .1), 240, 190) for n, c in (("red", "#ff2436"), ("blue", "#2f6bff"))]
+actor_at(actor_sprite("Police Light", 2, wash_art, code("""
+    if CopLit == 0: hide()
+    else: gotoxy((GATE_X - .8 - CamX) * UX, (122.6 - CamY) * UY); setsize(150 * Zm); ghost(25 + CopGh[K] * .75); show()
+"""), [costume(V("K"))], start="Start Street"), 0, above="Over")
 
 # things standing about: the gun once it is on the ground, then what has been carried out of the house
 GUN = (42.75, 123.1)

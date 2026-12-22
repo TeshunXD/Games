@@ -13,7 +13,7 @@ MUST = next(i for i in range(MAIL, RIDE_N) if Wd.RIDE[i] is None) + 1           
 # ================ on the street: from the stairs to the car, to the alley, to the porch ================
 define(st, "begin street", [], code("""
     Step = 2; CarX = START_X; CarY = START_Y; CarH = START_H; CVX = 0; CVY = 0; CarW = 0; Speed = 0; Steer = 0; Vf = 0; Gas = 0; Cond = 84; Fuel = 41; Lit = 0; OnKerb = 0; Out = 0; Shake = 0; Slide = 0; Braking = 0
-    Zm = ZOOM_FOOT; Reach = 2.2; LeadX = 0; LeadY = 0; VX = 0; VY = 0; Loading = 1; TailWord = "tail"; DoorWord = ""; GoalW = "car"; OnRd = 1; RtN = 0; GunOn = 0; CopLit = 0; CopGo = 0; Anim = ""; Skip = 0; Cut = 0; Bt = 0; Drove = 0; Honk = 0; Near = 0; RoofG = 0
+    Zm = ZOOM_FOOT; Reach = 2.2; LeadX = 0; LeadY = 0; VX = 0; VY = 0; Loading = 1; TailWord = "tail"; DoorWord = ""; GoalW = "car"; OnRd = 1; RtN = 0; GunOn = 0; CopLit = 0; CopGo = 0; Anim = ""; Skip = 0; Cut = 0; Bt = 0; Drove = 0; Honk = 0; Kind = 0; WgF = 0; WgB = 0; Slim = 0; Near = 0; RoofG = 0
     RdI = 0; RdT = 5; Heard = 0; Lane = 0; Aside = 0; Walked = 0; Idle = 0; HudG = 100; Obj = 0; ObjG = 100; TurnK = 1; TurnFt = 0
     for I in range(1, 7): place_person(I, STAIR_X, STAIR_Y, 270); PGh[I] = 100; PSx[I] = 0; PSy[I] = 0
     dress_person(1, "marcus", 0); dress_person(3, "ray", 0); PGh[1] = 0; VhL[2] = 2.6; VhW[2] = 1; VhL[3] = 3.9; VhW[3] = 1.2; mark_vehicles()
@@ -48,7 +48,7 @@ define(st, "aim", [], code("""
         if Step == 3: GoalX = HOME_X; GoalY = HOME_Y; GoalRd = 3; GoalW = "home"; GoalDue = 7
         if Step == 4: GoalX = PICK_X; GoalY = PICK_Y; GoalRd = 2; GoalW = "noise"; GoalDue = 8
         if Step == 6: GoalX = PARK_X; GoalY = PARK_Y; GoalRd = 3; GoalW = "home"; GoalDue = 9
-        MovX = CarX; MovY = CarY; find_route()
+        find_route(); MovX = CarX; MovY = CarY
     else:
         MovX = PX[1]; MovY = PY[1]; RtN = 0; GoalX = CarX; GoalY = CarY; GoalW = "car"; GoalDue = 11
         if Step == 2: GoalDue = 6
@@ -129,15 +129,16 @@ ACTS = {
     # ---- the porch
     "up to the steps": [*anim("steps"), *walk(1, [(GATE_X, 122.4)], 2.2, 90), *walk(3, [(GATE_X + 1.3, 120.9)], 2.4, 90), *cam(GATE_X - .4, 121.8, .98)],
     "aim": [*dress(1, "marcus", 0), *fix(1, "aim_4")],
-    "police": [*anim("police"), *dress(5, "cop1", 2), *dress(6, "cop2", 2), *at(5, 42.35, 126.2, 270), *at(6, 42.75, 126.9, 270), *walk(5, [(41.35, 124.8)], 3.2, 270), *walk(6, [(42.7, 125.9), (43.75, 124.9)], 3.2, 270), call("cruiser comes"), *sfx3("whoop"), *cam(GATE_X - 1.6, 118.4, .75)],
+    "police": [*anim("police"), *dress(5, "cop1", 2), *dress(6, "cop2", 2), *at(5, 42.35, 126.2, 270), *at(6, 42.75, 126.9, 270), *walk(5, [(41.3, 125.2)], 3.2, 270), *walk(6, [(42.8, 126), (43.8, 125.3)], 3.2, 270), call("cruiser comes"), *sfx3("whoop"), *cam(GATE_X - 1.6, 118.4, .75)],
     "put it down": anim("put down"),
     "step back": [*cam(GATE_X - .2, 122.2, 1), *fix(1, ""), *walk(1, [(41.1, 121)], -1.1, 90)],
     "take the gun": [*anim("take"), *fix(6, ""), *walk(6, [(43.1, 124.3), (GATE_X + .3, 123.5)], 1.8, 270)],
-    "walk off": [*walk(6, [(43.75, 124.9)], 1.5, 270), *sfx3("radio")],
+    "walk off": [*walk(6, [(43.8, 125)], 1.5, 270), *sfx3("radio")],
     "Ray steps up": walk(3, [(44, 122.2)], 1.7, 100),
     "hold it up": [*fix(5, "paper"), *sfx3("paper")],
     # ---- after the paper
-    "lower the paper": [*fix(5, ""), *cam(GATE_X - .2, 120.9, .94)],
+    "lower the paper": [*fix(5, ""), *walk(5, [(41.1, 125)], 1, 270), *walk(6, [(43.95, 125)], 1, 270), *walk(1, [(40.75, 120.9)], 1.1, 90), *walk(3, [(44.3, 121.8)], 1.1, 100),                    # room for what is carried between them
+        *cam(GATE_X - .2, 120.9, .94)],
     "carry": [*dress(4, "movertv", 4), *at(4, 42.5, 126.4, 270), *walk(4, [(42.55, 123), (42.5, 117.2), (43, 114.7), (47.6, 114.6), (50.5, 107), (54.2, 104.6)], 1.7), 
         *dress(2, "moverbox", 4), *at(2, 42.5, 128.4, 270), *walk(2, [(42.55, 123), (42.5, 117.2), (43, 114.7), (47.6, 114.6), (50.5, 107)], 1.7), *sfx3("shuffle")],
     "look at Ray": [*face(1, 10), *face(3, 190)],
@@ -238,5 +239,6 @@ define(st, "street tick", [], code("""
         if not full_motion(): CopGh[1] = 45; CopGh[2] = 45
     S = 0
     if Step > 7 and PY[1] > 118.6: S = 84                                                                        # the porch roof, while he is about to stand under it
+    if abs(CamX - 162) < 11 and abs(PY[1] - 34.6) < 7: S = 62                                                    # and the tracks over Halloran Street
     ease(RoofG, S, .12); hud()
 """))

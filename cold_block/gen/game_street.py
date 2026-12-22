@@ -7,7 +7,7 @@
 KY = math.cos(math.radians(D.LEAN)); X1, Y1 = D.WORLD[1], D.WORLD[3]
 CELL = 8; GRID_W, GRID_H = math.ceil(X1 / CELL), math.ceil(Y1 / CELL); REACH = 4.0                              # the car's far corner, and the most it can move in a frame
 # what the men have carried out so far: picture, place, half its footprint
-PROPS = [("couch", 54.2, 100.7, 1.1, .5), ("mattress", 60.4, 100.6, 1.1, .8), ("boxes", 39.3, 119.3, .7, .5), ("lamp", 39.2, 121.6, .3, .3), ("fridge", 45.6, 122.1, .45, .5)]
+PROPS = [("couch", 54.2, 100.7, 1.1, .5), ("mattress", 60.4, 100.6, 1.1, .8), ("boxes", 39.3, 119.3, .7, .5), ("lamp", 38.2, 119.1, .3, .3), ("fridge", 45.6, 122.1, .45, .5)]
 SOLIDS = D.SOLIDS + [(x - a, y - b, x + a, y + b) for _, x, y, a, b in PROPS] + [(-9, -9, X1 + 9, .5), (-9, Y1 - .5, X1 + 9, Y1 + 9), (-9, -9, .5, Y1 + 9), (X1 - .5, -9, X1 + 9, Y1 + 9)]      # and the edge of the world, in case
 CARS, VEHICLES, ONCOMING = 7, 6, 3                                                                              # cars at the station; in the street: 1 Marcus's, 2 the cruiser, 3 the van, 4 to 6 the traffic
 def grid(near):
@@ -29,7 +29,7 @@ HAND = 99                                                                       
 def names(s, v=0): [st.var(n, v) for n in s.split()]
 names("Step Speed CarX CarY CarH CVX CVY CarW Steer Cond Fuel SpI SpF SpL Cell TCell Loading LeadX LeadY FocX FocY FocZ Shake T")
 names("Gas Hand Vf Vr Sn Cs NearN Px Py Nf Nl Qf Ql Far Nx Ny Vn Touch Bump HitV Laps OldX OldY OldH OnKerb Out GoIn Lit BumpT Slide Braking Limit")
-names("OnRd Hop RtN GoalX GoalY GoalRd TurnK TurnFt  MarkFt Lane AheadS Honk")
+names("OnRd Hop RtN GoalX GoalY GoalRd TurnK TurnFt  MarkFt Lane AheadS Honk Kind WgX WgY WgF WgB Slim")
 names("Who1 Bt BtEnd BtT AnT Skip Cut RdI RdT Heard StX StY StH GunOn CopLit CopGo Drove GoalDue")
 for n in ("Anim", "TailWord", "DoorWord", "GoalW"): st.var(n, "")
 lst("CopGh", [100, 100]); lst("TrX", []); lst("TrY", [])

@@ -76,7 +76,7 @@ define(st, "stride", ["who", "metres", "sound"], [                              
     setv("R", floor(mul(item("PStep", Arg("who")), 2))), replace("PStep", Arg("who"), mod(add(item("PStep", Arg("who")), div(Arg("metres"), V("Reach"))), 1)),
     replace("PPose", Arg("who"), join("w", add(1, mod(rround(mul(item("PStep", Arg("who")), 8)), 8)))),
     if_(and_(eq(Arg("sound"), 1), not_(eq(V("R"), floor(mul(item("PStep", Arg("who")), 2))))), [setv("Foot", add(mod(V("Foot"), 3), 1)), *sfx3(join("step", V("Foot")))])])
-REACH_X = lambda: sub(mul(V("Area"), .22), -.2); REACH_Y = lambda: sub(mul(V("Area"), .44), .24)                   # how far to the side he looks for a way round: .42 and .2 at the station, .64 in the street, where a pole or a trunk is as wide as he is
+REACH_X = lambda: add(mul(V("Area"), .3), .12); REACH_Y = lambda: sub(mul(V("Area"), .52), .32)                   # how far to the side he looks for a way round: .42 and .2 at the station, .72 in the street, where a pole or a trunk is as wide as he is
 define(st, "walk marcus", [], [
     setv("MovX", 0), setv("MovY", 0),
     *[if_(keyset(*Ct.KEYS[k]), [chv(v, d)]) for v, d, k in (("MovX", 1, Ct.RIGHT), ("MovX", -1, Ct.LEFT), ("MovY", 1, Ct.UP), ("MovY", -1, Ct.DOWN))], ifelse(keyset(*Ct.RUN), [setv("Pace", RUN)], [setv("Pace", SPEED)]),
@@ -206,7 +206,7 @@ define(st, "scene talk", [], [
     ifelse(gt(V("Line"), len(Wd.TALK)), done_talking, [if_(gt(V("Line"), 0), [setv("Word", join("talk", V("Line"))), if_(eq(item("TalkShrug", V("Line")), 1), [replace("PPose", 2, "g1")])])])])
 STAIRS = (4.95, 1.17)                                                                                       # where he stands to go down
 define(st, "find near", [], [setv("Near", 0),
-    if_(eq(V("Fixed"), 1), [if_(ands(gt(item("PGh", 2), 97), lt(add(absv(sub(item("PX", 1), STAIRS[0])), absv(sub(item("PY", 1), STAIRS[1]))), 1.5)), [setv("Near", 7), setv("AskX", STAIRS[0]), setv("AskY", STAIRS[1])]), stop_script()]),      # nothing is left to look at; Walt goes down first
+    if_(eq(V("Fixed"), 1), [if_(ands(gt(item("PGh", 2), 97), lt(add(absv(sub(item("PX", 1), STAIRS[0])), absv(sub(item("PY", 1), STAIRS[1]))), 1.9)), [setv("Near", 7), setv("AskX", STAIRS[0]), setv("AskY", STAIRS[1])]), stop_script()]),      # nothing is left to look at; Walt goes down first
     setv("AskY", 4.02), setv("R", 1.15), setv("I", 1), repeat(len(Sn.SPOTS), [setv("S", add(absv(sub(item("PX", 1), item("SpotX", V("I")))), mul(.6, sub(3.38, item("PY", 1))))), if_(lt(V("S"), V("R")), [setv("R", V("S")), setv("Near", V("I")), setv("AskX", item("SpotX", V("I")))]), chv("I", 1)])])
 define(st, "scene walk", [], [if_(eq(V("Area"), 2), [call("street walk"), stop_script()]),
     ease("Black", 100, .10), call("walk marcus"), call("find near"), chv("Quiet", div(V("DT"), 30)),

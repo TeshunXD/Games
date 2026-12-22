@@ -128,6 +128,7 @@ ALLEY = [
 RIDE = [
     (1, "They cut the guard at the yard. I walk out at two."), (3, "You ever use it?"), (1, "I've used the napkins."), None,
     (1, "How much do you owe them?"), (3, "You see the game?"), (1, "I was under a train. How much?"), (3, "It's handled."), None,
+    (1, "What happened to your car?"), (3, "It's in the shop."), (1, "Which shop?"), (3, "Does the heat go any higher?"), None,
     (1, "Your mailbox won't shut, Ray."), (3, "It's coupons."), (1, "Coupons don't come certified."), None,
     (3, "This the car you taught me in?"), (1, "You hit a church."), (3, "Slowly."),
 ]
@@ -159,14 +160,9 @@ PORCH = [
     (0, .8, ""),
 ]
 # then the paper, which stays up until the player puts it away
-# what the paper says: heading, the lines under it, who and where, what is owed, the total, what they take, the foot
-WARRANT = {"court": "CIRCUIT COURT, PORT SOLANA", "title": "WARRANT OF EXECUTION", "sub": "Seizure of goods to satisfy judgment",
-    "who": ("Against", "Raymond A. Vale"), "where": ("At", "118 Alder Street, first floor"),
-    "owed": [("Mortgage, 14 months", "16,380"), ("Auto loan, vehicle taken Sept 9", "4,212"), ("Electric, shut off Nov 3", "1,146"), ("Gas", "893"), ("Water and sewer", "411"), ("Court costs", "275")],
-    "total": ("TOTAL OWED", "$23,317"), "take": ["Television", "Couch", "Bed and mattress", "Refrigerator", "Washer, dryer", "Lamps (3)", "Boxed goods (9)", "Piano, upright"],
-    "foot": "Notice mailed six times. No reply on file.", "heads": ("OWED", "TO BE TAKEN")}
+# (gen/map/c_warrant.webp, printed by render/warrant.py: Raymond Vale, 1126 Alder Street, $9,387.75, three notices, entry from 12:01 AM, his car towed December 19)
 AFTER_PAPER = [
-    (5, "We came by in the daytime, Mr. Vale. Six times.", "lower the paper"),
+    (5, "Three notices, Mr. Vale. You signed for one.", "lower the paper"),
     (0, 3.2, "carry"),
     (0, 1.6, "look at Ray"),
     (1, "Coupons.", ""),
