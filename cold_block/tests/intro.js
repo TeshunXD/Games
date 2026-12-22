@@ -18,11 +18,14 @@ const ok = (name, got, want) => { n++; const g = JSON.stringify(got), w = JSON.s
     const vol = (name, k) => g.page.evaluate(([n, k]) => { const t = vm.runtime.targets.find(t => t.sprite.name === n && Object.values(t.variables).some(v => v.name === 'K' && v.value === k)); return t && Math.round(t.volume); }, [name, k]);
     // what is said, what is ordered and where the pieces lie is looked at in every frame of the whole run
     await g.page.evaluate(() => {
-        const vm = window.vm, rt = vm.runtime, seen = window.hud = { both: 0, touch: [], frames: 0 }, name = t => t.getCurrentCostume().name;
+        const vm = window.vm, rt = vm.runtime, seen = window.hud = { both: 0, blink: {}, since: 0, touch: [], frames: 0 }, name = t => t.getCurrentCostume().name;
         const wordy = t => t.visible && t.effects.ghost < 90, say = /^(talk|find|after|nudge)/;
         rt.on('AFTER_EXECUTE', () => { seen.frames++;
             const up = rt.targets.filter(t => !t.isOriginal && wordy(t) && (t.sprite.name === 'Words' && /^(talk|find|after|nudge|obj|keys_|ask)/.test(name(t)) || t.sprite.name === 'Map' && name(t) === 'map1'));
             if (up.some(t => say.test(name(t))) && up.some(t => /^obj/.test(name(t)))) seen.both++;
+            // the order: up in its one place all the time he can do something, whoever speaks, and nowhere to be seen in scenes that play by themselves
+            const S = window.gs, n = S.get('Obj'), is = S.get('IS'), play = ['w', 'i', 'p'].includes(is), k = n + ' ' + play, o = up.filter(t => /^obj/.test(name(t))), at = o.map(t => [t.x, t.y, t.size]) + '';
+            if (!S.get('Paused')) { seen.since = k === seen.order ? seen.since + 1 : 0; seen.order = k; if (seen.since === 20) seen.place = at; if (seen.since >= 20 && (o.length !== (play && n > 0 ? 1 : 0) || o.length && (name(o[0]) !== 'obj' + n || o[0].effects.ghost > 5 || at !== seen.place))) seen.blink[is + ' ' + n + ' ' + S.get('Word')] = (seen.blink[is + ' ' + n + ' ' + S.get('Word')] || 0) + 1; }
             if (seen.frames % 15) return;
             const box = up.map(t => [name(t), rt.renderer.getBounds(t.drawableID)]);
             for (const [a, p] of box) for (const [b, q] of box) if (a < b && p.left < q.right && q.left < p.right && p.bottom < q.top && q.bottom < p.top) seen.touch.push(a + ' on ' + b); });
@@ -39,7 +42,7 @@ const ok = (name, got, want) => { n++; const g = JSON.stringify(got), w = JSON.s
    
     ok('after the talk he can walk', [await is(), await said()], ['w', '']); await g.step(10); ok('the first objective', await objective(), 'obj1'); ok('the menu music has made way', await g.page.evaluate(() => vm.runtime.getTargetForStage().volume), 0); await tabHolds('the walk'); const walt = await g.item('PX', 2); await g.step(60); ok('Walt sets off for the stairs', walt - await g.item('PX', 2) > 2, true);
     const [x0] = await at(); await hold(['ArrowRight'], 40); ok('walks right', (await at())[0] - x0 > 1.5, true);
-    const visit = async (i, x) => { await put(x, 2.6); await hold(['ArrowUp'], 25); ok('spot ' + i + ' offers itself', [await g.get('Near'), (await words()).includes('ask' + i)], [i, true]); await g.press('Enter', 2, 4); ok('only E looks', await is(), 'w'); await g.press('e', 2, 40); if (i !== 5) { ok('spot ' + i + ' reports, and nothing else speaks', [await said(), await objective()], ['find' + i, '']); if (i === 1) await tabHolds('a look'); await g.press('e', 2, 4); ok('spot ' + i + ' lets go', [await is(), await g.item('Checked', i)], ['w', 1]); await g.step(12); ok('the objective is back', await objective(), 'obj1'); } };
+    const visit = async (i, x) => { await put(x, 2.6); await hold(['ArrowUp'], 25); ok('spot ' + i + ' offers itself', [await g.get('Near'), (await words()).includes('ask' + i)], [i, true]); await g.press('Enter', 2, 4); ok('only E looks', await is(), 'w'); await g.press('e', 2, 40); if (i !== 5) { ok('spot ' + i + ' reports, and the order stays above it', [await said(), await objective()], ['find' + i, 'obj1']); if (i === 1) await tabHolds('a look'); await g.press('e', 2, 4); ok('spot ' + i + ' lets go', [await is(), await g.item('Checked', i)], ['w', 1]); await g.step(12); ok('the objective is still there', await objective(), 'obj1'); } };
     for (const [i, x] of [[1, 35.4], [2, 30.6], [3, 26.2], [4, 21.65], [6, 9.2]]) await visit(i, x);
     const far = await vol('Station Sound', 1); await visit(5, 15.0); ok('crackle is louder at the box', await vol('Station Sound', 1) > far, true); ok('box opens', [await is(), await g.cloneCount('Box') > 20], ['p', true]); ok('Marcus says what he sees', [await said(), await g.get('Hint')], ['find5', '']); await g.seconds(3.6); ok('then the order for the wires and its keys', [await said(), await objective(), await g.get('Hint')], ['', 'obj4', 'keys_box']); await tabHolds('the box');
     await g.press('Escape', 2, 6); await g.step(12); ok('Esc closes the box', [await is(), await g.cloneCount('Box'), await objective(), await g.get('Marked')], ['w', 0, 'obj3', [0, 0, 0, 0, 1, 0]]); await g.press('e', 2, 40);
@@ -133,9 +136,9 @@ const ok = (name, got, want) => { n++; const g = JSON.stringify(got), w = JSON.s
     await g.set('Obj', 3); await put(33, 1.5); { const m = await map(), way = m.find(s => /^route/.test(s.costume)), p = await at(); ok('with one place to go, one dot', m.filter(s => /^dot/.test(s.costume)).map(s => near(s.x, MX(15))), [true]); ok('the way starts at the dot and points at him', [near(way.x, MX(15)), near(way.y, MY(3.2)), Math.abs(await angle(2) - (90 - Math.atan2(p[1] - 3.2, p[0] - 15) * 180 / Math.PI)) < 1, Math.abs(8 + 8 * way.costume.slice(5) - Math.hypot(p[0] - 15, p[1] - 3.2) * 4) < 14], [true, true, true, true]); if (process.env.CB_SHOT) await g.shot(process.env.CB_SHOT + '/map_route.png'); }
     await put(9.2, 3.2); ok('ends of the way do not poke through at close range', (await map()).length > 0, true); await g.set('Obj', 1); await g.set('Checked', [0, 0, 0, 0, 0, 0]);
 
-    // ---- the objective comes and goes, but he can always get it back
-    await put(24, 2.8); await g.set('ObjT', 9); await g.keyDown('ArrowLeft'); await g.step(75); ok('after a while it leaves the picture', await objective(), ''); await g.keyUp('ArrowLeft'); await g.seconds(6); ok('standing still brings it back', await objective(), 'obj1');
-    await put(24, 2.4); await g.set('Quiet', 44.9); await g.step(10); ok('Marcus says what he hears', [await said(), await objective()], ['nudge', '']); await g.seconds(5); ok('and the order follows', [await said(), await objective(), await g.get('Marked')], ['', 'obj2', [0, 0, 0, 0, 1, 1]]);
+    // ---- the objective stays up until there is a new one, on the move and standing still
+    await put(24, 2.8); await g.keyDown('ArrowLeft'); await g.step(75); ok('it stays while he walks', await objective(), 'obj1'); await g.keyUp('ArrowLeft'); await g.seconds(14); ok('and while he stands about', await objective(), 'obj1');
+    await put(24, 2.4); await g.set('Quiet', 44.9); await g.step(10); ok('Marcus says what he hears', [await said(), await objective()], ['nudge', 'obj1']); await g.seconds(5); ok('and the order follows', [await said(), await objective(), await g.get('Marked')], ['', 'obj2', [0, 0, 0, 0, 1, 1]]);
 
     // ---- one press is one press
     const held = async (key, f) => { await g.keyDown(key); await g.step(f); await g.keyUp(key); await g.step(3); };
@@ -215,7 +218,7 @@ const ok = (name, got, want) => { n++; const g = JSON.stringify(got), w = JSON.s
     await put(35.4, 2.6); const none = { overlap: [], redRun: [], lamp: [], twice: [], beam: [], wrongSide: [] }, day = await watch(10800, 0); ok('six minutes of traffic: no bodies overlap, nobody runs a red, the lamps match, no model twice in a row, everybody keeps to the right', day.bad, none);
     ok('cars wait at the line in every lane, all six phases come round, the mast is there, and the side was measured in every lane', [day.held, day.seen, day.signal, day.sides], [[1, 2, 3, 4], [1, 2, 3, 4, 5, 6], 1, [1, 2, 3, 4]]); ok('there is traffic', day.mean > 2, true);
     ok('the same at a low frame rate', (await watch(960, 90)).bad, none);
-    const hud = await g.page.evaluate(() => window.hud); ok('an objective and a line never share the picture', [hud.frames > 5000, hud.both], [true, 0]); ok('words, prompts and map never touch', [...new Set(hud.touch)], []);
+    const hud = await g.page.evaluate(() => window.hud); ok('the objective stays where it is while somebody speaks, and until there is a new one', [hud.frames > 5000, hud.both > 100, hud.blink], [true, true, {}]); ok('words, prompts and map never touch', [...new Set(hud.touch)], []);
     ok('runtime errors', [await g.errors(), g.pageErrors], [[], []]);
     console.log(fails ? fails + ' of ' + n + ' checks FAILED' : 'all ' + n + ' checks passed', '| clones', await g.cloneCount()); await g.close(); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

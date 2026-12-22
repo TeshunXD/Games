@@ -23,9 +23,12 @@ const { open, ROOT } = require('./session');
     const l = await g.get('Wire'); await g.press('Enter', 2, 3); for (let t = 0; t < 4 && await g.get('Post') !== at[l - 1]; t++) await g.press('ArrowDown', 2, 2); await g.press('Enter', 2, 4);
     await until("get('Word')=='after'", 20); await g.step(40); await shot('intro_6_line_back'); await until("get('IS')=='w'", 12); await g.step(14); await shot('intro_7_stairs');
     // the drive home
-    await g.street('street'); await g.set('HasTab', 1); await shot('drive_1_avenue'); await g.street('drive'); await g.set('HasTab', 1); await g.drive([[34, 16.2], [118, 16.25]], { top: 11, stop: false }); await shot('drive_2_gant');
+    await g.street('street'); await g.set('HasTab', 1); await shot('drive_1_avenue'); await g.street('drive'); await g.set('HasTab', 1); await g.drive([[34, 16.2], [64, 16.25]], { top: 11, stop: false }); await shot('drive_2_gant');
     const scene = async (where, lines, name) => { await g.street(where); await g.set('HasTab', 1); for (let i = 0; i < 900 && !lines.includes(await g.get('Word')); i++) await g.step(1); await g.step(25); await shot(name); };
-    await scene('alley', ['say6'], 'drive_3_alley'); await g.street('ride'); await g.drive([[163.75, 104], [157, 109.6], [70, 109.75]], { top: 10, stop: false }); await shot('drive_4_alder'); await g.street('yard'); await g.step(20); await shot('drive_5_yard');
-    await scene('porch', ['say33'], 'drive_6_police'); await g.street('paper'); await g.step(45); await shot('drive_7_warrant');
+    await scene('alley', ['say2'], 'drive_3_alley');
+    // Ray in the car: the line about the gun, then the last stretch, with the tank as it is after the way from the station
+    await g.street('ride'); await g.set('HasTab', 1); await g.set('Fuel', 61); await g.drive([[163.75, 104], [157, 109.6]], { top: 9, stop: false });
+    let x = 150; for (; x > 72 && await g.get('Word') !== 'ride3'; x -= 4) await g.drive([[x, 109.75]], { top: 9, stop: false }); await g.drive([[x - 4, 109.75]], { top: 9, stop: false }); await shot('drive_4_ride'); await g.drive([[62, 109.75]], { top: 9, stop: false }); await shot('drive_4_alder'); await g.street('yard'); await g.step(20); await shot('drive_5_yard');
+    await scene('porch', ['say' + ((await g.get('BtAct')).indexOf('police') + 1)], 'drive_6_police'); await g.street('paper'); await g.step(45); await shot('drive_7_warrant');
     console.log('errors', JSON.stringify([await g.errors(), g.pageErrors])); await g.close();
 })().catch(e => { console.error(e); process.exit(1); });
