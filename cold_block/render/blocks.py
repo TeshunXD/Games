@@ -28,8 +28,8 @@ def roofpick(seed): return ROOFS[(seed * 5 + 2) % len(ROOFS)]
 def lee(b, x0, y0, x1, y1, z, seed):
     """snow the wind dropped behind the parapets"""
     m = sn_(); rr = srnd("lee", seed); w = rr.uniform(.6, 1.5)
-    grid("lee", frange(x0, x1, max(6, int((x1 - x0) / .3))), frange(y1 - w, y1, 7), lambda x, y: z - .02 + .42 * max(0, (y - y1 + w) / w) ** 1.6 * max(0, .55 + .9 * fbm(x * .5 + seed, y * .3, 2)), m); w = rr.uniform(.4, 1.1)
-    grid("lee", frange(x0, x0 + w, 6), frange(y0, y1, max(6, int((y1 - y0) / .3))), lambda x, y: z - .02 + .34 * max(0, (x0 + w - x) / w) ** 1.6 * max(0, .5 + .9 * fbm(y * .5 + seed, x * .3, 4)), m)
+    grid("lee", frange(x0, x1, max(6, int((x1 - x0) / .12))), frange(y1 - w, y1, 22), lambda x, y: z - .02 + .42 * max(0, (y - y1 + w) / w) ** 1.6 * max(0, .55 + .9 * fbm(x * .5 + seed, y * .3, 2)), m); w = rr.uniform(.4, 1.1)
+    grid("lee", frange(x0, x0 + w, 18), frange(y0, y1, max(6, int((y1 - y0) / .12))), lambda x, y: z - .02 + .34 * max(0, (x0 + w - x) / w) ** 1.6 * max(0, .5 + .9 * fbm(y * .5 + seed, x * .3, 4)), m)
 def curtain(name, col, power, dark=.35):
     """a lit window with somebody's curtains in it"""
     def f(n):
@@ -149,18 +149,22 @@ def dish(b, x, y, z, a=2.2, m=None):
     ring = lambda r, k: [tuple(o + (u * math.cos(math.tau * i / n) + v * math.sin(math.tau * i / n)) * r + d * k) for i in range(n)]; b._add(m, ring(.10, 0) + ring(.38, .10), [tuple(range(n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]); b.rod(o, o + d * .42, .012, galv(), 5)
 def antenna(b, x, y, z, h=2.0, a=0): 
     m = galv(); b.rod((x, y, z), (x, y, z + h), .02, m, 6); c, s = math.cos(a), math.sin(a); b.beam((x - c * .8, y - s * .8, z + h), (x + c * .8, y + s * .8, z + h), .025, .02, m); [b.beam((x + c * k - s * q, y + s * k + c * q, z + h), (x + c * k + s * q, y + s * k - c * q, z + h), .014, .014, m) for k, q in ((-.7, .55), (-.4, .5), (-.1, .45), (.2, .4), (.5, .34), (.75, .3))]
+def bulkhead(b, x, y, z, seed):
+    """the head of the stairs, with a caged lamp over its door that nobody switches off"""
+    m = bricks("bulk%d" % (seed % 2), *(("#4b3226", "#2f211b"), ("#5e5a52", "#47443e"))[seed % 2]); w, d, h = 1.7, 2.6, 2.1; b.box(x - w / 2, y - d / 2, z, x + w / 2, y + d / 2, z + h, m); b.quad([(x - w / 2 - .1, y - d / 2 - .1, z + h + .03), (x + w / 2 + .1, y - d / 2 - .1, z + h + .03), (x + w / 2 + .1, y + d / 2 + .1, z + h + .03), (x - w / 2 - .1, y + d / 2 + .1, z + h + .03)], roofing("bulkroof", "#26262a", .75, .8)); b.box(x - .42, y - d / 2 - .04, z, x + .42, y - d / 2, z + 1.85, plain("bulkdoor", "#3d4a44", .5))
+    if seed % 3 != 1: b.box(x - .10, y - d / 2 - .16, z + 1.92, x + .10, y - d / 2, z + 2.04, glow("bulklamp", "#ffc27a", 8)); area((x, y - d / 2 - .2, z + 1.9), (x, y - d / 2 - 1.8, z), .2, 16, kelvin(2600))
 def tank(b, x, y, z, r=1.5, h=2.6):
     """wooden water tank on a steel frame"""
     st = painted_steel("tankleg", "#5b3a28", .7); wd = oldwood(); [b.ibeam((x + sx * r * .7, y + sy * r * .7, z), (x + sx * r * .7, y + sy * r * .7, z + 1.8), .16, .16, st) for sx in (-1, 1) for sy in (-1, 1)]; b.box(x - r, y - r, z + 1.75, x + r, y + r, z + 1.95, st); b.rod((x, y, z + 1.95), (x, y, z + 1.95 + h), r, wd, 40)
     for k in range(6): b.rod((x, y, z + 2.1 + k * h / 6), (x, y, z + 2.14 + k * h / 6), r + .02, iron(), 40)
     n = 32; t = z + 1.95 + h; b._add(roofing("tankroof", "#24211f", .72, .5, "tar"), [(x + (r + .18) * math.cos(math.tau * i / n), y + (r + .18) * math.sin(math.tau * i / n), t) for i in range(n)] + [(x, y, t + .85)], [(i, (i + 1) % n, n) for i in range(n)])
-def clutter(b, x0, y0, x1, y1, z, seed=0, n=6, heat=False):
+def clutter(b, x0, y0, x1, y1, z, seed=0, n=6, clear=None):
     """a believable scatter of vents, pipes, hatches and dishes, kept off each other"""
     rr = srnd("clutter", seed); used = []; kinds = ["pipe", "pipe", "hat", "turbine", "hatch", "dish", "sky", "antenna", "rtu", "bucket"]
     for i in range(n * 4):
         if len(used) >= n: break
         x, y = rr.uniform(x0 + .7, x1 - .7), rr.uniform(y0 + .7, y1 - .7)
-        if any(math.hypot(x - a, y - c) < 1.3 for a, c in used): continue
+        if any(math.hypot(x - a, y - c) < 1.3 for a, c in used) or (clear and math.dist((x, y), clear) < 2.7): continue
         k = kinds[(len(used) * 3 + seed) % len(kinds)]; used.append((x, y))
         if k == "pipe": pipe(b, x, y, z, rr.uniform(.4, 1.0), rr.choice((.05, .07, .10)))
         elif k == "hat": pipe(b, x, y, z, rr.uniform(.6, 1.1), .10, True)
@@ -177,7 +181,13 @@ def awning(b, x0, x1, y, z, col, stripe=None, out=1.1, drop=.75, scallop=True):
     """canvas or tin awning over a shop front; its slope faces the sky, so its lettering reads from above"""
     m = mat("awn" + col + str(stripe), lambda n: snowed(n, n.mix(n.math("LESS_THAN", n.math("FRACT", n.math("DIVIDE", n("ShaderNodeSeparateXYZ", Vector=n.pos()).outputs["X"], .5)), .5), col, stripe) if stripe else n.mix(n.noise(2, 5), col, n.mix(.45, col, "#0b0b0c")), .75, .93)); b.quad([(x0, y - out, z - drop), (x1, y - out, z - drop), (x1, y, z), (x0, y, z)], m); b.quad([(x0, y - out, z - drop - .22), (x1, y - out, z - drop - .22), (x1, y - out, z - drop), (x0, y - out, z - drop)], m)
     return math.degrees(math.atan2(drop, out))
-def bricks(name, a, c, mortar="#4a4541", soot=.45): return brick(name, a, c, mortar, soot, 1.0, "y")
+def bricks(name, a, c, mortar="#8a8072", soot=.30):
+    """brickwork for a wall facing south, more than twice its real size: at true size the courses vanish from up here"""
+    def f(n):
+        q = n("ShaderNodeSeparateXYZ", Vector=n.pos()); v = n("ShaderNodeCombineXYZ", X=q.outputs["X"], Y=q.outputs["Z"]); br = n("ShaderNodeTexBrick", {"offset": .5}, Vector=v, Color1=a, Color2=c, Mortar=mortar, Scale=1, Mortar_Size=.020, Mortar_Smooth=.3, Bias=-.2, Brick_Width=.46, Row_Height=.165)
+        k = n.mix(.45, br.outputs[0], n.mix(br.outputs["Fac"], a, mortar), "SCREEN"); k = n.mix(n.ramp(n.noise(.6, 5), [(.52, 0.0), (.70, .5)]), k, n.mix(.6, k, mortar)); k = n.mix(n.math("MULTIPLY", n.ramp(n.noise(1, 6, .6, n.stretch(3.2, 3.2, .22)), [(.42, 0.0), (.75, 1.0)]), soot), k, "#0d0b0b")
+        return n.bsdf(Base_Color=k, Roughness=.86, Normal=n.bump(n.math("MULTIPLY", br.outputs["Fac"], -1), .6, .02))
+    return mat(name, f)
 def two_flat(b, x0, x1, y0, y1, h=7.8, seed=0, wall=("#5b2e20", "#3f2118"), cap="#a89f8c", bay="l", bay_cap=False, porch="balcony", lit=.4, boarded=0, roof_snow=.55, roof="#1b1b1e", dent=True, name=None, base="#8f897c", porch_x=None, step_y=None, rail=None, lights=None):
     """a Chicago two-flat: brick front with a bay, stone bands, a porch on brick piers, a parapet with corner piers, a flat tar roof"""
     rr = srnd("flat", seed); w = x1 - x0; m = bricks("br_%s" % (name or seed), *wall); side = bricks("side_%s" % (seed % 3), "#4b3226", "#2f211b", "#3a332e", .7); st = stone("trim" + cap, cap); wh = white(); bs = stone("base" + base, base, snow=False); rail = rail or wh; z1 = .9; f = (h - z1 - .5) / 2
@@ -246,16 +256,18 @@ def cottage(b, x0, x1, y0, y1, h=4.6, rise=2.7, seed=0, wall="#5f6f68", trim="#c
             y = y0 - 2.1; b.box(x0, y, .5, x1, y0, .7, oldwood()); z = 3.0; b._add(roofing("porchs%d" % seed, roof, min(1, snow + .1), .7, "shingle", ofs=seed + 4), [(x0 - .2, y - .25, z), (x1 + .2, y - .25, z), (x1 + .2, y0, z + .75), (x0 - .2, y0, z + .75)], [(0, 1, 2, 3)]); b.box(x0 - .2, y - .27, z - .2, x1 + .2, y - .2, z, wh)
             [b.box(x - .07, y - .07, .5, x + .07, y + .07, z, wh) for x in (x0 + .1, x0 + w * .52, x1 - w * .38, x1 - .1)]; posts(b, (x0 + .1, y), (x0 + w * .52, y), wh, .85, .18, .7); [b.box(x1 - w * .36, y - (3 - i) * .3, 0, x1 - .3, y, .7 * (i + 1) / 3 - .02, oldwood()) for i in range(3)]
             if lights: xmas(x0 - .1, y - .32, x1 + .1, z - .05, lights, seed)
-def flatroof(b, x0, x1, y0, y1, h, seed=0, wall=("#4b3226", "#2f211b"), cap="#8d8778", snow=.5, roof="#1c1c1f", kind="tar", par=.7, items=8, front=None, sides="nsew", scale=.38):
+def flatroof(b, x0, x1, y0, y1, h, seed=0, wall=("#4b3226", "#2f211b"), cap="#8d8778", snow=.5, roof="#1c1c1f", kind="tar", par=.7, items=8, sides="nsew", scale=.38):
     """any flat-roofed block whose front is out of sight: walls, parapet, roof and its clutter"""
     m = bricks("blk_%s%s" % wall, *wall); st = stone("trim" + cap, cap); b.box(x0, y0, 0, x1, y1, h, m); parapet(b, x0, y0, x1, y1, h, par, m, st, .30, sides); b.quad([(x0, y0, h + .05), (x1, y0, h + .05), (x1, y1, h + .05), (x0, y1, h + .05)], roofing("roofb%d" % seed, *((roof, snow, scale, kind) if kind != "tar" else (roofpick(seed)[0], snow, scale, roofpick(seed)[1])), ofs=seed + 20)); lee(b, x0 + .3, y0 + .3, x1 - .3, y1 - .3, h + .05, seed)
-    if items: clutter(b, x0 + .5, y0 + .5, x1 - .5, y1 - .5, h + .05, seed + 3, items)
+    if items:
+        at = (x0 + (x1 - x0) * (.28 if seed % 2 else .68), y0 + (y1 - y0) * .55) if items > 6 else None; clutter(b, x0 + .5, y0 + .5, x1 - .5, y1 - .5, h + .05, seed + 3, items, at)
+        if at: bulkhead(b, *at, h + .05, seed)
     return m
 def shopfront(b, x0, x1, y, h, seed, text, wall=("#5b2e20", "#3f2118"), awn=("#1d3a2c", None), mode="lit", depth=9, size=.62, col="#e8dcc0", door="r", snow=.55, par=.55, glasscol="#ffd9a0", board_sign=None, power=1.0):
     """a one-storey shop facing south. mode: lit (somebody left the lights on), open, dark, gate (steel shutter down), board"""
     m = bricks("shop%d" % seed, *wall); st = stone("trim#8d8778", "#8d8778"); fr = plain("shopframe%d" % (seed % 3), ("#2a2c2e", "#5b5f62", "#38281c")[seed % 3], .45); b.box(x0, y + .06, 0, x1, y + depth, h, m); par_ = parapet(b, x0, y + .06, x1, y + depth, h, par, m, st, .28, "nsew"); b.quad([(x0, y, h + .05), (x1, y, h + .05), (x1, y + depth, h + .05), (x0, y + depth, h + .05)], roofing("roofs%d" % seed, "#1a1a1d", snow, .5, "tar", ofs=seed + 50))
     b.box(x0, y, 0, x1, y + .1, .55, st); [b.box(x - .18, y - .04, 0, x + .18, y + .1, h, m) for x in (x0 + .18, x1 - .18)]; a0, a1 = x0 + .4, x1 - .4; dw = 1.0; dx = a1 - dw if door == "r" else a0; g0, g1 = (a0, a1 - dw - .15) if door == "r" else (a0 + dw + .15, a1); top = h - 1.0
-    face = dict(lit=curtain("shopglass%d" % seed, glasscol, 1.3 * power, .5), open=curtain("shopopen%d" % seed, glasscol, 2.6 * power, .25), dark=window_glass("pane", "#10141c"), board=board()).get(mode)
+    face = dict(lit=curtain("shopglass%d" % seed, glasscol, 1.05 * power, .5), open=curtain("shopopen%d" % seed, glasscol, 1.45 * power, .35), dark=window_glass("pane", "#10141c"), board=board()).get(mode)
     if mode == "gate": gm = mat("shutter", lambda n: snowed(n, n.mix(n.math("LESS_THAN", n.math("FRACT", n.math("DIVIDE", n.pos_z(), .10)), .3), n.mix(n.ramp(n.noise(.9, 5, .6), [(.45, 0.0), (.6, .8)]), "#6b7074", "#4a2f20"), "#17181a"), .5, .9)); b.box(a0, y - .01, .1, a1, y + .02, top, gm)
     else:
         b.box(g0, y - .01, .6, g1, y + .02, top, face); b.box(dx, y - .01, .08, dx + dw, y + .02, top - .2, face); n = max(1, round((g1 - g0) / 1.7)); [b.box(g0 + (g1 - g0) * i / n - .04, y - .05, .55, g0 + (g1 - g0) * i / n + .04, y + .03, top + .05, fr) for i in range(n + 1)]; [b.box(p - .05, y - .05, .05, p + .05, y + .03, top, fr) for p in (dx, dx + dw)]
@@ -346,5 +358,5 @@ def street_lamp(x, y, ax, ay, power=420, k=2700, h=7.6, reach=2.3, lit=True):
     e = pts[-1]; hx, hy = ax * .42, ay * .42; b.beam((e[0] - hx * .2, e[1] - hy * .2, h), (e[0] + hx * 1.9, e[1] + hy * 1.9, h - .02), .30, .15, st); b.beam((e[0] + hx * .2, e[1] + hy * .2, h - .10), (e[0] + hx * 1.7, e[1] + hy * 1.7, h - .10), .24, .06, glow("lamphead", "#ffd08a", 7))
     for o in b.done(.01): o["over"] = 1
     if lit:
-        cx, cy = e[0] + hx, e[1] + hy; col = [a * .62 + c * .38 for a, c in zip(kelvin(k), (1, 1, 1))]; m = area((cx, cy, h - .2), (cx + ax * .4, cy + ay * .4, 0), .5, power, col, None, math.radians(156)); m.visible_glossy = False; area((cx, cy, h - .25), (cx, cy, 0), 1.7, power * .012, col, None, math.radians(120))
+        cx, cy = e[0] + hx, e[1] + hy; col = [a * .62 + c * .38 for a, c in zip(kelvin(k), (1, 1, 1))]; m = area((cx, cy, h - .2), (cx + ax * .4, cy + ay * .4, 0), .5, power, col, None, math.radians(156)); m.visible_glossy = False; area((cx, cy, h - .25), (cx, cy, 0), 2.2, power * .007, col, None, math.radians(120))
     return x, y

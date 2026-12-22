@@ -1,6 +1,7 @@
 """The drive home from above: Gant Avenue, Halloran Street, Alder Street and Ray's two-flat, built from gen/district.py.
 Run: python render/district.py [preview] [part ...]   renders the parts (all of them when none is named) into the cache
      python render/district.py layout                 writes SOLIDS, LAMPS and BUILDINGS back into gen/district.py
+     python render/district.py look=38,48,121,131,1.4  a close look at one spot (x0, x1, y0, y1, scale), as part "look"
 render/export_district.py cuts the renders into gen/map/d_*.webp. Parts are listed in render_parts.py."""
 from blocks import *
 import vehicles as Ve
@@ -12,7 +13,7 @@ def solid(x0, y0, x1, y1): SOLID.append((round(min(x0, x1), 2), round(min(y0, y1
 def foot(x0, y0, x1, y1): FOOT.append((round(x0, 1), round(y0, 1), round(x1, 1), round(y1, 1)))
 
 # ------------------------------------------------------------------ where snow lies and what has worn it away, painted over the whole map
-MK, MX0, MY0, MX1, MY1 = 16, -4.0, -4.0, 194.0, 146.0
+MK, MX0, MY0, MX1, MY1 = 24, -4.0, -4.0, 194.0, 146.0
 def paint():
     """r: slush on the roads and bare ground beside them (1 = nothing left of the snow); g: wet; b: snow lying on the road"""
     w, h = int((MX1 - MX0) * MK), int((MY1 - MY0) * MK); yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); X = MX0 + (xx + .5) / MK; Y = MY1 - (yy + .5) / MK; rng = np.random.default_rng(5)
@@ -30,7 +31,9 @@ def paint():
     im = lambda: (lambda i: (i, ImageDraw.Draw(i)))(Image.new("L", (w, h), 0)); P = lambda x, y: ((x - MX0) * MK, (MY1 - y) * MK)
     def strokes(items, soft):
         i, d = im()
-        for pts, wd, v in items: d.line([P(*p) for p in pts], fill=int(255 * v), width=max(1, int(wd * MK)), joint="curve")
+        for pts, wd, v in items:
+            q = [P(*p) for p in pts]; d.line(q, fill=int(255 * v), width=max(1, int(wd * MK)), joint="curve")
+            if wd < .2: [d.ellipse([x - k, y - k, x + k, y + k], fill=int(255 * v)) for (x, y), k in ((q[0], wd * MK * .42), (q[-1], wd * MK * .56))]
         return np.asarray(i.filter(ImageFilter.GaussianBlur(soft * MK)), np.float32) / 255
     def boxes(items, soft):
         i, d = im()
@@ -50,8 +53,8 @@ def paint():
             off = (rr.uniform(-.28, .28), rr.uniform(-.28, .28)); L_ = 0; side = 1; seg = list(zip(pts, pts[1:]))
             for a, c in seg:
                 l = math.dist(a, c); u = ((c[0] - a[0]) / l, (c[1] - a[1]) / l); t = rr.uniform(0, .4)
-                while t < l: side = -side; x = a[0] + u[0] * t - u[1] * .13 * side + off[0]; y = a[1] + u[1] * t + u[0] * .13 * side + off[1]; prints.append((((x - u[0] * .14 * size, y - u[1] * .14 * size), (x + u[0] * .14 * size, y + u[1] * .14 * size)), .13 * size, .85)); t += .58
-    bare = np.maximum(bare, strokes(prints, .02)); bare = np.maximum(bare, strokes([(p, .9, .45) for p, n, _ in PATHS if n > 2], .25) * (1 + n2)); bare = np.maximum(bare, strokes(RUTS, .09) * (1 + 1.6 * n2))
+                while t < l: side = -side; x = a[0] + u[0] * t - u[1] * .13 * side + off[0]; y = a[1] + u[1] * t + u[0] * .13 * side + off[1]; prints.append((((x - u[0] * .14 * size, y - u[1] * .14 * size), (x + u[0] * .14 * size, y + u[1] * .14 * size)), .105 * size, rr.uniform(.5, .85))); t += .58
+    bare = np.maximum(bare, strokes(prints, .02)); bare = np.maximum(bare, strokes([(p, .8, .55) for p, n, _ in PATHS if n > 2], .22) * (.8 + 1.8 * n2 + 1.2 * n3)); bare = np.maximum(bare, strokes(RUTS, .09) * (1 + 1.6 * n2))
     for x, y, r in WARM: bare = np.maximum(bare, np.exp(-((X - x) ** 2 + (Y - y) ** 2) / r ** 2) * (1.1 + n2))
     out = np.stack([np.clip(bare + .25 * n2 + .1 * n3, 0, 1), wet, np.clip(s, 0, 1)], 2); os.makedirs(CACHE, exist_ok=True); f = os.path.join(CACHE, "d_paint.png"); Image.fromarray((out * 255 + .5).astype(np.uint8)).save(f); return f
 
@@ -75,7 +78,7 @@ def worn(name, col, keep=.5):
     """road paint: gone where tyres and the plow took it, hidden where slush lies"""
     f_ = os.path.join(CACHE, "d_paint.png")
     def f(n):
-        t = image_tex(n, f_, MX0, MY0, MX1 - MX0, MY1 - MY0); sl = n("ShaderNodeSeparateColor", Color=t.outputs[0]).outputs[2]; k = n.math("MULTIPLY", n.ramp(n.noise(4, 8, .72), [(keep - .12, 0.0), (keep + .06, .92)]), n.ramp(n.math("ADD", sl, n.math("MULTIPLY", n.math("SUBTRACT", n.noise(4.5, 8, .70), .5), .75)), [(.40, 1.0), (.62, 0.0)]))
+        t = image_tex(n, f_, MX0, MY0, MX1 - MX0, MY1 - MY0); sl = n("ShaderNodeSeparateColor", Color=t.outputs[0]).outputs[2]; k = n.math("MULTIPLY", n.ramp(n.math("ADD", n.math("MULTIPLY", n.noise(1.6, 6, .65), .55), n.math("MULTIPLY", n.noise(15, 5, .7), .45)), [(keep - .06, .10), (keep + .02, .9)]), n.ramp(n.math("ADD", sl, n.math("MULTIPLY", n.math("SUBTRACT", n.noise(4.5, 8, .70), .5), .75)), [(.40, 1.0), (.62, 0.0)]))
         return n("ShaderNodeMixShader", Fac=k, i1=n("ShaderNodeBsdfTransparent").outputs[0], i2=n.bsdf(Base_Color=col, Roughness=.55).outputs[0])
     return mat(name, f)
 
@@ -92,10 +95,10 @@ CARS = [  # kind, colour, snow, x, y, nose
     ("sedan", "#4a1c1a", .9, 146.0, ALDER + PK, W_), ("crossover", "#3c4c5e", .6, 124.6, ALDER + PK, W_), ("suv", "#d0d1cd", .95, 105.2, ALDER + PK, W_), ("sedan", "#2f332c", .85, 91.6, ALDER + PK, W_), ("muscle", "#8c7a2e", .8, 80.2, ALDER + PK, W_), ("sedan", "#74777b", .7, 61.5, ALDER + PK, W_), ("suv", "#1b1e24", 1, 32.4, ALDER + PK, W_), ("sedan", "#5e2b20", .95, 21.4, ALDER + PK, W_)]
 CLEAR = [(74.6, GANT + 4.6), (103.4, GANT - 4.6), (118.8, GANT + 4.6), (HALL - 4.6, 60.2), (HALL + 4.6, 80.6), (73.5, ALDER + 4.6), (117.8, ALDER - 4.6), (43.5, ALDER - 4.6)]        # an empty dry place between parked cars, where somebody left not long ago
 for x, y in CLEAR: v = abs(x - HALL) < 6; STOOD.append((x - .9, y - 2.3, x + .9, y + 2.3, .9) if v else (x - 2.3, y - .9, x + 2.3, y + .9, .9))
-HYDRANTS = [(46.2, 11.5), (121.0, 11.5), (84.4, 24.5), (155.5, 47.0), (168.5, 92.0), (57.0, 101.5), (100.4, 114.5), (136.6, 114.5)]
+HYDRANTS = [(46.2, 11.5), (121.0, 11.5), (84.4, 24.5), (155.5, 47.6), (168.5, 92.0), (57.0, 101.5), (100.4, 114.5), (136.6, 114.5)]
 POSTS = [  # street lamps: foot x, y, arm direction, strength
-    (17.0, 11.6, 0, 1, 1.0), (52.0, 24.5, 0, -1, 1.0), (71.0, 11.6, 0, 1, 1.0), (95.4, 24.5, 0, -1, .9), (116.0, 11.6, 0, 1, 1.05), (139.6, 11.6, 0, 1, .95), (152.6, 24.4, 0, -1, .8), (174.5, 24.5, 0, -1, .9),
-    (155.6, 34.6, 1, 0, .9), (168.4, 56.0, -1, 0, 1.1), (155.6, 79.4, 1, 0, 1.0), (168.4, 98.4, -1, 0, .9), (155.6, 119.6, 1, 0, .85),
+    (17.0, 11.6, 0, 1, 1.0), (38.2, 24.5, 0, -1, .95), (52.0, 24.5, 0, -1, 1.0), (71.0, 11.6, 0, 1, 1.0), (95.4, 24.5, 0, -1, .9), (116.0, 11.6, 0, 1, 1.05), (139.6, 11.6, 0, 1, .95), (152.6, 24.4, 0, -1, .8), (174.5, 24.5, 0, -1, .9),
+    (155.6, 41.4, 1, 0, 1.0), (168.4, 56.0, -1, 0, 1.1), (155.6, 79.4, 1, 0, 1.0), (168.4, 98.4, -1, 0, .9), (155.6, 119.6, 1, 0, .85),
     (147.0, 101.6, 0, 1, .95), (118.6, 114.4, 0, -1, 1.0), (92.0, 101.6, 0, 1, 1.0), (69.6, 114.4, 0, -1, .95), (48.4, 101.6, 0, 1, 1.0), (24.8, 114.4, 0, -1, .9), (6.0, 101.6, 0, 1, .7)]
 FENCE = 117.2                                                                             # the yards on Alder Street's north side start here
 def layout_paint():
@@ -111,9 +114,10 @@ def layout_paint():
     # front walks of the houses
     for x in N_WALKS: S.append((x - .55, FENCE, x + .55, 122.6, r.choice((.5, .8, .95))))
     for x in S_WALKS: S.append((x - .5, 94, x + .5, 98.9, r.choice((.45, .75, .95))))
-    S.append((41.85, 117, 43.15, 122.6, .55)); S.append((168, 60.3, 184, 64.7, .75)); S.append((32.5, 0, 44, 9, .45)); S.append((69.5, 0, 88.5, 9, .35))
+    S.append((41.85, 117, 43.15, 122.6, .55)); S.append((168, 60.3, 184, 64.7, .75)); S.append((24.2, 91.4, 29.2, 97.9, .85)); S.append((32.5, 0, 44, 9, .45)); S.append((69.5, 0, 88.5, 9, .35))
+    S.append((178.2, 117, 180.0, 121, .9))
     # Ray's yard: he went in and out twice, then a lot of boots at once
-    PATHS.extend([([(42.5, 114.6), (42.5, 118), (42.45, 122)], 5, 1.0), ([(45.6, 114.2), (44.4, 117.0), (42.9, 117.6), (42.4, 122)], 3, 1.0), ([(41.9, 118.4), (39.6, 119.6), (38.4, 122.6), (38.1, 125.6)], 2, 1.0), ([(43.2, 119.6), (45.4, 120.4), (46.4, 123.4)], 1, 1.0), ([(14, 26), (17, 25.6), (22, 25.4), (28, 25.9), (41, 25.4)], 3, 1.0), ([(14.2, 25.4), (15.5, 22), (19, 17), (23, 14.4)], 1, 1.0), ([(118.6, 26.6), (121, 29.6), (124.6, 31.0)], 3, 1.0), ([(20.4, 116.6), (23, 121), (27.4, 128)], 4, 1.0), ([(63, 98), (66, 93), (69, 88)], 3, 1.0), ([(104.6, 9), (110, 5), (118.6, 0)], 4, 1.0), ([(133, 117.6), (136, 121), (138.6, 127)], 2, 1.0),
+    PATHS.extend([([(42.5, 114.6), (42.5, 118), (42.45, 122)], 3, 1.0), ([(45.6, 114.2), (44.4, 117.0), (42.9, 117.6), (42.4, 122)], 2, 1.0), ([(41.9, 118.4), (39.6, 119.6), (38.4, 122.6), (38.1, 125.6)], 2, 1.0), ([(43.2, 119.6), (45.4, 120.4), (46.4, 123.4)], 1, 1.0), ([(14, 26), (17, 25.6), (22, 25.4), (28, 25.9), (41, 25.4)], 3, 1.0), ([(14.2, 25.4), (15.5, 22), (19, 17), (23, 14.4)], 1, 1.0), ([(118.6, 26.6), (121, 29.6), (124.6, 31.0)], 3, 1.0), ([(20.4, 116.6), (23, 121), (27.4, 128)], 4, 1.0), ([(63, 98), (66, 93), (69, 88)], 3, 1.0), ([(104.6, 9), (110, 5), (118.6, 0)], 4, 1.0), ([(133, 117.6), (136, 121), (138.6, 127)], 2, 1.0),
         ([(167.6, 62.6), (171, 62.8), (176, 62.2), (182, 62.7)], 6, 1.0), ([(166.4, 62.0), (168.6, 61.6), (172, 61.8)], 3, 1.0), ([(154, 58), (150, 56), (144, 57)], 2, 1.0), ([(20, 98), (24, 93), (30, 91)], 3, 1.0), ([(75, 117), (72, 121), (69, 126)], 2, 1.0)])
     for a, c in (((33.6, 11.8), (33.9, 0)), ((35.3, 11.8), (35.6, 0)), ((40.4, 11.8), (41.6, 0)), ((42.0, 11.8), (43.2, 0)), ((72, 11.8), (74, 2)), ((73.6, 11.8), (75.6, 2)), ((72.6, 114.0), (72.8, 128)), ((74.2, 114.0), (74.4, 128)), ((153, 55.4), (138, 55.2)), ((153, 57), (138, 56.8)), ((171, 88), (182, 88)), ((171, 89.6), (182, 89.6)), ((171, 93), (182, 93)), ((184, 61.4), (168, 61.3)), ((184, 63.2), (168, 63.1))): RUTS.append(((a, c), .26, .62))
     WARM.extend([(174, 90.5, 6.0), (178, 90.5, 6.0), (182, 90.5, 6.0), (125.2, 31.2, 1.6), (177.0, 62.6, .9), (86, 26, .8), (161, 70, .7), (118.0, 104.0, .6), (42.5, 124.4, .5)])
@@ -124,7 +128,7 @@ def roads(b):
     for x0, y0, x1, y1, c in ((-6, -6, L_, GANT - RH, "ne"), (R_, -6, 196, GANT - RH, "nw"), (-6, GANT + RH, L_, ALDER - RH, "se ne"), (R_, GANT + RH, 196, ALDER - RH, "sw nw"), (-6, ALDER + RH, L_, 148, "se"), (R_, ALDER + RH, 196, 148, "sw")):
         slab(b, x0, y0, x1, y1, 0, .145, kerb, r, c); k = .2; slab(b, x0 + (k if x0 == R_ else 0), y0 + (k if y0 > -6 else 0), x1 - (k if x1 == L_ else 0), y1 - (k if y1 < 148 else 0), .10, .15, walk, r - k, c)
     # paint: a double yellow line, parking lanes, stop lines, crosswalks, STOP on the road
-    y_, w_ = worn("yellow", "#a8791f", .46), worn("white", "#a9aaa4", .47); z = .004; Q = lambda x0, y0, x1, y1, m: b.quad([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], m)
+    y_, w_ = worn("yellow", "#a8791f", .475), worn("white", "#a9aaa4", .49); z = .004; Q = lambda x0, y0, x1, y1, m: b.quad([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], m)
     for c, runs in ((GANT, ((-6, 151.6), (172.4, 196))), (ALDER, ((-6, 151.6), (172.4, 196)))):
         for a, e in runs:
             for s in (-1, 1): Q(a, c + s * .13 - .055, e, c + s * .13 + .055, y_); Q(a, c + s * 3.55 - .045, e, c + s * 3.55 + .045, w_)
@@ -137,7 +141,7 @@ def roads(b):
             for t, x, y, rot in (("STOP", HALL + s * (RH + 7.0), c + s * 1.85, 90 * s), ("STOP", HALL - s * 1.85, c + s * (RH + 7.0), 180 if s > 0 else 0)): o = lettering(t, 1.15, w_, "label", 0, .06); o.rotation_euler = (0, 0, math.radians(rot)); o.scale = (.92, 1.9, 1); u = 1.0; o.location = (x + (u if s > 0 and rot in (90, -90) else -u if rot in (90, -90) else 0), y + (u if rot == 180 else -u if rot == 0 else 0), .005)
     # manholes and drains
     ironm = plain("castiron", "#1d1c1b", .5, .5)
-    for x, y in ((30, 16.4), (77, 19.5), (108, 16.2), (144, 19.6), (160.4, 40), (163.6, 70), (160.2, 91), (118.0, 104.6), (88, 109.6), (55, 106.2), (22, 109.5), (173, 62.5)): b.rod((x, y, 0 if y != 62.5 else .16), (x, y, .012 if y != 62.5 else .172), .36, ironm, 28); [b.box(x - .26, y - .22 + i * .11, .012, x + .26, y - .18 + i * .11, .017, plain("hole", "#030303", 1)) for i in range(5)] if y != 62.5 else None
+    for x, y in ((30, 16.4), (77, 19.5), (108, 16.2), (144, 19.6), (160.4, 40), (163.6, 70), (160.2, 91), (118.0, 106.2), (88, 109.6), (55, 106.2), (22, 109.5), (173, 62.5)): b.rod((x, y, 0 if y != 62.5 else .16), (x, y, .012 if y != 62.5 else .172), .36, ironm, 28); [b.box(x - .26, y - .22 + i * .11, .012, x + .26, y - .18 + i * .11, .017, plain("hole", "#030303", 1)) for i in range(5)] if y != 62.5 else None
     for x, y in ((149, 12.35), (100, 12.35), (149, 23.65), (60, 23.65), (149, 102.35), (70, 102.35), (120, 113.65), (36, 113.65)): b.box(x - .45, y - .22, .0, x + .45, y + .22, .014, ironm); [b.box(x - .38 + i * .12, y - .18, .014, x - .32 + i * .12, y + .18, .018, plain("hole", "#030303", 1)) for i in range(7)]
     # driveway aprons
     ap = surface("walk", "walk", "", "")
@@ -160,7 +164,7 @@ def mound(x, y, r, h, m, sx=1.0, sy=1.0, seed=None):
     s = srnd("mound", seed or x).uniform(0, 90); n = max(14, int(r / .09)); grid("mound", frange(x - r * sx, x + r * sx, int(n * sx)), frange(y - r * sy, y + r * sy, int(n * sy)), lambda a, c: -.05 + h * max(0, 1 - ((a - x) / r / sx) ** 2 - ((c - y) / r / sy) ** 2) ** .8 * (.7 + .75 * fbm(a * .8 + s, c * .8, 4) + .3 * fbm(a * 2.6 + s, c * 2.6, 1, 3)), m)
 def parked(kind, col, snow, x, y, z, a, seed):
     """a car that has stood a while: what is left of the snow on its roof has slid and shrunk at the edges"""
-    parked(kind, col, snow, x, y, z, a, seed); bpy.context.view_layer.update(); caps = [c for c in o.children if c.name.startswith("snowcap")]; rr = srnd("cap", seed, x); s = rr.uniform(0, 90)
+    o = Ve.build(kind, col, snow, seed); o.location = (x, y, z); o.rotation_euler = (0, 0, math.radians(a)); bpy.context.view_layer.update(); caps = [c for c in o.children if c.name.startswith("snowcap")]; rr = srnd("cap", seed, x); s = rr.uniform(0, 90)
     if caps:
         q = [Vector(v) for v in caps[0].bound_box]; x0, x1, y0, y1, z0 = min(v.x for v in q), max(v.x for v in q), min(v.y for v in q), max(v.y for v in q), min(v.z for v in q) + .05; [bpy.data.objects.remove(c) for c in caps]; keep = rr.uniform(.25, .9)
         if kind == "suv": x1 = x0 + (x1 - x0) * .55
@@ -194,15 +198,19 @@ def deck_picture():
     f = os.path.join(CACHE, "d_deck.png"); I = json.load(open(os.path.join(MAP, "index.json"))); im = Image.new("RGBA", (2 * 2392, 1080), (0, 0, 0, 255)); c = math.cos(math.radians(8.5)); k = 2392 * 2 / 46 / 1.0; vs = 1080 / 10.5
     for pre, n in (("deck", 10), ("canopy", 2)):
         for i in range(1, n + 1):
-            w, h, x, y = I["%s_%d" % (pre, i)]; t = Image.open(os.path.join(MAP, "%s_%d.webp" % (pre, i))).convert("RGBA"); W_, H_ = round(w / 52 * k), round(h / 52 / c * vs); im.alpha_composite(t.resize((W_, H_), Image.LANCZOS), (max(0, round(x * k - W_ / 2)), max(0, round((9.9 - y) * vs - H_ / 2 - (3.3 * .149 * vs if pre == "canopy" else 0)))))
+            w, h, x, y = I["%s_%d" % (pre, i)]; t = Image.open(os.path.join(MAP, "%s_%d.webp" % (pre, i))).convert("RGBA")
+            if pre == "canopy": q = np.asarray(t, np.float32).copy(); g = q[..., :3].mean(2, keepdims=True); q[..., :3] = (q[..., :3] * .45 + g * .55) * np.array([.60, .64, .72]); t = Image.fromarray(q.astype(np.uint8), "RGBA")      # out here only the sky lights the roof
+            W_, H_ = round(w / 52 * k), round(h / 52 / c * vs); im.alpha_composite(t.resize((W_, H_), Image.LANCZOS), (max(0, round(x * k - W_ / 2)), max(0, round((9.9 - y) * vs - H_ / 2 - (3.3 * .149 * vs if pre == "canopy" else 0)))))
     im.convert("RGB").save(f); return f
 def elevated(b):
-    st = painted_steel("elgirder", "#7f6f42", .55, True, .55); dk = painted_steel("elunder", "#5a5136", .7, False, .6); tie = mat("tie", lambda n: snowed(n, n.mix(n.noise(1, 6, .7, n.stretch(9, 1.2, 9)), "#4b3d30", "#241d18"), .9, .55, None, 0, .3, 2.2)); rail = plain("railhead", "#8d8a86", .3, .9); T0, T1 = OY + 3.84, OY + 6.48; far = (OY + 7.5, OY + 10.1); before = set(bpy.data.objects)
+    st = painted_steel("elgirder", "#7f6f42", .55, True, .55); dk = painted_steel("elunder", "#5a5136", .7, False, .6); tie = mat("tie", lambda n: snowed(n, n.mix(n.noise(1, 6, .7, n.stretch(9, 1.2, 9)), "#54463a", "#2a221c"), .9, .74, None, 0, .3, 2.2)); tie2 = mat("tie2", lambda n: snowed(n, n.mix(n.noise(1, 6, .7, n.stretch(9, 1.2, 9)), "#5d4a38", "#30251c"), .9, .86, None, 0, .3, 2.2)); snt = snow_mat("tracksnow", .45, "#b9c1cc"); rail = plain("railhead", "#8d8a86", .3, .9); T0, T1 = OY + 3.84, OY + 6.48; far = (OY + 7.5, OY + 10.1); before = set(bpy.data.objects)
     def span(x0, x1, over):
         q = Batch("el_over" if over else "el"); tracks = [far] if x1 <= OX + PL + .01 and x0 >= 6.4 else [(T0, T1), far]
         for a, c in tracks:
             m = (a + c) / 2; x = x0
-            while x < x1 - .05: j = srnd("tie", round(x, 1), round(a)).uniform(-.05, .05); q.box(x, m - 1.35 + j, Z - .35, x + .24, m + 1.35 + j, Z - .17, tie); x += .52
+            while x < x1 - .05:
+                t = srnd("tie", round(x, 1), round(a)); j = t.uniform(-.10, .10); q.box(x, m - 1.35 + j + (.25 if t.random() < .06 else 0), Z - .35, x + t.uniform(.20, .26), m + 1.35 + j, Z - .17, tie if t.random() < .7 else tie2); x += t.uniform(.48, .56)
+                if t.random() < .10: ln = t.uniform(.8, 3.2); u = m + t.choice((-1.02, 0, 1.02)); grid("tracksnow", frange(x, min(x1, x + ln), int(ln * 7) + 3), frange(u - .34, u + .34, 7), lambda p, c, x=x, u=u, ln=ln: Z - .19 + .20 * max(0, 1 - ((c - u) / .34) ** 2) * max(0, 1 - (2 * (p - x) / ln - 1) ** 4) * (.5 + .8 * fbm(p * 1.3, c * 2, 3)), snt)["over"] = 1 if over else 0
             for s in (-1, 1): q.ibeam((x0, m + s * .74, Z - .09), (x1, m + s * .74, Z - .09), .11, .16, rail, .03); q.beam((x0, m + s * 1.22, Z - .10), (x1, m + s * 1.22, Z - .10), .16, .14, tie)
             for s in (-1, 1): q.box(x0, m + s * .78 - .10, Z - 1.45, x1, m + s * .78 + .10, Z - .36, dk)
         y0 = tracks[0][0] - .75
@@ -235,7 +243,7 @@ def station_stairs(b):
 def gant_north(b):
     y = 27.1; cream = ("#8f8468", "#756b52")
     # station house under the platform
-    shopfront(b, 14.6, 28.4, y, 4.3, 1, "", cream, None, "open", 8, door="l", snow=.1, glasscol="#ffe2b4", power=.8); b.box(15.6, y - .75, 3.0, 27.4, y, 3.12, painted_steel("elgirder", "#7f6f42", .55, True, .55)); sign("TRAINS  TO ALL POINTS", 21.5, y - .72, 3.05, .42, plain("creamletters", "#d9cfae", .6), 55)
+    shopfront(b, 14.6, 28.4, y, 4.3, 1, "", cream, None, "open", 8, door="l", snow=.1, glasscol="#ffe2b4", power=.8); [b.box(x - .9, y - .06, .15, x - .1, y - .02, 2.9, plain("stationdoor", "#2f4a42", .4)) for x in (19.2, 22.4)]; tl = plain("stationtile", "#a39a80", .4); b.box(14.8, y - .05, 3.4, 28.2, y, 4.2, tl); [b.box(x - .12, y - .10, 0, x + .12, y, 4.3, tl) for x in (14.9, 18.2, 21.5, 24.8, 28.1)]
     m = painted_steel("gatebars", "#3b4348", .3, False); [b.box(16.2 + i * .16, y - .09, .15, 16.24 + i * .16, y - .05, 2.6, m) for i in range(20)]; solid(14.4, y, 28.6, 38); foot(14.6, y, 28.4, 35)
     lot = surface("lot", "lot", "#24221f", "#17161a"); G = lambda x0, x1, y0, y1, m_=lot: b.quad([(x0, y0, .156), (x1, y0, .156), (x1, y1, .156), (x0, y1, .156)], m_); G(-6, 14.6, y, 40); chain(b, [(-2, y + .1), (4.8, y + .1)], 1.8, barbed=True); chain(b, [(4.8, y + 1.2), (14.5, y + 1.2)], 1.8); dumpster(b, 11.8, y + 2.6, 0, "#28323d"); solid(-4, y, 14.6, 38)
     G(28.4, 42, y, 40); chain(b, [(28.5, y + .15), (41.9, y + .15)], 1.8, barbed=True); solid(28.4, y, 42, 38); [tyres(b, 30.4 + i * .8, y + 1.2 + (i % 2) * .5, .15, 3 + i % 2) for i in range(3)]; parked("suv", "#50565c", .3, 37.4, y + 2.6, .15, 172, 77)
@@ -251,13 +259,13 @@ def gant_north(b):
     m = shopfront(b, 104.6, 118.4, y, 4.6, 8, "SOLANA CAB CO.", ("#6e6a62", "#57534c"), None, "gate", 9, .74, "#e0b22c", "r", .4, board_sign="#141414"); gl = curtain("garage_in", "#ffc67a", 1.6, .6); b.box(105.4, y - .03, .15, 108.8, y + .03, 3.4, gl); area((107.1, y - .3, 2.4), (107.1, y - 4, 0), 3.2, 130, kelvin(3000), 1.4); b.box(108.9, y - .06, .1, 109.1, y + .02, 3.6, stone("trim#8d8778", "#8d8778"))
     G(118.4, 131.8, y, 40); ch = plain("char", "#1a100b", .9); b.rod((125.2, 30.6, .15), (125.2, 30.6, 1.0), .30, painted_steel("drum", "#4a2f22", .9, False), 20); b.rod((125.2, 30.6, 1.0), (125.2, 30.6, 1.03), .27, glow("fire", "#ff7a1c", 16), 16); point((125.2, 30.6, 1.6), 150, srgb("#ff8a2a"), .25); chain(b, [(118.5, y + .12), (122.4, y + .12)], 1.6); chain(b, [(127.6, y + .12), (131.7, y + .12)], 1.6)
     crate = oldwood(); [b.box(x, yy, .15, x + .5, yy + .45, .6, crate) for x, yy in ((123.7, 30.2), (126.3, 31.2), (124.8, 32.0))]; b.box(128.2, 30.2, .15, 130.6, 31.4, .55, plain("mattress", "#6b6658", .95)); t = mat("tentblue", lambda n: snowed(n, "#24486a", .6, .95)); b._add(t, [(119.4, 29.8, .15), (122.2, 29.8, .15), (122.2, 32.0, .15), (119.4, 32.0, .15), (119.4, 30.9, 1.5), (122.2, 30.9, 1.5)], [(0, 1, 5, 4), (2, 3, 4, 5), (0, 4, 3), (1, 2, 5)])
-    shopfront(b, 132.0, 140.2, y, 4.0, 9, "MIRA'S WIGS", ("#7a4030", "#5a2c20"), ("#6b1f4a", "#c9b8c0"), "dark", 9, .70, "#f0dfe6", "l", .55)
+    shopfront(b, 132.0, 140.2, y, 4.0, 9, "MIRA'S WIGS", ("#7a4030", "#5a2c20"), ("#5c1a42", None), "dark", 9, .74, "#f3dfe8", "l", .55)
     shopfront(b, 140.5, 152.6, y, 4.5, 10, "KOWAL HARDWARE", ("#7c3a22", "#5a2818"), None, "lit", 9, .86, "#ffe0a0", "r", .5, glasscol="#ffca86", board_sign="#5e1a12", power=.7)
     G(171.1, 196, y, 40); chain(b, [(171.2, y + .15), (190, y + .15)], 1.8, barbed=True); solid(171.1, y, 190, 38); salt = snow_mat("saltpile", .2, "#b9b3a4"); mound(180.5, 30.4, 3.2, 2.4, salt, 1.3, .9); [jersey(b, 173.4 + i * 3.2, 29.0, 175.9 + i * 3.2, 29.0) for i in range(3)]
 def gant_south(b):
     """fronts face away: what shows is roofs, yards and what is parked in them. Every roof edge is drawn at the sidewalk"""
     lot = surface("lot", "lot", "", ""); G = lambda x0, x1, y0, y1: b.quad([(x0, y0, .156), (x1, y0, .156), (x1, y1, .156), (x0, y1, .156)], lot); e = 8.9
-    flatroof(b, -4, 31.4, -8, e - 7 * TAN, 7, 101, ("#6e6a62", "#57534c"), "#8d8778", .38, "#23262a", "sheet", .5, 0); L_ = plain("roofletters", "#b9bec4", .7); o = sign("BOREAL ICE", 13.6, 1.2, 7.12, 4.2, mat("roofpaint", lambda n: n("ShaderNodeMixShader", Fac=n.ramp(n.noise(1.1, 8, .7), [(.36, 0.0), (.50, .95)]), i1=n("ShaderNodeBsdfTransparent").outputs[0], i2=n.bsdf(Base_Color="#a63a22", Roughness=.7).outputs[0])), 0, "label", .3)
+    flatroof(b, -4, 31.4, -8, e - 7 * TAN, 7, 101, ("#6e6a62", "#57534c"), "#8d8778", .38, "#23262a", "sheet", .5, 0); L_ = plain("roofletters", "#b9bec4", .7); o = sign("BOREAL ICE", 13.6, 1.2, 7.12, 4.2, mat("roofpaint", lambda n: n("ShaderNodeMixShader", Fac=n.ramp(n.noise(1.1, 8, .7), [(.36, 0.0), (.50, .95)]), i1=n("ShaderNodeBsdfTransparent").outputs[0], i2=n.bsdf(Base_Color="#d8492a", Roughness=.7).outputs[0])), 0, "label", .3)
     for i, x in enumerate((2.0, 26.6)): rtu(b, x, 5.0 - i, 7.05, 3.4, 2.2, 1.5, 2, i); b.box(x - .4, 2.2 - i, 7.05, x + .4, 4.2 - i, 7.6, galv())
     pipe(b, 23.2, 5.2, 7.05, 1.4, .22, True); solid(-4, -4, 31.6, e); foot(0, 0, 31.4, 7)
     G(31.6, 44.8, -6, e); dk = plain("trailerside", "#a9adb0", .5)
@@ -273,7 +281,7 @@ def gant_south(b):
     G(104, 120.8, -6, e); chain(b, [(108.5, e - .1), (120.7, e - .1)], 1.2); fnd = stone("oldfoundation", "#6a665d"); [b.box(*q, fnd) for q in ((111.4, .8, .1, 118.6, 1.2, .6), (111.4, .8, .1, 111.8, 6.6, .5), (118.2, 2.4, .1, 118.6, 6.6, .7), (113.6, 6.2, .1, 118.6, 6.6, .45))]; b.box(105.0, 1.6, .15, 107.4, 3.0, .5, plain("sofa", "#5a3a34", .95)); b.box(105.0, 2.7, .15, 107.4, 3.1, .95, plain("sofa", "#5a3a34", .95)); tree(109.2, 3.2, 8, 41, 1.0); solid(104, e - .3, 120.8, e)
     flatroof(b, 121.2, 134.6, -6, e - 4.6 * TAN, 4.6, 105, ("#6e6a62", "#57534c"), "#8d8778", .48, "#22262a", "sheet", .5, 3); [skylight(b, 124.4 + i * 3.6, 2.6, 4.65, 2.2, 2.6, i == 1, 4) for i in range(3)]; solid(121, -4, 134.8, e); foot(121.2, 0, 134.6, 7.4)
     flatroof(b, 135.0, 152.9, -6, e - 10.6 * TAN, 10.6, 106, ("#6a3524", "#4a2418"), "#b0a690", .52, "#18181b", "tar", 1.0, 9); b.box(141.6, -6, 10.7, 146.2, .2, 10.8, plain("hole", "#030303", 1)); parapet(b, 141.4, -6, 146.4, .4, 10.65, .55, bricks("blk_#6a3524#4a2418", "#6a3524", "#4a2418"), stone("trim#b0a690", "#b0a690"), .28); solid(134.8, -4, 152.9, e); foot(135, 0, 152.9, 5.5)
-    G(171.1, 196, -6, e); flatroof(b, 173.6, 188, -6, e - 1.4 - 4.2 * TAN, 4.2, 107, ("#9a9484", "#7d7768"), "#c9c5b8", .5, "#24272b", "sheet", .5, 4); sign("CAR WASH", 180.8, 4.6, 4.7, 1.5, plain("washletters", "#4f9fc4", .5), 35, "label", .08); solid(171.1, -4, 190, e); foot(173.6, 0, 188, 6.1); chain(b, [(171.3, e - .1), (190, e - .1)], 1.2)
+    G(171.1, 196, -6, e); flatroof(b, 173.6, 188, -6, e - 1.4 - 4.2 * TAN, 4.2, 107, ("#9a9484", "#7d7768"), "#c9c5b8", .5, "#24272b", "sheet", .5, 4); sign("CAR WASH", 180.8, 4.6, 4.7, 1.5, glow("washletters", "#58b4dc", .55), 35, "label", .08); solid(171.1, -4, 190, e); foot(173.6, 0, 188, 6.1); chain(b, [(171.3, e - .1), (190, e - .1)], 1.2)
 def barrel(b, x0, x1, y0, y1, h, rise, seed, wall, snow=.5):
     """bowstring-truss hall: a curved roof between two parapet walls"""
     m = bricks("blk_%s%s" % wall, *wall); b.box(x0, y0, 0, x1, y1, h, m); n = 18; cx, hw = (x0 + x1) / 2, (x1 - x0) / 2 - .3; r = roofing("barrel%d" % seed, "#1f2024", snow, .4, "tar", ofs=seed); p = [(cx + hw * math.sin(a), h + rise * (math.cos(a) - math.cos(1.1)) / (1 - math.cos(1.1))) for a in [-1.1 + 2.2 * i / n for i in range(n + 1)]]; s = hw / (hw * math.sin(1.1)); p = [(cx + (x - cx) * s, z) for x, z in p]
@@ -313,25 +321,26 @@ def halloran(b):
     for i, (k, c, x, y, a) in enumerate((("sedan", "#7a4a2a", 174.0, 41.2, 3), ("suv", "#9da0a2", 179.6, 41.0, 176), ("sedan", "#2b3a52", 185.4, 41.3, 2), ("crossover", "#6b6a63", 175.2, 44.0, 181), ("muscle", "#7a1d16", 181.0, 43.9, 4))): parked(k, c, .5, x, y, .15, a, 240 + i)
     w2 = ("#5b2e20", "#3f2118"); flatroof(b, 171.4, 190, 47.6, 60 - 9.0 * TAN, 9.0, 124, w2, "#a89f8c", .55, "#1b1b1e", "tar", .9, 8); southwall(b, 171.8, 189, 47.6, .9, 9.0, 124, 7, 3, .4); foot(171.4, 47.6, 190, 57)
     alley(b)
-    flatroof(b, 171.4, 190, 65.3, 76.6, 9.6, 125, ("#7a3f26", "#58291a"), "#b0a690", .5, "#18181b", "tar", .9, 10); southwall(b, 176.6, 189.4, 65.3, 3.3, 9.6, 125, 5, 2, .35, .15); solid(171.1, 65.2, 190, 81); foot(171.4, 65.3, 190, 76.6); gs = mat("ghostsign", lambda n: n("ShaderNodeMixShader", Fac=n.ramp(n.noise(1.6, 8, .75), [(.44, 0.0), (.60, .75)]), i1=n("ShaderNodeBsdfTransparent").outputs[0], i2=n.bsdf(Base_Color="#b9ad92", Roughness=.9).outputs[0])); sign("SOLANA", 174.0, 65.26, 6.4, 1.5, gs, 90, "label", .06, .9); sign("COLD", 174.0, 65.26, 4.4, 1.9, gs, 90, "label", .06, .9); sign("BEER", 174.0, 65.26, 2.3, 1.9, gs, 90, "label", .06, .9); fire_escape(b, 177.6, 182.0, 65.3, (3.9, 6.9))
+    flatroof(b, 171.4, 190, 65.3, 76.6, 9.6, 125, ("#7a3f26", "#58291a"), "#b0a690", .5, "#18181b", "tar", .9, 10); southwall(b, 176.6, 189.4, 65.3, 3.3, 9.6, 125, 5, 2, .35, .15); solid(171.1, 65.2, 190, 81); foot(171.4, 65.3, 190, 76.6); gs = mat("ghostsign", lambda n: n("ShaderNodeMixShader", Fac=n.ramp(n.noise(1.6, 8, .75), [(.33, .15), (.52, .85)]), i1=n("ShaderNodeBsdfTransparent").outputs[0], i2=n.bsdf(Base_Color="#b9ad92", Roughness=.9).outputs[0])); sign("SOLANA", 174.0, 65.26, 6.4, 1.5, gs, 90, "label", .06, .9); sign("COLD", 174.0, 65.26, 4.4, 1.9, gs, 90, "label", .06, .9); sign("BEER", 174.0, 65.26, 2.3, 1.9, gs, 90, "label", .06, .9); fire_escape(b, 177.6, 182.0, 65.3, (3.9, 6.9))
     boards(b, 171.4, 190, 81.0, 1.9, oldwood()); gas(b)
 def alley(b):
-    x0, y0, x1, y1 = D.ALLEY; m = surface("asphalt_alley", "lot", "#17181a", "#26272a"); b.quad([(168.0, y0 + .05, .157), (x1 + .4, y0 + .05, .157), (x1 + .4, y1 + .3, .157), (168.0, y1 + .3, .157)], m); b.box(x0, y0 + 2.4, .15, x1, y0 + 2.7, .161, plain("drain", "#0e0f10", .25)); lampm = glow("alleylamp", "#ffcf90", 9); rail = plain("alleydoor", "#2f4a3c", .5)
-    for x, y, r in ((172.2, 61.7, .8), (178.6, 63.6, .6), (181.6, 61.4, .9)): b._add(plain("puddle", "#050608", .04), [(x + r * 1.5 * math.cos(math.tau * i / 26) * (1 + .14 * math.sin(math.tau * i / 26 * 3 + x)), y + r * .62 * math.sin(math.tau * i / 26) * (1 + .18 * math.sin(math.tau * i / 26 * 2 + y)), .163) for i in range(26)], [tuple(range(26))])
+    x0, y0, x1, y1 = D.ALLEY; m = surface("asphalt_alley", "lot", "#17181a", "#26272a"); b.quad([(168.0, y0 + .05, .157), (x1 + .4, y0 + .05, .157), (x1 + .4, y1 + .3, .157), (168.0, y1 + .3, .157)], m); b.box(x0 + .3, y0 + 2.46, .15, x1, y0 + 2.62, .1605, plain("drain", "#232426", .5)); lampm = glow("alleylamp", "#ffcf90", 9); rail = plain("alleydoor", "#2f4a3c", .5)
+    for x, y, r in ((172.6, 61.6, .62), (178.4, 63.4, .42), (181.4, 61.5, .55)):
+        g = srnd("puddle", x); w = [(g.uniform(.05, .20), g.uniform(0, 6.28)) for _ in range(5)]; k = lambda t: 1 + sum(a * math.sin((i + 2) * t + p) for i, (a, p) in enumerate(w)); b._add(plain("puddle", "#14161a", .10), [(x + 1.7 * r * k(t) * math.cos(t), y + r * k(t) * math.sin(t), .163) for t in [math.tau * i / 60 for i in range(60)]], [tuple(range(60))])
     dumpster(b, 174.6, y1 - .55, 0, "#1e3b2c", .15, True); solid(173.6, y1 - 1.15, 175.6, y1 + .2); dumpster(b, 180.6, y1 - .55, 0, "#23384f"); solid(179.6, y1 - 1.15, 181.6, y1 + .2); [bin_(b, 182.5 + i * .7, y1 - .4) for i in range(2)]; solid(182.1, y1 - .85, 183.6, y1 + .2)
-    b.box(177.4, y1 + .20, .15, 178.5, y1 + .28, 2.35, rail); b.box(177.7, y1 + .02, 2.75, 178.2, y1 + .28, 2.95, lampm); area((177.95, y1 - .1, 2.7), (177.6, y1 - 2.2, 0), .5, 130, kelvin(2600)); area((172.6, y1 + .1, 5.2), (171.4, y1 - 3, 0), .4, 120, kelvin(3200)); b.box(172.4, y1 - .15, 5.2, 172.8, y1 + .3, 5.35, lampm)
+    b.box(177.4, y1 + .20, .15, 178.5, y1 + .28, 2.35, rail); b.box(177.7, y1 + .02, 2.75, 178.2, y1 + .28, 2.95, lampm); area((177.95, y1 - .1, 2.7), (177.6, y1 - 2.2, 0), .5, 130, kelvin(2600)); area((171.9, y1 + .1, 5.2), (171.2, y1 - 3, 0), .4, 120, kelvin(3200)); b.box(171.75, y1 - .1, 5.2, 172.05, y1 + .3, 5.32, lampm)
     [b.box(*q, plain("carton", "#8a6a44", .85), .03) for q in ((176.0, y1 - .5, .15, 176.6, y1, .55), (176.5, y1 - .85, .15, 177.0, y1 - .35, .5), (171.8, y1 - .3, .15, 172.4, y1 + .2, .6))]; [b.box(172.9 + i * .28, y1 - .5 - (i % 2) * .2, .15, 173.3 + i * .28, y1 - .1, .55, plain("bag0", "#0c0c0e", .3), .06) for i in range(2)]
     # the far end: a garage door in a brick wall, wires overhead kept off it
     b.box(x1, y0 - .5, 0, x1 + 8, y1 + .4, 3.2, bricks("side_0", "#4b3226", "#2f211b", "#3a332e", .7)); b.quad([(x1, y0 - .5, 3.22), (x1 + 8, y0 - .5, 3.22), (x1 + 8, y1 + .4, 3.22), (x1, y1 + .4, 3.22)], roofing("garageroof", "#1d1d20", .75, .5)); parapet(b, x1, y0 - .5, x1 + 8, y1 + .4, 3.2, .3, bricks("side_0", "", ""), stone("trim#8d8778", "#8d8778"), .22, "w"); solid(x1, y0, 190, y1 + .3); b.box(x1 - .25, y0 + .4, .15, x1, y0 + .9, 3.0, galv())
 def gas(b):
     lot = surface("forecourt", "lot", "#3a3a39", "#2a2a2b"); y0, y1 = 81.2, 98.9; b.quad([(171.1, y0, .156), (196, y0, .156), (196, y1, .156), (171.1, y1, .156)], lot); wh = plain("canopywhite", "#cfd3d6", .4); rd = plain("canopyband", "#1f6a58", .4); cx0, cx1, cy0, cy1, z = 173.2, 183.4, 86.2, 93.2, 4.9
-    b.box(cx0, cy0, z, cx1, cy1, z + .7, wh); b.box(cx0 - .03, cy0 - .04, z + .1, cx1 + .03, cy0, z + .5, glow("gasband", "#3fe0b0", 1.5)); b.quad([(cx0 + .15, cy0 + .15, z + .72), (cx1 - .15, cy0 + .15, z + .72), (cx1 - .15, cy1 - .15, z + .72), (cx0 + .15, cy1 - .15, z + .72)], roofing("canopyroof", "#3a3d40", .55, .5, "sheet")); [b.box(*q, wh) for q in ((cx0, cy0, z + .7, cx1, cy0 + .15, z + .9), (cx0, cy1 - .15, z + .7, cx1, cy1, z + .9), (cx0, cy0, z + .7, cx0 + .15, cy1, z + .9), (cx1 - .15, cy0, z + .7, cx1, cy1, z + .9))]; sign("HERON", (cx0 + cx1) / 2, 88.4, z + .76, 2.3, plain("heron", "#2f8f78", .5), 0, "label", .12)
+    b.box(cx0, cy0, z, cx1, cy1, z + .7, wh); b.box(cx0 - .03, cy0 - .04, z + .1, cx1 + .03, cy0, z + .5, glow("gasband", "#3fe0b0", 1.5)); b.quad([(cx0 + .15, cy0 + .15, z + .72), (cx1 - .15, cy0 + .15, z + .72), (cx1 - .15, cy1 - .15, z + .72), (cx0 + .15, cy1 - .15, z + .72)], roofing("canopyroof", "#3a3d40", .55, .5, "sheet")); [b.box(*q, wh) for q in ((cx0, cy0, z + .7, cx1, cy0 + .15, z + .9), (cx0, cy1 - .15, z + .7, cx1, cy1, z + .9), (cx0, cy0, z + .7, cx0 + .15, cy1, z + .9), (cx1 - .15, cy0, z + .7, cx1, cy1, z + .9))]; sign("HERON", (cx0 + cx1) / 2, 88.4, z + .76, 2.3, glow("heron", "#54d8b2", .42), 0, "label", .12)
     for x in (cx0 + 2.4, cx1 - 2.4):
         b.box(x - .55, 87.0, .15, x + .55, 92.4, .30, stone("kerb", "#6f6d66", snow=False)); solid(x - .55, 87.0, x + .55, 92.4)
         for y in (88.0, 91.2): b.box(x - .3, y - .45, .3, x + .3, y + .45, 1.75, plain("pump", "#c9ccce", .35)); b.box(x - .31, y - .3, 1.2, x + .31, y + .3, 1.6, glow("pumpface", "#d9f2ff", 1.6))
     for x in (cx0 + 2.6, cx1 - 2.6):
         for y in (cy0 + 1.6, cy1 - 1.6): area((x, y, z - .05), (x, y, 0), 1.3, 210, kelvin(6000), .6)
-    area((178.4, 85.2, 5.0), (178.4, 80.6, 0), 8, 70, kelvin(6000), .5); flatroof(b, 185.2, 196, 84, 95, 4.0, 126, ("#9a9484", "#7d7768"), "#c9c5b8", .5, "#24272b", "tar", .5, 4); solid(185, 81, 190, 97.4); solid(171.1, 80.9, 190, 81.3); foot(173.2, 86.2, 183.4, 93.2); foot(185.2, 84, 190, 95)
+    area((178.4, 85.2, 5.0), (178.4, 80.6, 0), 8, 70, kelvin(6000), .5); flatroof(b, 185.2, 196, 84, 95, 4.0, 126, ("#9a9484", "#7d7768"), "#c9c5b8", .5, "#24272b", "tar", .5, 4); solid(185, 81, 190, 97.4); solid(183.4, 97.2, 190, 98.9); solid(171.1, 80.9, 190, 81.3); foot(173.2, 86.2, 183.4, 93.2); foot(185.2, 84, 190, 95)
     pl = plain("pylon", "#1f6a58", .4); b.box(171.8, 96.4, .15, 172.2, 98.2, 4.2, pl); solid(171.7, 96.3, 172.3, 98.3); b.rod((184.2, 97.6, .15), (184.2, 97.6, .8), .3, plain("airbox", "#a3261a", .5), 12)
     parked("suv", "#c8cacb", .1, 178.3, 88.6, .15, 90, 260); solid(177.3, 86.2, 179.3, 91.1); bar_ = plain("bollard", "#c9a227", .5); [b.rod((184.6, 84.6 + i * 1.8, .15), (184.6, 84.6 + i * 1.8, 1.1), .09, bar_, 12) for i in range(6)]
 
@@ -340,6 +349,7 @@ N_WALKS = [6.7, 14.2, 34.6, 54.8, 64.0, 79.6, 93.4, 104.6, 119.6, 124.8]        
 S_WALKS = [4.6, 13.6, 39.8, 48.4, 57.2, 75.6, 84.6, 97.6, 110.6, 128.4]
 def alder_north(b):
     yard = surface("yard", "yard", "#2c2519", "#1d1812"); b.quad([(-6, FENCE, .156), (152.9, FENCE, .156), (152.9, 148, .156), (-6, 148, .156)], yard); sn = snow_mat("yardsnow", .2, "#d3dbe6")
+    pave = surface("walk", "walk", "", ""); [b.quad([(x - .55, FENCE - .05, .159), (x + .55, FENCE - .05, .159), (x + .55, 123.2, .159), (x - .55, 123.2, .159)], pave) for x in N_WALKS]
     F = lambda x0, x1, y0, h, seed, **k: (foot(x0, y0, x1, 139), two_flat(b, x0, x1, y0, 139.5, h, seed, **k))[1]
     F(.2, 8.6, 126.0, 7.7, 11, wall=("#b28a48", "#93703a"), cap="#b8b09c", bay="l", porch="roof", lit=.5, roof_snow=.6); F(10.0, 18.6, 126.6, 7.9, 12, wall=("#7c2f1e", "#5c2015"), cap="#a89f8c", bay="r", bay_cap=True, porch="roof", lit=.55, roof_snow=.5, lights="mix")
     tin = ("#b9bcb8", "#7a1f1a"); awning(b, 15.0, 17.9, 125.6, 6.3, *tin, .8, .45); [b.rod((x, 118.6, .15), (x, 118.6, .75), .28, stone("planter", "#a9a698"), 16) for x in (11.4, 17.2)]
@@ -360,7 +370,7 @@ def alder_north(b):
         for j in range(2): x, y = 132.8 + i * 2.7, 121.2 + j * 3.4; b.box(x, y, .1, x + 2.0, y + 2.2, .55, wb); snow_cap(x + .08, y + .08, x + 1.92, y + 2.12, .5, .16, sn)
     b.box(136.6, 128.6, .15, 139.6, 131, 2.3, plain("shed", "#5a6a4a", .8)); b.quad([(136.3, 128.3, 2.32), (139.9, 128.3, 2.32), (139.9, 131.2, 2.5), (136.3, 131.2, 2.5)], roofing("hutroof", "#2a2a2c", .8, .8)); [b.rod((134 + i * 1.1, 128, .15), (134.4 + i * 1.1, 128, 1.9), .025, wb, 5) for i in range(3)]; b.quad([(132.0, 127.2, .16), (136.0, 127.2, .16), (136.0, 127.25, 1.1), (132.0, 127.25, 1.1)], mesh_mat())
     # corner shop with flats above
-    y = FENCE + .05; x0, x1, h = 141.6, 152.9, 8.2; shopfront(b, x0, x1, y, 4.0, 24, "DELMAR FOODS", ("#7c3a22", "#5a2818"), ("#7a1f16", "#cfc6ae"), "lit", 14, .80, "#fff0d0", "r", .5, glasscol="#ffdc9c", power=1.2); wl = ("#7c3a22", "#5a2818"); flatroof(b, x0, x1, y + .08, 133, h, 24, wl, "#b3aa95", .5, "#1a1a1d", "tar", .9, 7); southwall(b, x0 + .3, x1 - .3, y + .08, 4.1, h, 24, 4, 1, .7, 0, 1.2); solid(141.2, FENCE - .05, 152.9, 137); foot(x0, y, x1, 133)
+    y = FENCE + .05; x0, x1, h = 141.6, 152.9, 8.2; shopfront(b, x0, x1, y, 4.0, 24, "DELMAR FOODS", ("#7c3a22", "#5a2818"), ("#7a1f16", None), "lit", 14, .86, "#fff0d0", "r", .5, glasscol="#ffdc9c", power=1.2); wl = ("#7c3a22", "#5a2818"); flatroof(b, x0, x1, y + .08, 133, h, 24, wl, "#b3aa95", .5, "#1a1a1d", "tar", .9, 7); southwall(b, x0 + .3, x1 - .3, y + .08, 4.1, h, 24, 4, 1, .7, 0, 1.2); solid(141.2, FENCE - .05, 152.9, 137); foot(x0, y, x1, 133)
     # fences along the sidewalk; the only open gate is Ray's
     gx = D.GATE[0]
     for a, c, kind in ((.0, 9.2, "c"), (9.4, 19.0, "i"), (19.2, 28.4, "x"), (28.5, 37.4, "c"), (47.6, 57.2, "w"), (57.4, 66.6, "i2"), (66.8, 77.4, "c2"), (77.5, 86.8, "c"), (87.0, 96.2, "x"), (113.4, 122.2, "x"), (122.4, 131.4, "w2"), (131.6, 141.2, "c")):
@@ -404,7 +414,7 @@ def ray(b):
         b.beam((x, sy + .1, z1 * .15 + .92), (x, py0 + .02, z1 + .90), .08, .07, wh); [b.beam((x, sy + .1 + 1.4 * t, z1 * t + .08), (x, sy + .1 + 1.4 * t, z1 * t + .92), .045, .045, wh, (0, 1, 0)) for t in [k / 8 for k in range(9)]]; b.box(x - .08, sy, 0, x + .08, sy + .16, 1.18, wh); solid(x - .06, sy, x + .06, py0 + .1); solid(*sorted((x, px0 if s < 0 else px1)), py0 + .2) if False else solid(min(x, px0 if s < 0 else px1), py0, max(x, px0 if s < 0 else px1), py0 + .45); solid((px0 if s < 0 else px1 - .1), py0, (px0 + .1 if s < 0 else px1), py1)
     b.box(dx - .42, y0 - .75, z1, dx + .42, y0 - .2, z1 + .02, plain("doormat", "#2b2118", .95)); b.box(px1 - 1.25, py1 - .75, z1, px1 - .65, py1 - .2, z1 + .42, plain("chairgreen", "#2f5a44", .5)); b.box(px1 - 1.25, py1 - .25, z1, px1 - .65, py1 - .18, z1 + .85, plain("chairgreen", "#2f5a44", .5)); b.box(px0 + .5, py1 - .5, z1, px0 + .95, py1 - .1, z1 + .35, plain("milkcrate", "#8a2f22", .6))
     # light out of the hall, down the steps and over the snow
-    warm = kelvin(2900); area((dx, y0 + 2.4, z1 + 2.5), (dx, y0 - 1.0, z1), .5, 420, warm); area((dx, y0 + 3.0, z1 + 1.6), (dx, y0 - 6, 0), .8, 260, warm, None, math.radians(70)); b.box(dx - .12, y0 + 2.0, z1 + 2.7, dx + .12, y0 + 2.3, z1 + 2.88, glow("hallbulb", "#ffd9a0", 10)); b.box(dx + 1.02, y0 - .16, z1 + 1.95, dx + 1.18, y0, z1 + 2.25, glow("porchlamp", "#ffcf90", 11)); area((dx + 1.1, y0 - .2, z1 + 1.9), (dx + .6, y0 - 1.8, z1), .25, 55, warm)
+    warm = kelvin(2900); area((dx, y0 + 2.4, z1 + 2.5), (dx, y0 - 1.0, z1), .5, 250, warm); area((dx, y0 + 3.0, z1 + 1.6), (dx, y0 - 6, 0), .8, 230, warm, None, math.radians(70)); b.box(dx - .12, y0 + 2.0, z1 + 2.7, dx + .12, y0 + 2.3, z1 + 2.88, glow("hallbulb", "#ffd9a0", 10)); b.box(dx + 1.02, y0 - .16, z1 + 1.95, dx + 1.18, y0, z1 + 2.25, glow("porchlamp", "#ffcf90", 11)); area((dx + 1.1, y0 - .2, z1 + 1.9), (dx + .6, y0 - 1.8, z1), .25, 55, warm)
     # yard: gate hanging open, fence, what the snow has not covered
     gx = D.GATE[0]; chain(b, [(37.5, FENCE), (gx - .85, FENCE)], 1.2, 2.1); chain(b, [(gx + .85, FENCE), (47.5, FENCE)], 1.2, 2.1); chain(b, [(37.5, FENCE), (37.5, y0)], 1.2, 2.3); chain(b, [(47.5, FENCE), (47.5, y0)], 1.2, 2.3); g_ = galv(); [b.rod((gx + s * .85, FENCE, .1), (gx + s * .85, FENCE, 1.55), .05, g_, 10) for s in (-1, 1)]; chain(b, [(gx - .82, FENCE + .04), (gx - 1.25, FENCE + 1.35)], 1.1, 1.4, .2)
     solid(37.3, FENCE - .1, gx - .85, FENCE + .1); solid(gx + .85, FENCE - .1, 47.7, FENCE + .1); solid(37.3, FENCE, 37.6, y0); solid(47.4, FENCE, 47.7, y0); solid(37.3, y0 - .85, px0 - .02, 139.5); solid(px1 + .02, y0 - .85, 47.7, 139.5); solid(px0 - .1, y0, px1 + .1, 139.5); walk = surface("walk", "walk", "", ""); b.quad([(gx - .68, FENCE - .05, .160), (gx + .68, FENCE - .05, .160), (gx + .68, sy, .160), (gx - .68, sy, .160)], walk); sn = snow_mat("yardsnow", .2, "#d3dbe6")
@@ -438,7 +448,8 @@ def church(b):
     """the corner of Alder and Halloran nobody drives into: a small brick church"""
     y0 = 121.0; m = bricks("br_church", "#6a3a2c", "#4c271e"); st = stone("trim#c2b9a4", "#c2b9a4"); x0, x1, h, rise = 173.6, 184.6, 6.2, 4.6; cx = (x0 + x1) / 2; b.box(x0, y0, 0, x1, 142, h, m); prism_xz(b, [(x0, h), (x1, h), (cx, h + rise)], y0, y0 + .4, m); R_ = roofing("churchroof", "#26282c", .7, .4, "shingle", ofs=90)
     for s in (-1, 1): b._add(R_, [(cx + s * (cx - x0 + .3), y0 + .3, h - .2), (cx + s * (cx - x0 + .3), 142, h - .2), (cx, 142, h + rise + .05), (cx, y0 + .3, h + rise + .05)], [(0, 1, 2, 3)]); b.beam((cx + s * (cx - x0 + .1), y0 + .2, h + .05), (cx, y0 + .2, h + rise + .2), .5, .14, st, (0, 0, 1))
-    b.beam((cx, y0 + .2, h + rise + .2), (cx, y0 + .2, h + rise + 1.5), .14, .14, st, (0, 1, 0)); b.beam((cx - .4, y0 + .2, h + rise + 1.05), (cx + .4, y0 + .2, h + rise + 1.05), .14, .14, st); sg = curtain("stained", "#5a7bff", .9, .8); rs = curtain("stained2", "#ff8a4a", 1.1, .8)
+    q, zt = y0 + 2.6, h + rise + 2.2; b.box(cx - 1.1, q - 1.1, h + rise - 1.4, cx + 1.1, q + 1.1, zt, m); b.box(cx - 1.25, q - 1.25, zt, cx + 1.25, q + 1.25, zt + .16, st); b.box(cx - .55, q - 1.13, zt - 1.7, cx + .55, q - 1.10, zt - .3, plain("belfry", "#08080a", .9)); b._add(R_, [(cx + a * 1.2, q + c * 1.2, zt + .16) for a, c in ((-1, -1), (1, -1), (1, 1), (-1, 1))] + [(cx, q, zt + 2.6)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)])
+    gold = plain("gilt", "#c79a3a", .3, .8); b.beam((cx, q, zt + 2.5), (cx, q, zt + 4.0), .12, .12, gold, (0, 1, 0)); b.beam((cx - .45, q, zt + 3.45), (cx + .45, q, zt + 3.45), .12, .12, gold); sg = curtain("stained", "#5a7bff", .9, .8); rs = curtain("stained2", "#ff8a4a", 1.1, .8)
     for x in (cx - 3.4, cx + 3.4): window(b, x, 2.2, 1.0, 2.6, y0, sg, st, st, True, False)
     b.rod((cx, y0 + .02, 7.4), (cx, y0 - .06, 7.4), 1.15, st, 30); b.rod((cx, y0 - .05, 7.4), (cx, y0 - .08, 7.4), .98, rs, 30); [b.beam((cx - .95 * math.cos(a), y0 - .1, 7.4 - .95 * math.sin(a)), (cx + .95 * math.cos(a), y0 - .1, 7.4 + .95 * math.sin(a)), .05, .05, st, (0, 1, 0)) for a in (0, .785, 1.57, 2.356)]; b.box(cx - 1.1, y0 - .1, .6, cx + 1.1, y0, 3.6, st); b.box(cx - .85, y0 - .14, .6, cx + .85, y0 - .05, 3.2, plain("churchdoor", "#5a1712", .5)); [b.box(cx - 1.6 - i * .3, y0 - .5 - i * .4, 0, cx + 1.6 + i * .3, y0, .6 - i * .2, st) for i in range(3)]; area((cx, y0 - .4, 4.2), (cx, y0 - 3, 0), .6, 70, kelvin(2800))
     yard = surface("yard", "yard", "", ""); b.quad([(171.1, FENCE, .156), (196, FENCE, .156), (196, 148, .156), (171.1, 148, .156)], yard); walk = surface("walk", "walk", "", ""); b.quad([(cx - .9, FENCE, .16), (cx + .9, FENCE, .16), (cx + .9, y0, .16), (cx - .9, y0, .16)], walk); ironfence(b, (171.4, FENCE, 0), (cx - 1.2, FENCE, 0), 1.2, .15, 3.2, m); ironfence(b, (cx + 1.2, FENCE, 0), (190, FENCE, 0), 1.2, .15, 3.4, m); solid(171.1, FENCE - .3, 190, 142); foot(x0, y0, x1, 142); drift(171.6, 118, 177.6, 126, .13, .2, snow_mat("yardsnow", .2, "#d3dbe6"), 77, .22); drift(180.6, 118, 189, 126, .13, .2, snow_mat("yardsnow", .2, "#d3dbe6"), 78, .22); bd = plain("noticeboard", "#1b1d1c", .5); b.beam((172.6, 118.4, 1.2), (175.0, 118.4, 1.2), .08, 1.1, bd, (0, .6, 1)); sign("ALL WELCOME", 173.8, 118.25, 1.0, .34, plain("chalk", "#d9d6cc", .8), 60)
@@ -451,7 +462,7 @@ def closures(b):
     solid(0, 12.1, 4.7, 23.9); solid(0, 8.9, 3.2, 12.1); solid(0, 23.9, 4.6, 27.1); chain(b, [(3.2, 8.9), (3.2, 12.0)], 1.6, barbed=False); chain(b, [(4.6, 24.0), (4.6, 27.1)], 1.8)
     # Gant east: nobody has plowed past the last cross street
     for i, (x, y, r_, h) in enumerate(((177.8, 13.8, 2.4, 1.3), (178.3, 17.4, 3.0, 1.8), (177.7, 21.4, 2.7, 1.5), (181.5, 15.5, 3.2, 1.0), (182, 20.6, 3.4, 1.2))): mound(x, y, r_, h, snm, .9, 1.15, 300 + i)
-    [jersey(b, 175.4, y, 175.4, y + 2.3) for y in (12.3, 14.7, 17.1, 19.5, 21.5)]; bd = plain("closedboard", "#c9c7bd", .5); b.beam((174.6, 14.6, 1.05), (174.6, 21.4, 1.05), .06, 1.1, bd, (-1, 0, .7)); o = lettering("ROAD CLOSED", .95, plain("blackpaint", "#15100c", .7), "label", .01, .05); o.rotation_euler = Euler((math.radians(0), math.radians(-35), math.radians(-90)), "XYZ"); o.location = (174.62, 18, 1.02); sawhorse(b, 174.4, 13.2, 90); sawhorse(b, 174.4, 22.8, 90); solid(174.2, 12.1, 179, 23.9); solid(173.8, 8.9, 179, 12.1); solid(174.2, 23.9, 179, 27.1); mound(175.6, 25.6, 1.7, 1.0, snm); mound(175.6, 10.4, 1.7, 1.0, snm)
+    [jersey(b, 175.4, y, 175.4, y + 2.3) for y in (12.3, 14.7, 17.1, 19.5, 21.5)]; bd = plain("closedboard", "#c9c7bd", .5); b.quad([(174.2, 14.2, .75), (174.2, 21.8, .75), (175.1, 21.8, 1.25), (175.1, 14.2, 1.25)][::-1], bd); o = lettering("ROAD CLOSED", .92, plain("blackpaint", "#15100c", .7), "label", 0, .06); o.matrix_world = Matrix(((0, .874, -.485, 174.38), (-1, 0, 0, 18), (0, .485, .874, .875), (0, 0, 0, 1))); sawhorse(b, 174.4, 13.2, 90); sawhorse(b, 174.4, 22.8, 90); solid(174.2, 12.1, 179, 23.9); solid(173.8, 8.9, 179, 12.1); solid(174.2, 23.9, 179, 27.1); mound(175.6, 25.6, 1.7, 1.0, snm); mound(175.6, 10.4, 1.7, 1.0, snm)
     # Halloran south: the plow gave up here and left everything it had pushed
     for i, (x, y, r_, h) in enumerate(((157.8, 3.6, 2.5, 1.5), (160.8, 3.2, 3.1, 2.1), (164.0, 3.4, 3.0, 1.9), (166.8, 3.8, 2.3, 1.4), (162.4, .4, 3.4, 1.6), (154.6, 3.6, 1.9, 1.1), (169.6, 3.6, 1.9, 1.1))): mound(x, y, r_, h, snm, 1.1, .85, 320 + i)
     [sawhorse(b, x, 6.6, 0) for x in (158.6, 162.0, 165.4)]; [cone(x, 7.0) for x in (157.0, 160.3, 163.7, 167.0)]; solid(152.9, 1.6, 171.1, 6.9)
@@ -485,9 +496,9 @@ def trees():
     for x, y, h, s in TREES: tree(x, y, h, s, .95, trunk=.17, over=True); solid(x - .22, y - .22, x + .22, y + .22)
 
 def build():
-    reset(9); world("#4a5a73", "#445269", "#2f3744", .17); layout_paint()
+    reset(9); world("#4a5a73", "#445269", "#2f3744", .20); layout_paint()
     for a in (SOLID, LAMPS, FOOT): a.clear()
-    d = bpy.data.lights.new("moon", "SUN"); d.energy = .085; d.color = (.70, .82, 1.0); d.angle = math.radians(9); o = link("moon", d); o.rotation_euler = Euler((math.radians(38), 0, math.radians(-35)))
+    d = bpy.data.lights.new("moon", "SUN"); d.energy = .125; d.color = (.70, .82, 1.0); d.angle = math.radians(9); o = link("moon", d); o.rotation_euler = Euler((math.radians(38), 0, math.radians(-35)))
     for k, c, sn, x, y, a in CARS: hx, hy = (2.3, .85) if a in (0, 180) else (.85, 2.3); STOOD.append((x - hx, y - hy, x + hx, y + hy, .6))
     paint(); b = Batch("d"); roads(b); banks(); furniture(b); elevated(b); station_stairs(b); gant_north(b); gant_south(b); halloran(b); alder_north(b); alder_south(b); church(b); closures(b); trees(); wires(b); scraps(b); b.done()
 def shoot_part(part, pv, over=False):
@@ -496,7 +507,7 @@ def shoot_part(part, pv, over=False):
     for o in objs:
         if o.type == "LIGHT" and o.data.type != "SUN": o.hide_render = not (x0 - 22 < o.location.x < x1 + 22 and y0 - 22 < o.location.y < y1 + 22)
         elif o.type != "LIGHT": o.visible_camera = bool(o.get("over")) == over
-    c = m if x0 > 0 else 0; return shoot(("pv_" if pv else "") + ("d_over_" if over else "d_") + name, x0 - m, x1 + m, y0 - m, y1 + m, k, (12 if pv else 56) if not over else (8 if pv else 40), D.LEAN, 0, over, bounces=3 if pv else 4, top=60, thr=.08 if pv else .03)
+    c = m if x0 > 0 else 0; return shoot(("pv_" if pv else "") + ("d_over_" if over else "d_") + name, x0 - m, x1 + m, y0 - m, y1 + m, k, (12 if pv else 36) if not over else (8 if pv else 32), D.LEAN, 0, over, bounces=3 if pv else 4, top=60, thr=.08 if pv else .045)
 def write_layout():
     """SOLIDS, LAMPS and BUILDINGS in gen/district.py, from what was built"""
     f = os.path.join(HERE, "..", "gen", "district.py"); s = open(f, encoding="utf-8").read(); s = s[:s.index("# filled in by render/district.py")] if "# filled in by render/district.py" in s else s[:s.index("# filled in by the street renderer")]
@@ -504,7 +515,7 @@ def write_layout():
     s += "# filled in by render/district.py layout; do not edit by hand\n# what blocks feet and cars: x0, y0, x1, y1 on the ground, not grown by anybody's width\nSOLIDS = [\n    %s]\n# street lamps: x, y under the lamp, reach in metres, strength 0-1: light on cars and people follows these\nLAMPS = [\n    %s]\n# footprints for the map in the corner: x0, y0, x1, y1\nBUILDINGS = [\n    %s]\n" % (fmt(clip(SOLID), 6), fmt(LAMPS, 6), fmt(clip(FOOT), 6)); open(f, "w", encoding="utf-8").write(s); print(len(clip(SOLID)), "solids", len(LAMPS), "lamps", len(clip(FOOT)), "buildings")
 if __name__ == "__main__":
     import time
-    a = sys.argv[1:]; pv = "preview" in a; todo = [p for p in PARTS if p[0] in a] or PARTS; bpy.context.scene.render.threads_mode = "FIXED"; t0 = time.time(); build(); print("built", round(time.time() - t0), "s", len(bpy.context.scene.objects), "objects", flush=True)
+    a = sys.argv[1:]; pv = "preview" in a; todo = [("look", *map(float, v.split("=")[1].split(","))) for v in a if v.startswith("look=")] or [p for p in PARTS if p[0] in a] or PARTS; bpy.context.scene.render.threads_mode = "FIXED"; t0 = time.time(); build(); print("built", round(time.time() - t0), "s", len(bpy.context.scene.objects), "objects", flush=True)
     if "layout" in a: write_layout(); sys.exit()
     r = bpy.context.scene.render; r.threads_mode = "FIXED"; r.threads = int(os.environ.get("CB_THREADS", 3)); r.use_persistent_data = True
     for p in todo:
