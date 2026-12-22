@@ -147,6 +147,21 @@ Step("downloads page", () => { Click("OpenDownloads"); Thread.Sleep(1500); });
 Step("friends panel", () => { Click("OpenFriends"); Thread.Sleep(1500); });
 Step("settings page", () => { Click("OpenSettings"); Thread.Sleep(1500); });
 Step("restart keeps session", () => { Quit(); Launch(); Find("NavLibrary", 60); Click("NavLibrary"); Click("SidebarGame_" + GameId); Action("PLAY"); Thread.Sleep(1500); });
+Step("single instance", () =>
+{
+    using var second = Process.Start(new ProcessStartInfo(Path.Combine(appDir, "JockstarLauncher.exe")) { WorkingDirectory = appDir })!;
+    Check(second.WaitForExit(10000), "a second launcher stayed open");
+    app!.Refresh(); Check(!app.HasExited, "the first launcher closed");
+});
+Step("window size is remembered", () =>
+{
+    Main().Patterns.Transform.Pattern.Resize(1010, 680); Thread.Sleep(1000);
+    var before = Main().BoundingRectangle;
+    Quit(); Launch(); Find("NavLibrary", 60); Thread.Sleep(1000);
+    var after = Main().BoundingRectangle;
+    Check(Math.Abs(before.Width - after.Width) < 4 && Math.Abs(before.Height - after.Height) < 4, $"{before.Size} became {after.Size}");
+    Click("NavLibrary"); Click("SidebarGame_" + GameId); Action("PLAY");
+});
 Step("altered package is refused", () =>
 {
     var bytes = File.ReadAllBytes(package);
