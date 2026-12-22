@@ -17,7 +17,7 @@ PAUSE_CAPS = (["P"], ["Tab"])            # without Tab, with Tab (the variable H
 def with_pause(name, *items): return {name + str(t): [*items, ("Pause", PAUSE_CAPS[t], "p")] for t in (0, 1)}
 PROMPTS = {"title": [("Start", OK_CAPS, "o")], "talk": [("Skip", BACK_CAPS, "k"), ("Next", USE_CAPS, "o")], "find": [("Next", USE_CAPS, "o")],
            **with_pause("move", ("Walk", WALK_CAPS, ""), ("Run", RUN_CAPS, "")), **with_pause("walk"),
-           **with_pause("movecar", ("Gas, brake", ROW_CAPS, ""), ("Steer", SIDE_CAPS, ""), ("Handbrake", HAND_CAPS, ""), ("Get out", USE_CAPS, "o")), **with_pause("car"),
+           **with_pause("movecar", ("Gas, brake", ROW_CAPS, ""), ("Steer", SIDE_CAPS, ""), ("Handbrake", HAND_CAPS, ""), ("Get out", USE_CAPS, "o")), **with_pause("car", ("Get out", USE_CAPS, "o")),
            "paper": [("Put it away", USE_CAPS, "o")],
            "box": [("Choose", ROW_CAPS, ""), ("Connect", USE_CAPS, "o"), ("Leave", BACK_CAPS, "k")], "end": [("Back to menu", OK_CAPS, "o")]}
 # the same for the pages of the pause screen: u the list, k Controls, e Settings

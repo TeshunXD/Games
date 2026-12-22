@@ -11,7 +11,8 @@ python3 ../tools/audit.py builds/Cold_Block.sb3     # must print CLEAN
 (cd ../tests && npm install)         # once; the tests borrow the repo's TurboWarp player
 node tests/check.js                  # plays the menu with keys and mouse
 node tests/intro.js                  # plays the intro twice (keys, then mouse) and tries to break it; a few minutes
-node tests/drive.js                  # plays the drive home from the stairs to the end card and tries to break it; a few minutes
+node tests/drive.js                  # plays the drive home from the stairs to the end card and tries to break it; under two minutes
+node tests/drive.js poles traffic    # only these parts: story replay handling crashes poles traffic guide talk skip mouse leave
 node tests/shots.js                  # screenshots/*.png at 2x
 node tests/package.js                # builds/Cold_Block.html, one standalone page
 node tests/tab.js                    # opens that page and checks with real key events that Tab pauses and the page keeps the focus
@@ -80,8 +81,9 @@ How it is put together, meant to be reused for later maps:
 - **Scenes with lines** are tables in `world.py` (`ALLEY`, `ARRIVE`, `PORCH`, `AFTER_PAPER`): who, what, and the name of what starts with it. The names are the keys of `ACTS` in `game_home.py`; the build stops if the two differ. Skipping runs the remaining acts at once, so everybody ends where watching would have left them. The paper cannot be skipped unseen.
 - **The talk in the car** (`RIDE`) moves on only while the car does. A blank is a pause in which the objective shows. The scene at the house waits for the line being said and always for the part about the mail.
 - **The car.** Seven circles against rotated boxes (`push out`), only those within reach, from an 8 m grid. Steps are at most 0.3 m, so a slow frame cannot jump a wall. If he is wedged in and has tried both pedals, the circles shrink by 0.22 m until he is out (`Slim`). `Cond` falls with hard knocks, down to 12, and lowers the top speed. `Fuel` drains by the metre and stops at 4, so he cannot be stranded.
-- **Traffic.** Three cars at most, on one path with a point every metre (`WAY`): from Alder Street round both corners to the station, on the right-hand side, rolling up to the stop lines. They come in and go out of sight, keep their distance, and stop for Marcus and for his car. None starts while he is near either closed end, and none drives through a scene.
+- **Traffic.** Three cars at most, on one path with a point every metre (`WAY`): from Alder Street round both corners to the station, on the right-hand side, rolling up to the stop lines. `next kind` picks the model so that no two of them are alike at the same time. They wait at a stop line while he clears the crossing (unless he sits there), come in and go out of sight, keep their distance, and stop for Marcus and for his car. None starts while he is near either closed end, and none drives through a scene.
 - **The way there.** `Hop` holds, for each pair of streets, which crossing to make for, so `find route` is a few looks per frame and always starts where the car is. The turn box, the line on the map and the feet all come from it.
+- **Key prompts at the wheel.** All of them for the first seven seconds of driving and after five seconds of standing; only Get out and Pause when he has just stopped; none on the move (`street hud`, `HintG`).
 - **On foot** `slip` looks 0.72 m to the side in the street (0.42 at the station), enough for a pole, a sign or a tree. Ray follows the way Marcus walked, 2.3 m behind, and steps back when Marcus comes at him.
 - **Tiles.** `game_street.py` colours the ground and overhead tiles at build time so that a handful of clones show whatever the camera can see. All are drawn once behind the title card. The overhead ones fade under the elevated tracks and at the porch.
 - **What gives the police away before the porch:** the City Marshal's van at the south kerb east of the house, a couch and a mattress on the sidewalk beside it, and boxes, a lamp and a fridge in the yard. The cruiser stands dark, out of view, until "Police!".
@@ -120,7 +122,7 @@ python render/warrant.py                                             # needs a C
 - Measured on a 4-core 2.1 GHz Xeon server with no graphics card. Script and draw calls while walking: 0.6 ms per frame (median), 2.7 ms at the 95th percentile, out of 33 ms.
 - Frame rate there is held back by drawing in software: 25 FPS walking at 960x540 (the menu gives 24), and a steady 30 in a 480x270 window with the same game work. It has not been measured on a Chromebook.
 
-The drive home: 164 clones driving, 176 at most. Script per frame while driving with traffic: 0.6 ms (median), 1.2 ms at the 95th percentile, on the same machine and with other work running on it.
+The drive home: 164 clones driving, 176 at most. Script per frame while driving with traffic: 0.4 to 0.9 ms (median), 0.7 to 4.6 ms at the 95th percentile over several runs; with the draw calls about 2 and 7 ms, one frame of 44 ms at worst. The same machine, with two renders running beside it.
 
 ## Rendering a picture again
 

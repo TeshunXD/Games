@@ -109,7 +109,8 @@ define(st, "drive car", [], code("""
     if Gas == 1: WgF += T
     if Gas == -1: WgB += T
     if WgF > .6 and WgB > .6 and WgF + WgB > 2.4: Slim = .22
-    else: Slim -= .5 * T; high(Slim, 0)
+    else:
+        if Touch < .025: Slim -= .5 * T; high(Slim, 0)                                                            # back to full size once there is room for it
     Speed = sqrt(sq(CVX) + sq(CVY)); BumpT -= T
     if Bump > 1.1 and BumpT < 0:
         BumpT = .35; loud("bump")
@@ -183,7 +184,15 @@ def oncoming():
 WAY, PROGRESS = oncoming(); WAY_END = len(WAY) - 1
 for i, n in enumerate(("WpX", "WpY", "WpH", "WpV")): lst(n, [round(w[i], 3) for w in WAY])
 lst("ProK", [p[0] for p in PROGRESS]); lst("ProC", [round(p[1], 3) for p in PROGRESS]); lst("RdAxis", [1 if r[1] == "x" else 2 for r in D.ROADS]); lst("RdC", [r[2] for r in D.ROADS])
-CITY_MIX = [i + 1 for i, m in enumerate(MODELS) if m in ("suv", "crossover", "sedan", "sedan2")]; lst("StreetMix", CITY_MIX)
+STOPS = [next(i for i, w in enumerate(WAY) if w[3] == 1.3 and abs(w[1] - y) < 20) for y in (D.ROADS[2][2], D.ROADS[0][2])]                 # Alder Street first, then Gant Avenue
+CITY_MIX = [i + 1 for i, m in enumerate(MODELS) if m in ("suv", "crossover", "sedan", "muscle")]; lst("StreetMix", CITY_MIX)
+define(st, "next kind", [], code("""
+    for _ in range(MIXED):                                                                                        # four kinds and three cars: never two of a kind on the street at once
+        Kind = Kind % MIXED + 1; Ok = 1
+        for I in range(1, ONCOMING + 1):
+            if CLane[I] > 0 and CModel[I] == StreetMix[Kind]: Ok = 0
+        if Ok == 1: return
+""".replace("MIXED", str(len(CITY_MIX)))))
 define(st, "come along", ["i"], code("""
     if CLane[i] == 0:
         CWait[i] -= T
@@ -194,7 +203,7 @@ define(st, "come along", ["i"], code("""
             for I in range(1, ONCOMING + 1):
                 if CLane[I] > 0 and abs(CPos[I] - S) < 16: Ok = 0
             CWait[i] = 1
-            if Ok == 1: CLane[i] = 1; CPos[i] = S; Kind += 1; CModel[i] = StreetMix[Kind % MIXED + 1]; CWant[i] = rnd(74, 96) / 10; CV[i] = CWant[i]; CWait[i] = 0; put_on_way(i)
+            if Ok == 1: next_kind(); CLane[i] = 1; CPos[i] = S; CModel[i] = StreetMix[Kind]; CWant[i] = rnd(74, 96) / 10; CV[i] = CWant[i]; CWait[i] = 0; put_on_way(i)
     else:
         # room ahead: the end of the street, the car in front, Marcus or his car
         S = ModelLen[CModel[i]] / 2; AheadS = WAY_END - CPos[i] - S
@@ -202,6 +211,10 @@ define(st, "come along", ["i"], code("""
             if CLane[I] > 0 and CPos[I] > CPos[i]: low(AheadS, CPos[I] - CPos[i] - S - ModelLen[CModel[I]] / 2 - 1.4)
         Sn = sin(CH[i]); Cs = cos(CH[i]); MovX = CarX - CX[i]; MovY = CarY - CY[i]; Nf = MovX * Sn + MovY * Cs; Nl = MovX * Cs - MovY * Sn; Q = CarH - CH[i]
         if Nf > 0 and abs(Nl) < 1.35 + CAR_L * abs(sin(Q)) + CAR_W * abs(cos(Q)): low(AheadS, Nf - S - .4 - CAR_L * abs(cos(Q)) - CAR_W * abs(sin(Q)))
+        # at the stop line they let him clear the crossing first, unless he sits there
+        if Idle < 3 and abs(CarX - HALL) < 10:
+            if abs(CPos[i] - STOP1) < 1.8 and abs(CarY - ALDER) < 10: AheadS = 0
+            if abs(CPos[i] - STOP2) < 1.8 and abs(CarY - GANT) < 10: AheadS = 0
         if PGh[1] < 97:
             MovX = PX[1] - CX[i]; MovY = PY[1] - CY[i]; Nf = MovX * Sn + MovY * Cs
             if Nf > 0 and abs(MovX * Cs - MovY * Sn) < 2.2: low(AheadS, Nf - S - 1.6)
@@ -215,7 +228,7 @@ define(st, "come along", ["i"], code("""
             if Honk > 3: Honk = -9; loud("horn")
         if CPos[i] > Lane + 14 or IS != "v" and IS != "g" and IS != "w":
             if abs(CX[i] - CamX) > 28 or abs(CY[i] - CamY) > 19: CLane[i] = 0; CWait[i] = rnd(10, 45) / 10; VhL[i + 3] = 0
-""".replace("MIXED", str(len(CITY_MIX))), "i"))
+""".replace("MIXED", str(len(CITY_MIX))).replace("STOP1", str(STOPS[0])).replace("STOP2", str(STOPS[1])).replace("HALL", "%g" % D.ROADS[1][2]).replace("ALDER", "%g" % D.ROADS[2][2]).replace("GANT", "%g" % D.ROADS[0][2]), "i"))
 define(st, "put on way", ["i"], code("""
     Px = floor(CPos[i]); Py = CPos[i] - Px; Px += 1
     CX[i] = WpX[Px] + (WpX[Px + 1] - WpX[Px]) * Py; CY[i] = WpY[Px] + (WpY[Px + 1] - WpY[Px]) * Py; CH[i] = WpH[Px] + (WpH[Px + 1] - WpH[Px]) * Py

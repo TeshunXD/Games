@@ -21,6 +21,11 @@ const { open, ROOT } = require('./session');
     const at = await g.get('PostOf'); for (const i of [0, 1]) { const w = await g.get('Wire'); await g.press('Enter', 2, 3); for (let t = 0; t < 4 && await g.get('Post') !== at[w - 1]; t++) await g.press('ArrowDown', 2, 2); await g.press('Enter', 2, 4); }
     const w = await g.get('Wire'), row = [142, 216, 290, 364]; await g.call('mouse', -105, 254 - row[w - 1], true); await g.step(3); await g.call('mouse', 70, 270 - (row[w - 1] + row[at[w - 1] - 1]) / 2, true); await g.step(12); await shot('intro_5_wires'); await g.call('mouse', 160, 270 - row[at[w - 1] - 1], true); await g.step(10); await g.call('mouse', 160, 270 - row[at[w - 1] - 1], false); await g.step(4);
     const l = await g.get('Wire'); await g.press('Enter', 2, 3); for (let t = 0; t < 4 && await g.get('Post') !== at[l - 1]; t++) await g.press('ArrowDown', 2, 2); await g.press('Enter', 2, 4);
-    await until("get('Word')=='after'", 20); await g.step(40); await shot('intro_6_line_back'); await until("get('IS')=='x'", 12); await g.step(6); await shot('intro_7_end');
+    await until("get('Word')=='after'", 20); await g.step(40); await shot('intro_6_line_back'); await until("get('IS')=='w'", 12); await g.step(14); await shot('intro_7_stairs');
+    // the drive home
+    await g.street('street'); await g.set('HasTab', 1); await shot('drive_1_avenue'); await g.street('drive'); await g.set('HasTab', 1); await g.drive([[34, 16.2], [118, 16.25]], { top: 11, stop: false }); await shot('drive_2_gant');
+    const scene = async (where, lines, name) => { await g.street(where); await g.set('HasTab', 1); for (let i = 0; i < 900 && !lines.includes(await g.get('Word')); i++) await g.step(1); await g.step(25); await shot(name); };
+    await scene('alley', ['say6'], 'drive_3_alley'); await g.street('ride'); await g.drive([[163.75, 104], [157, 109.6], [70, 109.75]], { top: 10, stop: false }); await shot('drive_4_alder'); await g.street('yard'); await g.step(20); await shot('drive_5_yard');
+    await scene('porch', ['say33'], 'drive_6_police'); await g.street('paper'); await g.step(45); await shot('drive_7_warrant');
     console.log('errors', JSON.stringify([await g.errors(), g.pageErrors])); await g.close();
 })().catch(e => { console.error(e); process.exit(1); });

@@ -13,7 +13,7 @@ MUST = next(i for i in range(MAIL, RIDE_N) if Wd.RIDE[i] is None) + 1           
 # ================ on the street: from the stairs to the car, to the alley, to the porch ================
 define(st, "begin street", [], code("""
     Step = 2; CarX = START_X; CarY = START_Y; CarH = START_H; CVX = 0; CVY = 0; CarW = 0; Speed = 0; Steer = 0; Vf = 0; Gas = 0; Cond = 84; Fuel = 41; Lit = 0; OnKerb = 0; Out = 0; Shake = 0; Slide = 0; Braking = 0
-    Zm = ZOOM_FOOT; Reach = 2.2; LeadX = 0; LeadY = 0; VX = 0; VY = 0; Loading = 1; TailWord = "tail"; DoorWord = ""; GoalW = "car"; OnRd = 1; RtN = 0; GunOn = 0; CopLit = 0; CopGo = 0; Anim = ""; Skip = 0; Cut = 0; Bt = 0; Drove = 0; Honk = 0; Kind = 0; WgF = 0; WgB = 0; Slim = 0; Near = 0; RoofG = 0
+    Zm = ZOOM_FOOT; Reach = 2.2; LeadX = 0; LeadY = 0; VX = 0; VY = 0; Loading = 1; TailWord = "tail"; DoorWord = ""; GoalW = "car"; OnRd = 1; RtN = 0; GunOn = 0; CopLit = 0; CopGo = 0; Anim = ""; Skip = 0; Cut = 0; Bt = 0; Drove = 0; Honk = 0; Kind = 0; HintG = 0; WgF = 0; WgB = 0; Slim = 0; Near = 0; RoofG = 0
     RdI = 0; RdT = 5; Heard = 0; Lane = 0; Aside = 0; Walked = 0; Idle = 0; HudG = 100; Obj = 0; ObjG = 100; TurnK = 1; TurnFt = 0
     for I in range(1, 7): place_person(I, STAIR_X, STAIR_Y, 270); PGh[I] = 100; PSx[I] = 0; PSy[I] = 0
     dress_person(1, "marcus", 0); dress_person(3, "ray", 0); PGh[1] = 0; VhL[2] = 2.6; VhW[2] = 1; VhL[3] = 3.9; VhW[3] = 1.2; mark_vehicles()
@@ -39,8 +39,8 @@ define(st, "street walk", [], code("""
     if Act == BACK: pause_key()
 """))
 define(st, "get going", [], code("""
-    Drove = 0; Idle = 0
-    if Step == 2: Step = 3
+    Idle = 0
+    if Step == 2: Step = 3; Drove = 0
 """))
 # where he is to go next, and the objective that says so. Looked up every frame: whatever he does, both are always right
 define(st, "aim", [], code("""
@@ -166,7 +166,7 @@ define(st, "set scene", [], [setv("CVX", 0), setv("CVY", 0), setv("CarW", 0), se
 define(st, "say beat", [], [ifelse(gt(item("BtWho", V("Bt")), 0), [setv("Word", join("say", V("Bt")))], [setv("Word", "")])])
 # ... and what it leaves behind, the same whether it was watched or skipped
 define(st, "finish scene", [], [setv("Word", ""), setv("Hint", ""), setv("Anim", ""), setv("CarX", V("StX")), setv("CarY", V("StY")), setv("CarH", V("StH")), setv("DoorWord", ""), *chain([
-    (5, [setv("Step", 6), *gone(1, 3, 4, 5, 6), setv("RdI", 0), setv("RdT", 5.5), setv("Drove", 0), *to_scene("v")]),
+    (5, [setv("Step", 6), *gone(1, 3, 4, 5, 6), setv("RdI", 0), setv("RdT", 3), *to_scene("v")]),
     (7, [setv("Step", 8), *dress(1, "marcusgun", 3), *at(1, PARK_X - .15, PARK_Y - 1.95, 200), *at(3, PARK_X - .1, PARK_Y + 1.95, 90), clearl("TrX"), clearl("TrY"), setv("Lit", 0), setv("Walked", 0), setv("Idle", 0), *to_scene("w")]),
     (9, [setv("Step", 10), setv("GunOn", 0), call("cruiser comes"), *dress(1, "marcus", 0), *at(1, 41.1, 121, 90), *at(3, 44, 122.2, 100), *dress(5, "cop1", 2), *dress(6, "cop2", 2), *at(5, 41.35, 124.8, 270), *at(6, 43.75, 124.9, 270), *fix(5, "paper"), *to_scene("q")]),
     (11, [setv("CopLit", 0), setv("Card", "card_end"), *to_scene("x")])], "Step")])

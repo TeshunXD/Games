@@ -29,7 +29,7 @@ HAND = 99                                                                       
 def names(s, v=0): [st.var(n, v) for n in s.split()]
 names("Step Speed CarX CarY CarH CVX CVY CarW Steer Cond Fuel SpI SpF SpL Cell TCell Loading LeadX LeadY FocX FocY FocZ Shake T")
 names("Gas Hand Vf Vr Sn Cs NearN Px Py Nf Nl Qf Ql Far Nx Ny Vn Touch Bump HitV Laps OldX OldY OldH OnKerb Out GoIn Lit BumpT Slide Braking Limit")
-names("OnRd Hop RtN GoalX GoalY GoalRd TurnK TurnFt  MarkFt Lane AheadS Honk Kind WgX WgY WgF WgB Slim")
+names("OnRd Hop RtN GoalX GoalY GoalRd TurnK TurnFt  MarkFt Lane AheadS Honk Kind HintG WgX WgY WgF WgB Slim")
 names("Who1 Bt BtEnd BtT AnT Skip Cut RdI RdT Heard StX StY StH GunOn CopLit CopGo Drove GoalDue")
 for n in ("Anim", "TailWord", "DoorWord", "GoalW"): st.var(n, "")
 lst("CopGh", [100, 100]); lst("TrX", []); lst("TrY", [])

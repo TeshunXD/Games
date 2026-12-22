@@ -11,7 +11,7 @@ def tiles(kind): return [n for n in sorted(TILES, key=lambda n: int(n.rsplit("_"
 def cast(name): w, h, x, y = CAST[name]; return Ai.picture(name, w, h), x, y
 
 # ---------------- the map of the district ----------------
-CITY = Sheet(LEFT, FLOOR + 8 - 110, 208, 110, -27, 215, 71)
+CITY = Sheet(LEFT, FLOOR + 8 - 120, 208, 120, -35, 225, 66)
 def frame(m): return '<rect x=".5" y=".5" width="%g" height="%g" rx="7.5" fill="none" stroke="#0a0b0f" stroke-width="1"/><rect x="1.5" y="1.5" width="%g" height="%g" rx="6.6" fill="none" stroke="#e9eef8" stroke-opacity=".28" stroke-width="1"/>' % (m.w - 1, m.h - 1, m.w - 3, m.h - 3)
 def district_map():
     """roads, buildings, the tracks over Gant Avenue. North is up."""

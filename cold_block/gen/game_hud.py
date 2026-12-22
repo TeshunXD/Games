@@ -28,14 +28,19 @@ define(st, "street hud", [], code("""
     if IS == "v" or IS == "w" or IS == "g": ease(HudG, 0, .2)
     else: ease(HudG, 100, .3)
     if IS == "v":
-        ease(CarG, 0, .2); lay_digits(TurnFt, TURN_X, TURN_Y); ObjT += T; Drove += Speed * T; Idle += T
-        if Speed > .6: Idle = 0
+        ease(CarG, 0, .2); lay_digits(TurnFt, TURN_X, TURN_Y); ObjT += T; Idle += T
+        if Speed > .6: Idle = 0; Drove += T
         if Idle > HELP: ObjT = 8
-        if Drove < 45 or Idle > HELP: Hint = join("keys_movecar", HasTab)
-        else: Hint = join("keys_car", HasTab)
+        # every key for his first seconds at the wheel and whenever he sits there at a loss; standing still, how to get out; on the move, nothing
+        if Drove < 7 or Idle > HELP: Hint = join("keys_movecar", HasTab); ease(HintG, 0, .3)
+        else:
+            if Idle > .8: Hint = join("keys_car", HasTab); ease(HintG, 0, .3)
+            else:
+                ease(HintG, 100, .12)
+                if HintG > 97: Hint = ""
     else: ease(CarG, 100, .3)
     if IS == "w": lay_digits(MarkFt, FEET_X, FEET_Y)
-""".replace("TURN_X", "%g" % sx(Dr.TURN_FEET[0])).replace("TURN_Y", "%g" % sy(Dr.TURN_FEET[1])).replace("FEET_X", "%g" % sx(Hu.FEET_X)).replace("FEET_Y", "%g" % sy(Hu.FEET_Y))))
+""".replace("TURN_X", "%g" % sx(Dr.TURN_FEET[0])).replace("TURN_Y", "%g" % sy(Dr.TURN_FEET[1])).replace("FEET_X", "%g" % sx(Hu.FEET_X)).replace("FEET_Y", "%g" % sy(Hu.FEET_Y + Dr.CITY.y - Hu.YARD.y))))
 def prompt_hits(n): return [if_(and_(and_(gt(mousex(), sx(r[0])), lt(mousex(), sx(r[2]))), and_(gt(mousey(), sy(r[3])), lt(mousey(), sy(r[1])))), [call("pause key")] if r[4] == "p" else [setv("Act", Ct.OK if r[4] == "o" else Ct.BACK)]) for r in Hu.prompt_rects(n)]
 define(st, "click prompt", [], [if_(eq(V("Hint"), "keys_" + n), prompt_hits(n)) for n in Ct.PROMPTS])
 
@@ -164,6 +169,6 @@ actor_sprite("Words", 8, word_art, chain([
     (4, [ifelse(ors(eq(V("Near"), 0), not_(scene("w")), paused()), [hide()], [costume(join("ask", V("Near"))), gotoxy(mul(sub(V("AskX"), V("CamX")), V("UX")), add(mul(sub(V("AskY"), V("CamY")), V("UY")), 32)), show()])]),
     (5, [ifelse(or_(paused(), gt(V("Black"), 98)), [hide()], [seteff("GHOST", V("Black")), show()])]),
     (6, [*shows(V("Card")), seteff("GHOST", V("Black"))]),
-    (7, shows(V("Hint"))),
+    (7, [*shows(V("Hint")), ifelse(scene("v"), [seteff("GHOST", V("HintG"))], [seteff("GHOST", 0)])]),
     (8, [ifelse(and_(scene("q"), not_(paused())), [setv("Slip", sub(1, div(V("IT"), .32))), if_(lt(V("Slip"), 0), [setv("Slip", 0)]), gotoxy(0, mul(-540, sq(V("Slip")))), show()], [hide()])])], "K"),
     [gotoxy(0, 0), if_(eq(V("K"), 5), [costume("sheet")]), if_(eq(V("K"), 8), [costume("paper")])])
