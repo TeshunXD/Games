@@ -1,3 +1,150 @@
-<Window x:Class="Jockstar.Launcher.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <Grid><Button x:Name="B" Content="{x:Bind Txt}" Click="B_Click"/></Grid>
+<Window x:Class="Jockstar.Launcher.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:Jockstar.Launcher.Controls" xmlns:s="using:Jockstar.Launcher.Shell" Title="Jockstar Launcher">
+  <Grid x:Name="Root" Background="{StaticResource WindowBrush}">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+
+    <Grid x:Name="TitleBar" Background="{StaticResource TitleBarBrush}">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="34"/>
+        <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+      <Grid x:Name="MenuRow" Padding="12,0,0,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition x:Name="CaptionColumn" Width="140"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel x:Name="Menus" Orientation="Horizontal" VerticalAlignment="Center">
+          <Viewbox Width="18" Height="18" Margin="0,0,5,0">
+            <Grid Width="256" Height="256">
+              <Path Data="M112 104H176V168L132 212H76L44 180V148H90V160L98 168H116L128 156V146H112Z" Fill="{StaticResource GoldGradient}"/>
+              <Path Data="M150.500 20L161.500 47L188.500 58L161.500 69L150.500 96L139.500 69L112.500 58L139.500 47Z" Fill="{StaticResource GoldLightBrush}"/>
+            </Grid>
+          </Viewbox>
+          <Button x:Name="MenuJockstar" Content="Jockstar" Style="{StaticResource MenuBarButton}" AutomationProperties.AutomationId="MenuJockstar">
+            <Button.Flyout><MenuFlyout x:Name="JockstarMenu" Placement="BottomEdgeAlignedLeft"/></Button.Flyout>
+          </Button>
+          <Button x:Name="MenuView" Content="View" Style="{StaticResource MenuBarButton}" AutomationProperties.AutomationId="MenuView">
+            <Button.Flyout><MenuFlyout x:Name="ViewMenu" Placement="BottomEdgeAlignedLeft"/></Button.Flyout>
+          </Button>
+          <Button x:Name="MenuGames" Content="Games" Style="{StaticResource MenuBarButton}" AutomationProperties.AutomationId="MenuGames">
+            <Button.Flyout><MenuFlyout x:Name="GamesMenu" Placement="BottomEdgeAlignedLeft"/></Button.Flyout>
+          </Button>
+          <Button x:Name="MenuFriends" Content="Friends" Style="{StaticResource MenuBarButton}" AutomationProperties.AutomationId="MenuFriends">
+            <Button.Flyout><MenuFlyout x:Name="FriendsMenu" Placement="BottomEdgeAlignedLeft"/></Button.Flyout>
+          </Button>
+          <Button x:Name="MenuHelp" Content="Help" Style="{StaticResource MenuBarButton}" AutomationProperties.AutomationId="MenuHelp">
+            <Button.Flyout><MenuFlyout x:Name="HelpMenu" Placement="BottomEdgeAlignedLeft"/></Button.Flyout>
+          </Button>
+        </StackPanel>
+        <StackPanel x:Name="AccountTools" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8" Margin="0,0,8,0">
+          <Button x:Name="NewsButton" Style="{StaticResource QuietButton}" Height="24" Width="44" Padding="0" CornerRadius="2" Background="{StaticResource ElevatedBrush}" Click="News_Click"
+                  AutomationProperties.Name="Announcements" AutomationProperties.AutomationId="OpenAnnouncements" ToolTipService.ToolTip="Announcements">
+            <FontIcon x:Name="NewsIcon" Glyph="&#xE789;" Style="{StaticResource Icon}" FontSize="13"/>
+          </Button>
+          <Button x:Name="BellButton" Style="{StaticResource QuietButton}" Height="24" Width="44" Padding="0" CornerRadius="2" Background="{StaticResource ElevatedBrush}" Click="Bell_Click"
+                  AutomationProperties.Name="Notifications" AutomationProperties.AutomationId="OpenNotifications" ToolTipService.ToolTip="Notifications">
+            <FontIcon x:Name="BellIcon" Glyph="&#xEA8F;" Style="{StaticResource Icon}" FontSize="13"/>
+          </Button>
+          <Button x:Name="AccountButton" Style="{StaticResource QuietButton}" Height="24" Padding="0,0,8,0" CornerRadius="2" Background="{StaticResource ElevatedBrush}" AutomationProperties.Name="Account" AutomationProperties.AutomationId="AccountMenu">
+            <StackPanel Orientation="Horizontal" Spacing="7">
+              <c:Avatar x:Name="AccountAvatar" Size="24"/>
+              <TextBlock x:Name="AccountName" FontSize="12" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" MaxWidth="150" TextTrimming="CharacterEllipsis"/>
+              <FontIcon Glyph="&#xE70D;" Style="{StaticResource Icon}" FontSize="9" Foreground="{StaticResource Text2Brush}"/>
+            </StackPanel>
+            <Button.Flyout><MenuFlyout x:Name="AccountFlyout" Placement="BottomEdgeAlignedRight"/></Button.Flyout>
+          </Button>
+        </StackPanel>
+      </Grid>
+      <StackPanel x:Name="NavRow" Grid.Row="1" Orientation="Horizontal" Height="38" Padding="8,0,0,2" HorizontalAlignment="Left">
+        <Button x:Name="BackButton" Style="{StaticResource NavArrowButton}" Click="Back_Click" AutomationProperties.Name="Back" AutomationProperties.AutomationId="NavBack" ToolTipService.ToolTip="Back (Alt+Left)">
+          <FontIcon Glyph="&#xE72B;" Style="{StaticResource Icon}"/>
+        </Button>
+        <Button x:Name="ForwardButton" Style="{StaticResource NavArrowButton}" Click="Forward_Click" AutomationProperties.Name="Forward" AutomationProperties.AutomationId="NavForward" ToolTipService.ToolTip="Forward (Alt+Right)">
+          <FontIcon Glyph="&#xE72A;" Style="{StaticResource Icon}"/>
+        </Button>
+        <ToggleButton x:Name="NavGames" Content="GAMES" Style="{StaticResource NavTab}" Click="NavGames_Click" AutomationProperties.AutomationId="NavGames"/>
+        <ToggleButton x:Name="NavLibrary" Content="LIBRARY" Style="{StaticResource NavTab}" Click="NavLibrary_Click" AutomationProperties.AutomationId="NavLibrary"/>
+        <ToggleButton x:Name="NavProfile" Content="PROFILE" Style="{StaticResource NavTab}" Click="NavProfile_Click" AutomationProperties.AutomationId="NavProfile"/>
+      </StackPanel>
+    </Grid>
+
+    <Grid x:Name="UpdateBanner" Grid.Row="1" Visibility="Collapsed" Background="{StaticResource ElevatedBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="0,0,0,1" Padding="16,0" Height="40" ColumnSpacing="12">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <FontIcon Glyph="&#xE895;" Style="{StaticResource Icon}" Foreground="{StaticResource AccentBrush}"/>
+      <TextBlock x:Name="UpdateText" Grid.Column="1" Style="{StaticResource Body}" VerticalAlignment="Center"/>
+      <Button x:Name="UpdateNow" Grid.Column="2" Content="Restart and update" Style="{StaticResource GoldButton}" Height="28" Click="UpdateNow_Click" AutomationProperties.AutomationId="UpdateNow"/>
+      <Button Grid.Column="3" Content="Later" Style="{StaticResource GhostButton}" Height="28" Click="UpdateLater_Click" AutomationProperties.AutomationId="UpdateLater"/>
+    </Grid>
+
+    <Grid x:Name="Body" Grid.Row="2" Background="{StaticResource ContentBrush}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition x:Name="SidebarColumn" Width="Auto"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <s:Sidebar x:Name="Side" Visibility="Collapsed"/>
+      <ContentPresenter x:Name="PageHost" Grid.Column="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+      <s:FriendsPanel x:Name="Friends" Grid.ColumnSpan="2" HorizontalAlignment="Right" Visibility="Collapsed"/>
+      <StackPanel x:Name="ToastHost" Grid.ColumnSpan="2" Margin="16" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+    </Grid>
+
+    <Grid x:Name="StatusBar" Grid.Row="3" Height="46" Background="{StaticResource NavBrush}" Padding="8,0" Visibility="Collapsed">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <Button Style="{StaticResource MenuBarButton}" HorizontalAlignment="Left" Height="34" Click="Redeem_Click" AutomationProperties.Name="Redeem code" AutomationProperties.AutomationId="RedeemOpen">
+        <StackPanel Orientation="Horizontal" Spacing="9">
+          <FontIcon Glyph="&#xE8EC;" Style="{StaticResource Icon}" FontSize="15"/>
+          <TextBlock Text="Redeem code" FontSize="12.5" VerticalAlignment="Center"/>
+        </StackPanel>
+      </Button>
+      <Button x:Name="DownloadsButton" Grid.Column="1" Style="{StaticResource MenuBarButton}" Height="40" Click="Downloads_Click" AutomationProperties.Name="Manage Downloads" AutomationProperties.AutomationId="OpenDownloads">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <FontIcon x:Name="DownloadsIcon" Glyph="&#xE896;" Style="{StaticResource Icon}" FontSize="15"/>
+          <StackPanel VerticalAlignment="Center" Spacing="4">
+            <TextBlock x:Name="DownloadsText" Text="Manage Downloads" FontSize="12.5"/>
+            <ProgressBar x:Name="DownloadsBar" Width="260" Style="{StaticResource ThinBar}" Height="3" MinHeight="3" Foreground="{StaticResource InstallBrush}" Visibility="Collapsed"/>
+          </StackPanel>
+        </StackPanel>
+      </Button>
+      <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+        <Border x:Name="DevTag" Visibility="Collapsed" Background="{StaticResource WarningBrush}" CornerRadius="2" Padding="5,1" VerticalAlignment="Center" ToolTipService.ToolTip="A developer override file is active in the data folder">
+          <TextBlock Text="DEV" FontSize="10" FontWeight="Bold" Foreground="{StaticResource OnAccentBrush}"/>
+        </Border>
+        <Button x:Name="FriendsButton" Style="{StaticResource MenuBarButton}" Height="34" Click="Friends_Click" AutomationProperties.Name="Friends and Chat" AutomationProperties.AutomationId="OpenFriends">
+          <StackPanel Orientation="Horizontal" Spacing="9">
+            <TextBlock x:Name="FriendsText" Text="Friends &amp; Chat" FontSize="12.5" VerticalAlignment="Center"/>
+            <Border x:Name="FriendsBadge" Visibility="Collapsed" Background="{StaticResource AccentBrush}" CornerRadius="2" MinWidth="16" Height="16" Padding="4,0">
+              <TextBlock x:Name="FriendsBadgeText" FontSize="10" FontWeight="Bold" Foreground="{StaticResource OnAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <Grid>
+              <FontIcon Glyph="&#xE716;" Style="{StaticResource Icon}"/>
+              <Ellipse x:Name="ConnectionDot" Width="7" Height="7" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-3,-1" Fill="{StaticResource Text3Brush}"/>
+            </Grid>
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Grid>
+
+    <Grid x:Name="Loading" Grid.Row="2" Grid.RowSpan="2" Background="{StaticResource WindowBrush}">
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="20">
+        <c:Wordmark Height="30"/>
+        <ProgressBar IsIndeterminate="True" Width="180" Style="{StaticResource ThinBar}"/>
+      </StackPanel>
+    </Grid>
+    <ContentPresenter x:Name="AuthHost" Grid.Row="1" Grid.RowSpan="3" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Visibility="Collapsed"/>
+  </Grid>
 </Window>

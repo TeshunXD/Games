@@ -1,0 +1,66 @@
+<UserControl x:Class="Jockstar.Launcher.Pages.AuthPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Jockstar.Launcher.Controls">
+  <Grid Background="{StaticResource WindowBrush}">
+    <c:Backdrop Id="bg-01" Opacity="0.75"/>
+    <Rectangle>
+      <Rectangle.Fill>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+          <GradientStop Color="#F2101216" Offset="0"/>
+          <GradientStop Color="#E0101216" Offset="0.36"/>
+          <GradientStop Color="#22101216" Offset="0.72"/>
+          <GradientStop Color="#00101216" Offset="1"/>
+        </LinearGradientBrush>
+      </Rectangle.Fill>
+    </Rectangle>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalAlignment="Left" Width="520">
+      <StackPanel Padding="72,48,72,48" VerticalAlignment="Center" Spacing="0">
+        <c:Wordmark Height="26" HorizontalAlignment="Left" Margin="0,0,0,36"/>
+        <TextBlock x:Name="Heading" Style="{StaticResource PageTitle}" Margin="0,0,0,4"/>
+        <TextBlock x:Name="Intro" Style="{StaticResource Body2}" TextWrapping="Wrap" Margin="0,0,0,20"/>
+
+        <StackPanel x:Name="SignInForm" Spacing="14">
+          <TextBox x:Name="LoginName" Header="Username" MaxLength="20" KeyDown="Login_KeyDown" AutomationProperties.AutomationId="SignInUsername"/>
+          <PasswordBox x:Name="LoginPassword" Header="Password" KeyDown="Login_KeyDown" AutomationProperties.AutomationId="SignInPassword"/>
+          <Button x:Name="LoginButton" Content="Sign in" Style="{StaticResource GoldButton}" Height="40" HorizontalAlignment="Stretch" Margin="0,4,0,0" Click="Login_Click" AutomationProperties.AutomationId="SignInSubmit"/>
+          <Grid>
+            <Button Content="Create an account" Style="{StaticResource LinkButton}" Click="GoRegister_Click" AutomationProperties.AutomationId="GoToRegister"/>
+            <Button Content="Forgot your password?" Style="{StaticResource LinkButton}" HorizontalAlignment="Right" Click="GoRecover_Click" AutomationProperties.AutomationId="GoToRecover"/>
+          </Grid>
+        </StackPanel>
+
+        <StackPanel x:Name="RegisterForm" Spacing="14" Visibility="Collapsed">
+          <TextBox x:Name="NewName" Header="Username" MaxLength="20" PlaceholderText="3 to 20 letters, numbers, or _" AutomationProperties.AutomationId="RegisterUsername"/>
+          <TextBox x:Name="NewDisplay" Header="Display name" MaxLength="32" PlaceholderText="Shown to other players" AutomationProperties.AutomationId="RegisterDisplayName"/>
+          <PasswordBox x:Name="NewPassword" Header="Password" PlaceholderText="At least 8 characters" AutomationProperties.AutomationId="RegisterPassword"/>
+          <PasswordBox x:Name="NewPassword2" Header="Repeat the password" AutomationProperties.AutomationId="RegisterPasswordRepeat"/>
+          <Button x:Name="RegisterButton" Content="Create account" Style="{StaticResource GoldButton}" Height="40" HorizontalAlignment="Stretch" Margin="0,4,0,0" Click="Register_Click" AutomationProperties.AutomationId="RegisterSubmit"/>
+          <Button Content="I already have an account" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Click="GoSignIn_Click" AutomationProperties.AutomationId="GoToSignIn"/>
+        </StackPanel>
+
+        <StackPanel x:Name="RecoverForm" Spacing="14" Visibility="Collapsed">
+          <TextBox x:Name="RecoverName" Header="Username" MaxLength="20" AutomationProperties.AutomationId="RecoverUsername"/>
+          <TextBox x:Name="RecoverCode" Header="Recovery code" MaxLength="40" AutomationProperties.AutomationId="RecoverCode"/>
+          <PasswordBox x:Name="RecoverPassword" Header="New password" PlaceholderText="At least 8 characters" AutomationProperties.AutomationId="RecoverPassword"/>
+          <Button x:Name="RecoverButton" Content="Set new password" Style="{StaticResource GoldButton}" Height="40" HorizontalAlignment="Stretch" Margin="0,4,0,0" Click="Recover_Click" AutomationProperties.AutomationId="RecoverSubmit"/>
+          <Button Content="Back to sign in" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Click="GoSignIn_Click"/>
+        </StackPanel>
+
+        <StackPanel x:Name="CodesForm" Spacing="14" Visibility="Collapsed">
+          <Border Background="{StaticResource InsetBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="3" Padding="16,12">
+            <TextBlock x:Name="Codes" FontFamily="Consolas" FontSize="15" LineHeight="24" IsTextSelectionEnabled="True" Foreground="{StaticResource GoldLightBrush}" AutomationProperties.AutomationId="RecoveryCodes"/>
+          </Border>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Copy" Style="{StaticResource QuietButton}" Click="CopyCodes_Click" AutomationProperties.AutomationId="RecoveryCodesCopy"/>
+            <Button Content="Save to a file" Style="{StaticResource QuietButton}" Click="SaveCodes_Click" AutomationProperties.AutomationId="RecoveryCodesSave"/>
+          </StackPanel>
+          <Button Content="I saved my codes" Style="{StaticResource GoldButton}" Height="40" HorizontalAlignment="Stretch" Click="CodesDone_Click" AutomationProperties.AutomationId="RecoveryCodesContinue"/>
+        </StackPanel>
+
+        <Border x:Name="ErrorBox" Visibility="Collapsed" Margin="0,16,0,0" Padding="12,9" CornerRadius="3" Background="#33E05757" BorderBrush="{StaticResource ErrorBrush}" BorderThickness="1">
+          <TextBlock x:Name="ErrorText" Style="{StaticResource Body}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" AutomationProperties.AutomationId="AuthError"/>
+        </Border>
+        <ProgressBar x:Name="Busy" IsIndeterminate="True" Style="{StaticResource ThinBar}" Margin="0,16,0,0" Visibility="Collapsed"/>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

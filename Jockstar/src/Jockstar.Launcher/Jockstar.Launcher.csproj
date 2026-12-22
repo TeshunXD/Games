@@ -6,6 +6,7 @@
     <RootNamespace>Jockstar.Launcher</RootNamespace>
     <AssemblyName>JockstarLauncher</AssemblyName>
     <UseWinUI>true</UseWinUI>
+    <EnableMsixTooling>true</EnableMsixTooling>
     <Platforms>x64</Platforms>
     <PlatformTarget>x64</PlatformTarget>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -25,6 +26,10 @@
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="../../assets/jockstar.ico" Link="Assets/jockstar.ico" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../assets/jockstar.ico')"/>
+    <Content Include="../../config/*.json" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Jockstar.Core/Jockstar.Core.csproj" />

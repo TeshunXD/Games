@@ -29,10 +29,8 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-ui-${{ hashFiles('Jockstar/src/Jockstar.Launcher/*.csproj', 'Jockstar/src/Jockstar.Core/*.csproj') }}
           restore-keys: nuget-ui-
-      - name: Build release configuration
-        run: dotnet publish Jockstar/src/Jockstar.Launcher -c Release -o out/release -v m
       - name: Build with fixtures
-        run: dotnet publish Jockstar/src/Jockstar.Launcher -c Release -p:Fixtures=true -p:IntermediateOutputPath=obj/fixtures/ -o out/fixtures -v m
+        run: dotnet publish Jockstar/src/Jockstar.Launcher -c Release -p:Fixtures=true -o out/fixtures -v m
       - name: Render pages
         shell: pwsh
         run: |
@@ -56,3 +54,11 @@ jobs:
           name: jockstar-ui-screenshots
           path: shots
           if-no-files-found: warn
+      - name: Build release configuration
+        if: always()
+        shell: pwsh
+        run: |
+          Remove-Item -Recurse -Force Jockstar/src/Jockstar.Launcher/bin, Jockstar/src/Jockstar.Launcher/obj -ErrorAction SilentlyContinue
+          dotnet publish Jockstar/src/Jockstar.Launcher -c Release -o out/release -v m
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (Select-String -Path out/release/JockstarLauncher.dll -Pattern "FixtureServices" -Quiet) { "fixtures leaked into the release build"; exit 1 }

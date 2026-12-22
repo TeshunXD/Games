@@ -1,0 +1,27 @@
+<UserControl x:Class="Jockstar.Launcher.Controls.WideTile" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Jockstar.Launcher.Controls">
+  <Grid x:Name="Tile" Background="{StaticResource ElevatedBrush}" ContextRequested="Tile_ContextRequested">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <Button x:Name="Open" Style="{StaticResource BareButton}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" CornerRadius="0" Click="Open_Click">
+      <c:ArtImage Kind="wide" DecodeWidth="640" Stretch="UniformToFill" Url="{x:Bind Vm.Landscape, Mode=OneWay}" Title="{x:Bind Vm.Title, Mode=OneWay}"/>
+    </Button>
+    <Grid Grid.Row="1" Padding="8" ColumnSpacing="14" Background="#313945">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <Button x:Name="Play" Style="{StaticResource QuietButton}" Width="60" Height="60" Padding="0" CornerRadius="2" Background="{x:Bind Vm.PrimaryBrush, Mode=OneWay}" IsEnabled="{x:Bind Vm.PrimaryEnabled, Mode=OneWay}" Click="Play_Click">
+        <FontIcon Glyph="{x:Bind Vm.PrimaryGlyph, Mode=OneWay}" Style="{StaticResource Icon}" FontSize="24" Foreground="{x:Bind Vm.PrimaryForeground, Mode=OneWay}"/>
+      </Button>
+      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+        <TextBlock Text="{x:Bind Vm.Title, Mode=OneWay}" Style="{StaticResource Body}" FontWeight="SemiBold"/>
+        <TextBlock Style="{StaticResource Small}"><Run Text="Time played "/><Run Text="{x:Bind Vm.PlayTime, Mode=OneWay}"/></TextBlock>
+        <TextBlock Text="{x:Bind Vm.LastPlayed, Mode=OneWay}" Style="{StaticResource Tiny}"/>
+        <ProgressBar Style="{StaticResource ThinBar}" Margin="0,3,0,0" Foreground="{StaticResource InstallBrush}" Value="{x:Bind Vm.Progress, Mode=OneWay}" Visibility="{x:Bind Vm.BusyVisible, Mode=OneWay}"/>
+      </StackPanel>
+    </Grid>
+  </Grid>
+</UserControl>

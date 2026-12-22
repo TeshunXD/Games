@@ -1,0 +1,92 @@
+<UserControl x:Class="Jockstar.Launcher.Shell.Sidebar" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Jockstar.Launcher.Controls" xmlns:l="using:Jockstar.Launcher" xmlns:s="using:Jockstar.Launcher.Shell" AutomationProperties.Name="Library sidebar">
+  <UserControl.Resources>
+    <DataTemplate x:Key="HeaderRow" x:DataType="s:SidebarRow">
+      <Grid Background="{StaticResource SidebarHeaderGradient}" Height="{x:Bind RowHeight}" Padding="8,0,8,0" ColumnSpacing="5">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="11"/>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Rectangle Width="9" Height="1.5" Fill="{StaticResource Text2Brush}"/>
+        <Rectangle Width="1.5" Height="9" Fill="{StaticResource Text2Brush}" Visibility="{x:Bind Collapsed}"/>
+        <TextBlock Grid.Column="1" Text="{x:Bind Title}" FontSize="12.5" FontWeight="SemiBold" CharacterSpacing="30" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        <TextBlock Grid.Column="2" Text="{x:Bind CountText}" FontSize="12.5" Foreground="{StaticResource Text3Brush}" VerticalAlignment="Center"/>
+      </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="GameRow" x:DataType="s:SidebarRow">
+      <Grid Height="{x:Bind RowHeight}">
+        <Border Background="{StaticResource SelectedBrush}" Visibility="{x:Bind Selected, Mode=OneWay}"/>
+        <Grid Padding="24,0,6,0" ColumnSpacing="6">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+          <c:ArtImage Kind="icon" DecodeWidth="32" Width="19" Height="19" Url="{x:Bind Vm.Icon, Mode=OneWay}" Title="{x:Bind Vm.Title, Mode=OneWay}" Opacity="{x:Bind Vm.IconOpacity, Mode=OneWay}"/>
+          <TextBlock Grid.Column="1" Text="{x:Bind Vm.SidebarText, Mode=OneWay}" Foreground="{x:Bind Vm.SidebarBrush, Mode=OneWay}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,0,1"/>
+        </Grid>
+      </Grid>
+    </DataTemplate>
+    <s:SidebarSelector x:Key="Selector" Header="{StaticResource HeaderRow}" Game="{StaticResource GameRow}"/>
+  </UserControl.Resources>
+
+  <Grid x:Name="Root" Background="{StaticResource SidebarBrush}" Width="270">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+    </Grid.RowDefinitions>
+    <Grid Margin="7,5,7,5" ColumnSpacing="5">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <Button x:Name="HomeButton" Style="{StaticResource QuietButton}" Height="32" Padding="8,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" CornerRadius="2" Click="Home_Click" AutomationProperties.AutomationId="SidebarHome" AutomationProperties.Name="Library home">
+        <TextBlock Text="HOME" FontSize="13" FontWeight="SemiBold" CharacterSpacing="30"/>
+      </Button>
+      <ToggleButton x:Name="GridToggle" Grid.Column="1" Style="{StaticResource IconToggle}" Width="34" Height="32" Click="Grid_Click" AutomationProperties.AutomationId="SidebarGrid" AutomationProperties.Name="Show all games as a grid" ToolTipService.ToolTip="All games as a grid">
+        <FontIcon Glyph="&#xF0E2;" Style="{StaticResource Icon}" FontSize="18"/>
+      </ToggleButton>
+    </Grid>
+    <Grid Grid.Row="1" Margin="7,0,7,5" ColumnSpacing="2">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <Button x:Name="ShowButton" Style="{StaticResource QuietButton}" Background="{StaticResource InsetBrush}" Height="30" Padding="8,0" CornerRadius="2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" AutomationProperties.AutomationId="SidebarFilter" AutomationProperties.Name="Games shown">
+        <Grid>
+          <TextBlock x:Name="ShowText" Text="ALL GAMES" FontSize="12.5" CharacterSpacing="20" Foreground="{StaticResource Text2Brush}"/>
+          <FontIcon Glyph="&#xE70D;" Style="{StaticResource Icon}" FontSize="10" HorizontalAlignment="Right" Foreground="{StaticResource Text2Brush}"/>
+        </Grid>
+        <Button.Flyout><MenuFlyout x:Name="ShowMenu" Placement="BottomEdgeAlignedLeft"/></Button.Flyout>
+      </Button>
+      <ToggleButton x:Name="RecentToggle" Grid.Column="1" Style="{StaticResource IconToggle}" Height="30" Click="Recent_Click" AutomationProperties.AutomationId="SidebarRecent" AutomationProperties.Name="Sort by recent" ToolTipService.ToolTip="Sort by recent">
+        <FontIcon Glyph="&#xE823;" Style="{StaticResource Icon}" FontSize="15"/>
+      </ToggleButton>
+      <ToggleButton x:Name="InstalledToggle" Grid.Column="2" Style="{StaticResource IconToggle}" Height="30" Click="Installed_Click" AutomationProperties.AutomationId="SidebarInstalled" AutomationProperties.Name="Show only installed games" ToolTipService.ToolTip="Show only installed games">
+        <FontIcon Glyph="&#xE768;" Style="{StaticResource Icon}" FontSize="14"/>
+      </ToggleButton>
+    </Grid>
+    <Grid Grid.Row="2" Margin="7,0,7,7" ColumnSpacing="2">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <TextBox x:Name="SearchBox" PlaceholderText="Search" Height="30" MinHeight="30" FontSize="13" Padding="30,5,8,4" CornerRadius="2" TextChanged="Search_TextChanged" AutomationProperties.AutomationId="SidebarSearch" AutomationProperties.Name="Search your library"/>
+      <FontIcon Glyph="&#xE721;" Style="{StaticResource Icon}" FontSize="13" HorizontalAlignment="Left" Margin="10,0,0,0" Foreground="{StaticResource Text3Brush}" IsHitTestVisible="False"/>
+      <Button x:Name="AdvancedButton" Grid.Column="1" Style="{StaticResource IconButton}" Height="30" Width="30" AutomationProperties.AutomationId="SidebarAdvanced" AutomationProperties.Name="Advanced filter" ToolTipService.ToolTip="Advanced filter" Click="Advanced_Click">
+        <FontIcon x:Name="AdvancedIcon" Glyph="&#xE9E9;" Style="{StaticResource Icon}" FontSize="15"/>
+      </Button>
+    </Grid>
+    <ListView x:Name="List" Grid.Row="3" SelectionMode="None" IsItemClickEnabled="True" ItemClick="List_ItemClick" ItemContainerStyle="{StaticResource PlainListItem}" ItemTemplateSelector="{StaticResource Selector}"
+              ContainerContentChanging="List_ContainerContentChanging" ContextRequested="List_ContextRequested" Padding="0,0,0,8" AutomationProperties.AutomationId="SidebarList" AutomationProperties.Name="Games">
+      <ListView.ItemContainerTransitions><TransitionCollection/></ListView.ItemContainerTransitions>
+      <ListView.ItemsPanel><ItemsPanelTemplate><ItemsStackPanel AreStickyGroupHeadersEnabled="False" CacheLength="1"/></ItemsPanelTemplate></ListView.ItemsPanel>
+    </ListView>
+    <TextBlock x:Name="EmptyText" Grid.Row="3" Style="{StaticResource Small}" TextWrapping="Wrap" TextAlignment="Center" Margin="20,24" VerticalAlignment="Top" Visibility="Collapsed"/>
+    <s:SplitHandle x:Name="Handle" Grid.RowSpan="4" HorizontalAlignment="Right" Width="6" Background="Transparent" PointerPressed="Handle_PointerPressed" PointerMoved="Handle_PointerMoved" PointerReleased="Handle_PointerReleased"/>
+    <Rectangle Grid.RowSpan="4" Width="1" HorizontalAlignment="Right" Fill="{StaticResource WindowBrush}"/>
+  </Grid>
+</UserControl>

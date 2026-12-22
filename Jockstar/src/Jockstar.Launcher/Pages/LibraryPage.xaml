@@ -1,0 +1,42 @@
+<UserControl x:Class="Jockstar.Launcher.Pages.LibraryPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Jockstar.Launcher.Controls" xmlns:l="using:Jockstar.Launcher">
+  <Grid Background="{StaticResource ContentBrush}">
+    <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto">
+      <StackPanel>
+        <StackPanel x:Name="Home">
+          <Border x:Name="NewsBand" Background="{StaticResource WhatsNewGradient}" Padding="0,14,0,8">
+            <c:Shelf x:Name="NewsShelf" Title="WHAT'S NEW" Loud="True"/>
+          </Border>
+          <c:Shelf x:Name="ContinueShelf" Title="Continue playing" Margin="0,14,0,0"/>
+          <c:Shelf x:Name="RecentShelf" Title="Recently added" Margin="0,14,0,0"/>
+        </StackPanel>
+        <Grid Margin="24,16,24,10" ColumnSpacing="12">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <TextBlock Text="All games" Style="{StaticResource ShelfTitle}" VerticalAlignment="Center" AutomationProperties.HeadingLevel="Level2"/>
+          <TextBlock x:Name="CountText" Grid.Column="1" Style="{StaticResource Small}" Foreground="{StaticResource Text3Brush}" VerticalAlignment="Center" Margin="-6,1,0,0"/>
+          <Rectangle Grid.Column="2" Style="{StaticResource Separator}" VerticalAlignment="Center"/>
+          <TextBlock Grid.Column="3" Text="Sort by" Style="{StaticResource Small}" VerticalAlignment="Center"/>
+          <ComboBox x:Name="SortBox" Grid.Column="4" MinWidth="170" Height="30" FontSize="13" Padding="10,4,0,5" SelectionChanged="Sort_SelectionChanged" AutomationProperties.AutomationId="LibrarySort" AutomationProperties.Name="Sort games by"/>
+        </Grid>
+        <ItemsRepeater x:Name="Covers" Margin="24,0,24,32">
+          <ItemsRepeater.Layout><UniformGridLayout x:Name="CoverLayout" MinItemWidth="150" MinItemHeight="225" MinColumnSpacing="16" MinRowSpacing="16" ItemsStretch="Uniform"/></ItemsRepeater.Layout>
+          <ItemsRepeater.ItemTemplate>
+            <DataTemplate x:DataType="l:GameVm"><c:CoverCard Vm="{x:Bind}"/></DataTemplate>
+          </ItemsRepeater.ItemTemplate>
+        </ItemsRepeater>
+        <TextBlock x:Name="NoMatch" Text="No games match the filters in the sidebar." Style="{StaticResource Body2}" Margin="24,0,24,32" Visibility="Collapsed"/>
+      </StackPanel>
+    </ScrollViewer>
+    <StackPanel x:Name="Empty" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" MaxWidth="420" Visibility="Collapsed">
+      <TextBlock x:Name="EmptyTitle" Style="{StaticResource PageTitle}" TextAlignment="Center"/>
+      <TextBlock x:Name="EmptyText" Style="{StaticResource Body2}" TextWrapping="Wrap" TextAlignment="Center"/>
+      <Button x:Name="EmptyButton" Style="{StaticResource GoldButton}" HorizontalAlignment="Center" Margin="0,8,0,0" Click="Empty_Click" AutomationProperties.AutomationId="LibraryEmptyAction"/>
+    </StackPanel>
+  </Grid>
+</UserControl>
