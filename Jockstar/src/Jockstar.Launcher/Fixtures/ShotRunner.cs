@@ -42,6 +42,8 @@ sealed partial class ShotRunner(MainWindow window, nint hwnd, string folder)
             await Auth();
             await Size(1280, 720);
             await Some("1280");
+            await Size(1000, 650);
+            await Some("1000");
             await Size(1920, 1080);
             await Some("1920");
             Environment.Exit(0);

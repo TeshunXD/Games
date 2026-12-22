@@ -15,9 +15,13 @@ public sealed partial class GamePage : UserControl, IPage
     IReadOnlyList<AchievementStatus>? _achievements;
     Action? _notice;
 
+    const double NarrowWidth = 860;
+    bool Narrow => ActualWidth is > 0 and < NarrowWidth;
+
     public GamePage()
     {
         InitializeComponent();
+        SizeChanged += (_, e) => { if (Narrow != e.PreviousSize.Width < NarrowWidth && _g != null) BuildStats(_g); };
         Loaded += (_, _) =>
         {
             GameStore.Changed += Refresh;
@@ -91,11 +95,13 @@ public sealed partial class GamePage : UserControl, IPage
     void BuildStats(GameVm g)
     {
         Stats.Children.Clear();
+        Stats.Spacing = Narrow ? 18 : 32;
         void Stat(string glyph, string label, string value, UIElement? extra = null)
         {
             var text = Make.Stack(1, Make.Text(label, "Caps"), Make.Text(value, "Small"));
             ((TextBlock)text.Children[0]).FontSize = 11;
             if (extra != null) text.Children.Add(extra);
+            if (Narrow) { Stats.Children.Add(Make.Center(text)); return; }
             FrameworkElement icon = glyph == "trophy" ? new TrophyIcon { Width = 20, Height = 20 } : Make.Icon(glyph, 20, "Text2Brush");
             Stats.Children.Add(Make.Row(12, Make.Center(icon), text));
         }
@@ -110,7 +116,7 @@ public sealed partial class GamePage : UserControl, IPage
         if (g.Game.Achievements.Count > 0)
         {
             var bar = Make.Bar(g.AchievementPercent, "InstallBrush", 4);
-            bar.Width = 120;
+            bar.Width = Narrow ? 84 : 120;
             bar.Margin = new(0, 3, 0, 0);
             Stat("trophy", "ACHIEVEMENTS", g.AchievementText, bar);
         }
