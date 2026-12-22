@@ -31,22 +31,27 @@ lst("TalkShrug", [t[2] for t in Wd.TALK])
 # Marcus is person 1, Walt person 2
 for n, v in (("PX", (33.2, 34.75)), ("PY", (2.7, 2.62)), ("PH", (0, 180)), ("PPose", ("s1", "s1")), ("PL", (1, 1)), ("PSx", (0, 0)), ("PSy", (0, 0)), ("PGh", (0, 100)), ("PStep", (0, 0))): lst(n, v)
 HOME = {"PX": (33.2, 34.75), "PY": (2.7, 2.62), "PH": (0, 180), "PPose": ("s1", "s1"), "PGh": (0, 0), "PStep": (0, 0)}
-WALT_WAY = [(32.4, 2.25), (6.4, 2.3), (5.0, 1.12), (1.6, 1.12)]                                              # along the platform, then down the stairs
+WALT_WAY = [(32.0, 2.2), (6.9, 2.28), (5.2, 1.17), (1.6, 1.17)]                                            # past the tool trolley, along the platform, to the top of the stairs, down
 lst("WayX", [p[0] for p in WALT_WAY]); lst("WayY", [p[1] for p in WALT_WAY])
 for n, v in (("IT", 0), ("DT", 1), ("Clock", 0), ("Paused", 0), ("CamX", 30), ("CamY", 3.8), ("VX", 0), ("VY", 0), ("MovX", 0), ("MovY", 0), ("Pace", 0), ("Lead", 0), ("NX", 0), ("NY", 0), ("Ok", 0), ("Go1", 0), ("Turn", 0),
              ("Line", 0), ("Near", 0), ("Found", 0), ("Quiet", 0), ("Way", 0), ("Bulb", 1), ("RoofG", 0), ("Awake", 0), ("Fixed", 0), ("LitG", 100),
              ("Word", ""), ("Hint", ""), ("Black", 0), ("Card", ""), ("Tap", 0), ("TapWas", 0), ("Q", 0), ("R", 0), ("S", 0), ("Warm", 0), ("Foot", 0),
              ("Wire", 1), ("Post", 1), ("Hold", ""), ("EndX", 0), ("EndY", 0), ("Left", 4), ("BadRow", 0), ("BadT", 0)): st.var(n, v)
+for n in ("Gap", "Side", "Wait", "Aside", "Aim", "Walk", "Best", "Met", "Went", "Sig", "SigT", "InBox", "Room"): st.var(n, 0)
 lst("WireDone", [0] * 4); lst("PostOf", [1, 2, 3, 4]); lst("WireAt", [1, 2, 3, 4])
 sfx3 = lambda n: [setv("SfxName", n), bcast("Station Sfx")]
 to_scene = lambda s: [setv("IS", s), setv("IT", 0)]
 
 # ================ walking ================
-define(st, "can stand", ["x", "y"], [setv("Ok", 1),
+BODY_X, BODY_Y = 1.05, 1.2                                                                                   # two people this far apart, side by side or one above the other, do not touch in the pictures
+define(st, "free spot", ["x", "y"], [setv("Ok", 1),
     if_(or_(or_(lt(Arg("x"), Sn.WALK[0]), gt(Arg("x"), Sn.WALK[1])), or_(lt(Arg("y"), Sn.WALK[2]), gt(Arg("y"), Sn.WALK[3]))), [setv("Ok", 0)]),
-    setv("Q", 1), repeat(len(Sn.SOLIDS), [if_(and_(and_(gt(Arg("x"), item("SolX0", V("Q"))), lt(Arg("x"), item("SolX1", V("Q")))), and_(gt(Arg("y"), item("SolY0", V("Q"))), lt(Arg("y"), item("SolY1", V("Q"))))), [setv("Ok", 0)]), chv("Q", 1)]),
-    if_(ands(lt(item("PGh", 2), 50), lt(absv(sub(Arg("x"), item("PX", 2))), .5), lt(absv(sub(Arg("y"), item("PY", 2))), .36)), [            # Walt is solid too, but never a trap: stepping away from him always works
-        if_(lt(add(absv(sub(Arg("x"), item("PX", 2))), absv(sub(Arg("y"), item("PY", 2)))), add(absv(sub(item("PX", 1), item("PX", 2))), absv(sub(item("PY", 1), item("PY", 2))))), [setv("Ok", 0)])])])
+    setv("Q", 1), repeat(len(Sn.SOLIDS), [if_(and_(and_(gt(Arg("x"), item("SolX0", V("Q"))), lt(Arg("x"), item("SolX1", V("Q")))), and_(gt(Arg("y"), item("SolY0", V("Q"))), lt(Arg("y"), item("SolY1", V("Q"))))), [setv("Ok", 0)]), chv("Q", 1)])])
+sq = lambda a: mul(a, a)
+define(st, "gap to", ["who", "x", "y"], [setv("Gap", add(sq(div(sub(Arg("x"), item("PX", Arg("who"))), BODY_X)), sq(div(sub(Arg("y"), item("PY", Arg("who"))), BODY_Y))))])      # under 1 = the bodies touch
+define(st, "can stand", ["x", "y"], [call("free spot", Arg("x"), Arg("y")),
+    if_(and_(eq(V("Ok"), 1), lt(item("PGh", 2), 97)), [                                                      # Walt is solid too, but never a trap: stepping away from him always works
+        call("gap to", 2, item("PX", 1), item("PY", 1)), setv("R", V("Gap")), call("gap to", 2, Arg("x"), Arg("y")), if_(and_(lt(V("Gap"), 1), lt(V("Gap"), V("R"))), [setv("Ok", 0)])])])
 SPEED = 2.7; RUN = 4.4                                                                                      # metres a second
 STRIDE = 1.95                                                                                                # metres per full step cycle
 define(st, "turn to", ["who", "heading", "rate"], [                                                          # shortest way round
@@ -63,19 +68,54 @@ define(st, "walk marcus", [], [
         if_(lt(add(absv(V("MovX")), absv(V("MovY"))), .35), [setv("MovX", 0), setv("MovY", 0)])]),
     setv("R", sqrt(add(mul(V("MovX"), V("MovX")), mul(V("MovY"), V("MovY"))))), if_(gt(V("R"), 0), [setv("MovX", div(V("MovX"), V("R"))), setv("MovY", div(V("MovY"), V("R")))]),
     setv("Q", mul(.24, V("DT"))), low("Q", 1), ease("VX", mul(V("MovX"), V("Pace")), V("Q")), ease("VY", mul(V("MovY"), V("Pace")), V("Q")),       # a short lean into the first step and out of the last
+    if_(eq(V("Aside"), 1), [call("step aside")]), setv("Walk", V("R")),
     setv("NX", item("PX", 1)), setv("NY", item("PY", 1)), setv("S", div(V("DT"), 30)),
     call("can stand", add(V("NX"), mul(V("VX"), V("S"))), V("NY")), ifelse(eq(V("Ok"), 1), [chv("NX", mul(V("VX"), V("S")))], [setv("VX", 0)]),
     call("can stand", V("NX"), add(V("NY"), mul(V("VY"), V("S")))), ifelse(eq(V("Ok"), 1), [chv("NY", mul(V("VY"), V("S")))], [setv("VY", 0)]),
     setv("Go1", sqrt(add(mul(sub(V("NX"), item("PX", 1)), sub(V("NX"), item("PX", 1))), mul(sub(V("NY"), item("PY", 1)), sub(V("NY"), item("PY", 1)))))), replace("PX", 1, V("NX")), replace("PY", 1, V("NY")),
-    if_(gt(V("R"), 0), [call("heading of", V("MovX"), V("MovY")), call("turn to", 1, V("Q"), .32)]),
+    if_(gt(V("Walk"), 0), [call("heading of", V("MovX"), V("MovY")), call("turn to", 1, V("Q"), .32)]),
     ifelse(gt(V("Go1"), .012), [call("stride", 1, V("Go1"), 1)], [call("stand", 1)])])
 define(st, "heading of", ["dx", "dy"], [ifelse(eq(Arg("dx"), 0), [ifelse(gt(Arg("dy"), 0), [setv("Q", 90)], [setv("Q", 270)])], [setv("Q", mathop("atan", div(Arg("dy"), Arg("dx")))), if_(lt(Arg("dx"), 0), [chv("Q", 180)])]), setv("Q", mod(V("Q"), 360))])
 define(st, "stand", ["who"], [ifelse(lt(mod(add(V("Clock"), mul(Arg("who"), 1.3)), 3.4), 1.6), [replace("PPose", Arg("who"), "s2")], [replace("PPose", Arg("who"), "s1")])])
+# Walt on his way out. He walks round Marcus on the side that has room. Where the two cannot pass (beside the tool trolley, at the top of the
+# stairs) he stops and waits, and after a moment Marcus steps over to the train and lets him by. So whatever the player does, Walt gets home.
+PATIENCE = 2.4; LET_BY = 3.34; PASS = 2.05                                                                                # seconds; where Marcus stands to let him by; the line Walt then takes, clear of Marcus and of everything along the railing
+define(st, "step aside", [], [                                                                               # Marcus walks himself: north to the edge, or first away from Walt if Walt is in the way of that
+    setv("MovX", 0), setv("MovY", 0), setv("S", sub(LET_BY, item("PY", 1))), if_(gt(V("S"), .02), [low("S", div(V("DT"), 15)), setv("MovY", 1), call("can stand", item("PX", 1), add(item("PY", 1), V("S"))),
+        if_(eq(V("Ok"), 0), [setv("MovY", 0), ifelse(lt(item("PX", 1), item("PX", 2)), [setv("MovX", -1)], [setv("MovX", 1)]), call("can stand", add(item("PX", 1), mul(V("MovX"), V("S"))), item("PY", 1)), if_(eq(V("Ok"), 0), [setv("MovX", 0), setv("Aside", 2)])])]),
+    setv("R", add(absv(V("MovX")), V("MovY"))), setv("S", mul(V("S"), div(30, V("DT")))), setv("VX", mul(V("MovX"), V("S"))), setv("VY", mul(V("MovY"), V("S"))),
+    if_(eq(V("R"), 0), [call("heading of", sub(item("PX", 2), item("PX", 1)), sub(item("PY", 2), item("PY", 1))), call("turn to", 1, V("Q"), .2)])])
+define(st, "walt spot", ["x", "y"], [call("free spot", Arg("x"), Arg("y")), if_(lt(Arg("y"), .8), [setv("Ok", 0)]), if_(and_(lt(Arg("x"), 5.4), lt(absv(sub(Arg("y"), 1.17)), .25)), [setv("Ok", 1)])])      # the stairs are open to him, the slot behind the trolley is not
+define(st, "beside Marcus", ["k"], [setv("NX", add(item("PX", 1), mul(BODY_X + .1, cos(add(V("Aim"), mul(Arg("k"), 90)))))), setv("NY", add(item("PY", 1), mul(BODY_Y + .03, sin(add(V("Aim"), mul(Arg("k"), 90)))))),
+    call("walt spot", V("NX"), V("NY")), if_(ands(eq(V("Ok"), 1), lt(V("Way"), 3), gt(item("PX", 2), add(item("PX", 1), .6))), [call("walt spot", add(V("NX"), BODY_X), V("NY"))])])      # room there, and room to get there
+define(st, "pick side", [], [                                                                                # which side of Marcus has room for him: 1 left of his way, -1 right, 0 neither; the nearer one if both have
+    if_(not_(eq(V("Side"), 0)), [call("beside Marcus", V("Side")), if_(eq(V("Ok"), 1), [stop_script()])]),
+    setv("Side", 0), setv("Best", 99), *[a for k in (1, -1) for a in (call("beside Marcus", k),
+        setv("R", add(sq(sub(V("NX"), item("PX", 2))), sq(sub(V("NY"), item("PY", 2))))), if_(and_(eq(V("Ok"), 1), lt(V("R"), V("Best"))), [setv("Best", V("R")), setv("Side", k)]))]])
+define(st, "find way", [], [                                                                                 # the heading nearest to Aim that is clear for the next step and two longer ones: Aim itself, then a little to either side, then more; in a tight spot the same again for his next two steps alone
+    setv("I", 0), repeat(26, [setv("Walk", mul(mod(V("I"), 13), 7.5)), if_(gt(mod(V("Walk"), 15), 0), [setv("Walk", sub(-7.5, V("Walk")))]), setv("Walk", add(V("Aim"), mul(V("Walk"), V("Side")))),
+        ifelse(lt(V("I"), 13), [setv("R", .4)], [setv("R", V("S"))]), setv("Best", 1), *[a for d in (lambda: V("S"), lambda: V("R"), lambda: mul(2, V("R"))) for a in (setv("NX", add(item("PX", 2), mul(d(), cos(V("Walk"))))), setv("NY", add(item("PY", 2), mul(d(), sin(V("Walk"))))), call("walt spot", V("NX"), V("NY")), call("gap to", 1, V("NX"), V("NY")), if_(or_(eq(V("Ok"), 0), lt(V("Gap"), add(1, div(V("R"), 13)))), [setv("Best", 0)]))],
+        if_(eq(V("Best"), 1), [stop_script()]), chv("I", 1)]), setv("Walk", "")])
 define(st, "walk walt", [], [if_(and_(gt(V("Way"), 0), le(V("Way"), len(WALT_WAY))), [
-    setv("MovX", sub(item("WayX", V("Way")), item("PX", 2))), setv("MovY", sub(item("WayY", V("Way")), item("PY", 2))), setv("R", sqrt(add(mul(V("MovX"), V("MovX")), mul(V("MovY"), V("MovY"))))),
-    ifelse(lt(V("R"), .12), [chv("Way", 1), if_(gt(V("Way"), len(WALT_WAY)), [replace("PGh", 2, 100)])], [
-        call("heading of", V("MovX"), V("MovY")), call("turn to", 2, V("Q"), .16), setv("S", mul(1.95, div(V("DT"), 30))), if_(eq(V("Way"), len(WALT_WAY)), [setv("S", mul(V("S"), .6)), replace("PGh", 2, mul(100, sub(1, div(sub(item("PX", 2), 1.6), 2.9)))), if_(lt(item("PGh", 2), 0), [replace("PGh", 2, 0)])]),
-        replace("PX", 2, add(item("PX", 2), mul(V("S"), div(V("MovX"), V("R"))))), replace("PY", 2, add(item("PY", 2), mul(V("S"), div(V("MovY"), V("R"))))), call("stride", 2, V("S"), 0)])])])
+    if_(ors(ands(eq(V("Way"), 1), lt(item("PX", 2), 32.1), gt(item("PY", 2), 1.98)), ands(eq(V("Way"), 2), lt(item("PX", 2), 6.95)), ands(gt(V("Way"), 2), lt(item("PX", 2), add(item("WayX", V("Way")), .15)), lt(absv(sub(item("PY", 2), item("WayY", V("Way")))), .2))), [chv("Way", 1), if_(gt(V("Way"), len(WALT_WAY)), [replace("PGh", 2, 100), setv("Aside", 0), stop_script()])]),
+    setv("MovX", sub(item("WayX", V("Way")), item("PX", 2))), if_(eq(V("Way"), 2), [setv("MovX", -1.2)]), setv("MovY", sub(item("WayY", V("Way")), item("PY", 2))), call("heading of", V("MovX"), V("MovY")), setv("Aim", V("Q")), setv("Walk", V("Aim")), setv("S", mul(1.95, div(V("DT"), 30))),
+    # is Marcus in the way?  before the stairs that means close ahead; from there on, anywhere near the top of them
+    call("gap to", 1, item("PX", 2), item("PY", 2)), setv("Met", 0),
+    ifelse(gt(V("Way"), 2), [if_(and_(gt(item("PX", 2), 4.9), lt(V("Gap"), 7)), [setv("Met", 1)])], [if_(and_(lt(V("Gap"), 5), lt(item("PX", 1), add(item("PX", 2), .4))), [setv("Met", 1)])]),
+    ifelse(eq(V("Met"), 1), [chv("Wait", div(V("DT"), 60)), call("pick side"),
+            if_(and_(lt(V("Way"), 3), not_(eq(V("Side"), 0))), [call("heading of", -1.2, sub(sub(item("PY", 1), mul(V("Side"), BODY_Y + .025)), item("PY", 2))), setv("Aim", V("Q"))]),       # line up with the gap he will go through
+            ifelse(ands(gt(V("Way"), 2), lt(item("PX", 1), 6.1), lt(item("PY", 1), 2.6)), [setv("Walk", "")], [call("find way"), if_(and_(lt(V("Way"), 3), not_(eq(V("Walk"), ""))), [
+                ifelse(and_(not_(eq(V("Went"), "")), lt(cos(sub(V("Walk"), V("Went"))), -.7)), [setv("Walk", "")], [setv("Went", V("Walk"))])])])],      # having to turn back means there is no way: he stands and waits rather than pacing about
+        [setv("Went", ""), setv("Side", 0), if_(lt(V("Way"), 3), [setv("Side", -1), call("find way"), setv("Side", 0)])]),
+    if_(gt(V("Aside"), 0), [ifelse(lt(item("PY", 1), LET_BY - .03), [setv("Walk", "")], [if_(lt(V("Way"), 3), [setv("MovY", sub(PASS, item("PY", 2))), call("heading of", mul(-1.2, lt(absv(V("MovY")), .08)), V("MovY")), setv("Walk", V("Q"))])]), if_(eq(V("Aside"), 2), [setv("Walk", 0), setv("Aside", 1)])]),       # Marcus has no room to step aside: back off a little, the way he came
+    if_(and_(gt(V("Wait"), PATIENCE), and_(eq(V("Aside"), 0), scene("w"))), [setv("Aside", 1)]),
+    setv("Ok", 0), if_(not_(eq(V("Walk"), "")), [if_(eq(V("Way"), len(WALT_WAY)), [setv("S", mul(V("S"), .6))]),
+        setv("NX", add(item("PX", 2), mul(V("S"), cos(V("Walk"))))), setv("NY", add(item("PY", 2), mul(V("S"), sin(V("Walk"))))), call("gap to", 1, item("PX", 2), item("PY", 2)), setv("R", V("Gap")), call("gap to", 1, V("NX"), V("NY")),
+        call("walt spot", V("NX"), V("NY")), if_(and_(lt(V("Gap"), 1), lt(V("Gap"), V("R"))), [setv("Ok", 0)])]),
+    ifelse(eq(V("Ok"), 1), [replace("PX", 2, V("NX")), replace("PY", 2, V("NY")), call("turn to", 2, V("Walk"), .16), call("stride", 2, V("S"), 0),
+        if_(eq(V("Way"), len(WALT_WAY)), [replace("PGh", 2, mul(100, sub(1, div(sub(item("PX", 2), 1.6), 2.9)))), if_(lt(item("PGh", 2), 0), [replace("PGh", 2, 0)])]),
+        if_(eq(V("Met"), 0), [setv("Wait", 0), call("gap to", 1, item("PX", 2), item("PY", 2)), if_(ors(gt(V("Gap"), 5), lt(item("PX", 2), sub(item("PX", 1), 1.1)), lt(item("PX", 2), 4.9)), [setv("Aside", 0)])])],      # past him: the player has his legs back
+        [call("stand", 2), chv("Wait", div(V("DT"), 30))])])])
 # light on a person: every lamp adds its share, and the sum of the directions away from the lamps lays the shadow
 define(st, "light", ["who"], [setv("R", .55), setv("NX", 0), setv("NY", 0), setv("I", 1),
     repeat(len(Sn.LAMPS), [setv("MovX", sub(item("PX", Arg("who")), item("LampX", V("I")))), setv("MovY", sub(item("PY", Arg("who")), item("LampY", V("I")))),
@@ -91,30 +131,44 @@ define(st, "camera", ["rate"], [
 
 # ================ the street: cars follow lanes, keep their distance and stop at the light ================
 CARS = 7
-LANE = [(-7.5, -2.35, 1, 0, 90, 60, 43.4), (53.5, -4.95, -1, 0, 270, 60, 5.2), (41.6, -12.5, 0, 1, 0, 29, 4.8), (44.9, 17.5, 0, -1, 180, 30, 17.9)]                # start x, y, direction, heading, length, stop line
-for i, n in enumerate(("LnX", "LnY", "LnDX", "LnDY", "LnH", "LnEnd", "LnStop")): lst(n, [l[i] for l in LANE])
+# start x, y, direction, heading, length, where a nose stops (just behind the painted line), where a tail has left the crossing. All start and end out of sight, headlights included
+LANE = [(-15.5, -2.3, 1, 0, 90, 70.5, 51.2, 62.2), (61.5, -5.05, -1, 0, 270, 71, 10.6, 21.7), (41.4, -19, 0, 1, 0, 34, 9, 18.3), (45.1, 21.5, 0, -1, 180, 34.5, 19, 28.2)]
+for i, n in enumerate(("LnX", "LnY", "LnDX", "LnDY", "LnH", "LnEnd", "LnStop", "LnClear")): lst(n, [l[i] for l in LANE])
 assert [(l[0] if l[2] == 0 else l[1], l[4]) for l in LANE] == Sn.LANES
+for l, line in zip(LANE, Sn.STOP): assert .3 < (line - (l[0] + l[2] * l[6] if l[2] else l[1] + l[3] * l[6])) * (l[2] + l[3]) - .2 < .7     # noses stop just short of the paint
 MODELS = ["suv", "crossover", "sedan", "sedan2", "hauler", "muscle", "wedge"]; LEN_ = [4.94, 4.72, 4.84, 4.84, 8.30, 4.80, 4.86]
-MIX = [1] * 7 + [2] * 6 + [3] * 3 + [4] * 3 + [5] * 2 + [6] * 2 + [7]                                        # SUV and crossover common, the supercar rare
-lst("Mix", MIX); lst("ModelLen", LEN_); lst("ModelV", [10.5, 10.5, 9.5, 9, 8, 12, 13.5])
+MIX = [1] * 8 + [2] * 7 + [3] * 5 + [4] * 5 + [5] * 2 + [6] * 2 + [7]                                        # SUV and crossover common, the supercar rare
+lst("Mix", MIX); lst("ModelLen", LEN_); lst("ModelKind", [1, 2, 3, 3, 4, 5, 6]); lst("LnLast", [0] * 4); lst("LnGone", [0] * 4); lst("ModelV", [10.5, 10.5, 9.5, 9, 8, 12, 13.5])
 for n in ("CLane", "CPos", "CV", "CWant", "CModel", "CBrake", "CWait"): lst(n, [0] * CARS)
-SIG_T = 21                                                                                                    # avenue goes 0-11 s, cross street 13-19 s
+# Sig: 1 avenue green, 2 avenue yellow, 3 all red, 4 cross street green, 5 cross street yellow, 6 all red. The cars, the lamps and their glow all read this one number.
+lst("SigLen", [10, 2.4, 1.2, 7, 2.4, 1.2])
+define(st, "signals", [], [
+    setv("InBox", 0), setv("I", 1), repeat(CARS, [if_(gt(item("CLane", V("I")), 0), [setv("Q", div(item("ModelLen", item("CModel", V("I"))), 2)),
+        if_(and_(gt(add(item("CPos", V("I")), V("Q")), add(item("LnStop", item("CLane", V("I"))), .05)), lt(sub(item("CPos", V("I")), V("Q")), item("LnClear", item("CLane", V("I"))))), [chv("InBox", 1)])]), chv("I", 1)]),
+    chv("SigT", div(V("DT"), 30)), if_(and_(gt(V("SigT"), item("SigLen", V("Sig"))), or_(gt(mod(V("Sig"), 3), 0), eq(V("InBox"), 0))), [setv("Sig", add(mod(V("Sig"), 6), 1)), setv("SigT", 0)])])      # all red lasts until the crossing is empty
 my = lambda l: item(l, Arg("i"))
 define(st, "drive", ["i"], [
     ifelse(eq(my("CLane"), 0), [
         replace("CWait", Arg("i"), sub(my("CWait"), div(V("DT"), 30))),
-        if_(lt(my("CWait"), 0), [setv("Q", item("Mix", rnd(1, len(MIX)))), setv("R", rnd(1, 4)), setv("Ok", 1), setv("I", 1),
-            repeat(CARS, [if_(and_(eq(item("CLane", V("I")), V("R")), lt(item("CPos", V("I")), 15)), [setv("Ok", 0)]), if_(and_(gt(V("Q"), 4), eq(item("CModel", V("I")), V("Q"))), [setv("Ok", 0)]), chv("I", 1)]),
-            ifelse(eq(V("Ok"), 1), [replace("CLane", Arg("i"), V("R")), replace("CPos", Arg("i"), 0), replace("CModel", Arg("i"), V("Q")), replace("CWant", Arg("i"), mul(item("ModelV", V("Q")), div(rnd(85, 115), 100))), replace("CV", Arg("i"), my("CWant"))], [replace("CWait", Arg("i"), .4)])])],
+        # the next car: never the kind that went before it in this lane, nor one that is coming the other way or was the last to do so. So nobody beside the road sees the same model pass twice in a row
+        if_(lt(my("CWait"), 0), [setv("Q", item("Mix", rnd(1, len(MIX)))), setv("R", add(1, mod(rnd(0, 5), 4))), setv("S", item("ModelKind", V("Q"))), setv("Ok", 1), setv("I", 1),
+            setv("Walk", add(sub(V("R"), 1), mul(2, mod(V("R"), 2)))), if_(or_(eq(item("LnLast", V("R")), V("S")), eq(item("LnGone", V("Walk")), V("S"))), [setv("Ok", 0)]),
+            repeat(CARS, [if_(gt(item("CLane", V("I")), 0), [if_(and_(eq(item("CLane", V("I")), V("R")), lt(item("CPos", V("I")), 15)), [setv("Ok", 0)]),
+                if_(and_(eq(item("ModelKind", item("CModel", V("I"))), V("S")), or_(gt(V("S"), 3), eq(item("CLane", V("I")), V("Walk")))), [setv("Ok", 0)])]), chv("I", 1)]),
+            ifelse(eq(V("Ok"), 1), [replace("LnLast", V("R"), V("S")), replace("CLane", Arg("i"), V("R")), replace("CPos", Arg("i"), 0), replace("CModel", Arg("i"), V("Q")), replace("CWant", Arg("i"), mul(item("ModelV", V("Q")), div(rnd(85, 115), 100))), replace("CV", Arg("i"), my("CWant"))], [replace("CWait", Arg("i"), .2)])])],
     [   setv("R", 99), setv("I", 1), setv("Q", div(item("ModelLen", my("CModel")), 2)),
         repeat(CARS, [if_(and_(eq(item("CLane", V("I")), my("CLane")), gt(item("CPos", V("I")), my("CPos"))), [
             setv("S", sub(sub(sub(item("CPos", V("I")), my("CPos")), V("Q")), div(item("ModelLen", item("CModel", V("I"))), 2))), if_(lt(V("S"), V("R")), [setv("R", V("S"))])]), chv("I", 1)]),
-        setv("S", mod(V("Clock"), SIG_T)), if_(or_(and_(lt(my("CLane"), 3), gt(V("S"), 11)), and_(gt(my("CLane"), 2), or_(lt(V("S"), 13), gt(V("S"), 19)))), [
-            setv("S", sub(sub(item("LnStop", my("CLane")), my("CPos")), V("Q"))), if_(and_(gt(V("S"), -1), lt(V("S"), V("R"))), [setv("R", V("S"))])]),
-        setv("S", mul(sub(V("R"), 1.6), .75)), high("S", 0), low("S", my("CWant")), chv("S", mul(-1, my("CV"))), setv("Q", div(V("DT"), 30)),
+        setv("Room", sub(V("R"), .8)), setv("R", mul(sub(V("R"), 1.6), .75)), low("R", my("CWant")), high("R", 0),
+        # the light: red holds everybody who has not crossed the line, yellow everybody who can still stop
+        setv("S", sub(sub(item("LnStop", my("CLane")), my("CPos")), V("Q"))), setv("I", V("Sig")), if_(gt(my("CLane"), 2), [setv("I", add(mod(add(V("Sig"), 2), 6), 1))]),
+        if_(and_(gt(V("S"), -.05), or_(gt(V("I"), 2), and_(eq(V("I"), 2), lt(mul(my("CV"), my("CV")), mul(10, V("S")))))), [
+            high("S", 0), low("Room", V("S")), low("R", mul(V("S"), 2.2)), low("R", sqrt(mul(V("S"), 8)))]),
+        setv("S", sub(V("R"), my("CV"))), setv("Q", div(V("DT"), 30)),
         ifelse(lt(V("S"), -.6), [replace("CBrake", Arg("i"), 1)], [if_(gt(V("S"), -.05), [ifelse(lt(my("CV"), .3), [replace("CBrake", Arg("i"), 1)], [replace("CBrake", Arg("i"), 0)])])]),
-        low("S", mul(2.6, V("Q"))), high("S", mul(-9, V("Q"))), replace("CV", Arg("i"), add(my("CV"), V("S"))), replace("CPos", Arg("i"), add(my("CPos"), mul(my("CV"), V("Q")))),
-        if_(gt(my("CPos"), item("LnEnd", my("CLane"))), [replace("CLane", Arg("i"), 0), replace("CModel", Arg("i"), 0), replace("CWait", Arg("i"), div(rnd(2, 45), 10))])])])
+        low("S", mul(2.6, V("Q"))), high("S", mul(-9, V("Q"))), replace("CV", Arg("i"), add(my("CV"), V("S"))),
+        setv("S", mul(my("CV"), V("Q"))), low("S", V("Room")), high("S", 0), replace("CPos", Arg("i"), add(my("CPos"), V("S"))),                               # whatever the speed says, never through a bumper or over the line
+        if_(gt(my("CPos"), item("LnEnd", my("CLane"))), [replace("LnGone", my("CLane"), item("ModelKind", my("CModel"))), replace("CLane", Arg("i"), 0), replace("CModel", Arg("i"), 0), replace("CWait", Arg("i"), div(rnd(1, 15), 10))])])])
 
 # ================ what each scene does with the keys, the pointer and time ================
 press = lambda: or_(eq(V("Act"), Ct.OK), eq(V("Act"), Ct.USE))
@@ -194,7 +248,7 @@ define(st, "intro tick", [], [if_(not_(eq(V("IS"), "")), [
         # the failing lamp: long steady stretches, then a stutter
         ifelse(full_motion(), [ifelse(lt(mod(V("Clock"), 7.3), .9), [if_(eq(rnd(1, 3), 1), [setv("Bulb", item("BulbStep", rnd(1, 4)))])], [setv("Bulb", 1)])], [setv("Bulb", 1)]),
         setv("Q", 0), if_(and_(gt(item("PX", 1), Sn.CANOPY[0] - 1.6), lt(item("PX", 1), Sn.CANOPY[1] + 2.2)), [setv("Q", 88)]), if_(scene("b"), [setv("Q", 88)]), ease("RoofG", V("Q"), .14),
-        call("light", 1), call("light", 2), setv("Turn", 1), repeat(CARS, [call("drive", V("Turn")), chv("Turn", 1)])])])])
+        call("light", 1), call("light", 2), call("signals"), setv("Turn", 1), repeat(CARS, [call("drive", V("Turn")), chv("Turn", 1)])])])])
 st.var("NowT", 0); lst("LitStep", [30, 85, 95, 40, 20, 80, 60, 30]); lst("BulbStep", [0, .35, 1, .7])
 define(st, "shuffle posts", [], [setv("Q", 0), until(not_(eq(V("Q"), 0)), [                                  # any order except the one that is already straight across
     setv("I", 4), repeat(3, [setv("R", rnd(1, V("I"))), setv("S", item("WireAt", V("I"))), replace("WireAt", V("I"), item("WireAt", V("R"))), replace("WireAt", V("R"), V("S")), chv("I", -1)]),
@@ -204,7 +258,8 @@ define(st, "begin intro", [], [
         ("CamX", 10.7), ("CamY", 1.3), ("Word", ""), ("Hint", ""), ("Black", 0), ("Card", "title"), ("Hold", ""), ("Left", 4), ("BadT", 0), ("Wire", 1), ("TapWas", 1))],
     *[replace(l, i + 1, v) for l, vs in HOME.items() for i, v in enumerate(vs)], setv("I", 1), repeat(len(Sn.SPOTS), [replace("Checked", V("I"), 0), chv("I", 1)]), setv("I", 1), repeat(4, [replace("WireDone", V("I"), 0), chv("I", 1)]), call("shuffle posts"),
     setv("I", 1), repeat(CARS, [replace("CLane", V("I"), 0), replace("CModel", V("I"), 0), replace("CWait", V("I"), mul(V("I"), .8)), chv("I", 1)]),
-    replace("CLane", 1, 3), replace("CPos", 1, 9.5), replace("CModel", 1, 1), replace("CWant", 1, 7), replace("CV", 1, 7), replace("CLane", 2, 1), replace("CPos", 2, 24), replace("CModel", 2, 2), replace("CWant", 2, 9), replace("CV", 2, 9),
+    *[a for i, (lane, pos, model, v) in enumerate(((4, 16.53, 1, 0), (1, 32, 2, 9)), 1) for a in (replace("CLane", i, lane), replace("CPos", i, pos), replace("CModel", i, model), replace("CWant", i, 9), replace("CV", i, v))],         # one waiting at the light, one driving up
+    *[replace(l, i, v) for l, vs in (("LnGone", (0, 0, 0, 0)), ("LnLast", (2, 0, 0, 1))) for i, v in enumerate(vs, 1)], *[setv(n, v) for n, v in (("Sig", 1), ("SigT", 0), ("Side", 0), ("Wait", 0), ("Aside", 0), ("Went", ""))],
     call("begin hud"), setv("NowT", timer()), setv("IS", "t")])
 st.script([recv("Start Intro"), call("begin intro")])
 st.script([recv("Page In"), if_(eq(V("Page"), "s"), [bcast("Apply Settings")])])                             # brings the menu music back up
@@ -230,21 +285,20 @@ numbered = lambda p: ["%s_%d" % (p, i) for i in range(1, 40) if "%s_%d" % (p, i)
 # ---- street below, scrolling at 80 percent
 ST_ = numbered("street"); s_ = actor_sprite("Street", len(ST_), lambda t: (t.var("X", 0), tile_costumes(t, ST_)), put_tile("Street", PS, PS), [costume(V("K")), setsize(ZM)])
 
-# ---- cars: 1-7 what each throws on the road, 8-14 the car itself, 15 the traffic light's glow
+# ---- cars: 1-7 what each throws on the road, 8-14 the car itself, 15 the signal mast over the crossing
 def car_art(t):
     [t.var(n, 0) for n in ("X", "Y", "C", "L", "D")]
     for i, m in enumerate(MODELS, 1): w, h = (v / 2 for v in Ai.size_of("car_" + m)); t.costume("car%d" % i, Ai.picture("car_" + m, w, h), w / 2, h / 2)
     for n in ("beam00", "beam01", "beam10", "beam11"): w, h, cx, cy = Ai.INDEX[n]; t.costume(n, Ai.picture(n, w, h), cx, cy)                 # hauler or not, braking or not
-    for n, c in (("go", "#45ff9a"), ("stop", "#ff3a24")): t.costume(n, Ai.signal(c), 74, 60)
+    for i in range(1, 6): w, h = Ai.INDEX["signal%d" % i][:2]; t.costume("signal%d" % i, Ai.picture("signal%d" % i, w, h), w / 2, h / 2)       # each picture holds the lamps, the lit ones and their glow
     define(t, "light car", [], lit_by_street)                                      # a loop, so it has to run inside one frame
 lst("SLampX", [l[0] for l in Sn.STREET_LAMPS]); lst("SLampY", [l[1] + (2.6 if l[1] < 3 else -1.6) for l in Sn.STREET_LAMPS]); lst("ModelBig", [1 if l > 6 else 0 for l in LEN_])
 SIGNAL = CARS * 2 + 1
 is_body = lambda: gt(V("K"), CARS)
-sq = lambda a: mul(a, a)
 place_car = [setv("X", add(item("LnX", V("L")), mul(item("LnDX", V("L")), item("CPos", V("C"))))), setv("Y", add(item("LnY", V("L")), mul(item("LnDY", V("L")), item("CPos", V("C"))))), gotoxy(mul(sub(V("X"), V("CamX")), PS), mul(sub(V("Y"), V("CamY")), PS)), point(item("LnH", V("L")))]
 lit_by_street = [setv("D", 0), setv("L", 1), repeat(len(Sn.STREET_LAMPS), [chv("D", div(1, add(1, div(add(sq(sub(V("X"), item("SLampX", V("L")))), sq(sub(V("Y"), item("SLampY", V("L"))))), 14)))), chv("L", 1)]), if_(gt(V("D"), 1), [setv("D", 1)]), seteff("BRIGHTNESS", sub(mul(V("D"), 34), 34))]
 actor_sprite("Traffic", SIGNAL, car_art, [ifelse(eq(V("K"), SIGNAL),
-    [setv("L", mod(V("Clock"), SIG_T)), ifelse(lt(V("L"), 11), [costume("go")], [costume("stop")]), gotoxy(mul(sub(39.4, V("CamX")), PS), mul(sub(-1.5, V("CamY")), PS))],
+    [ifelse(eq(V("Sig"), 6), [costume("signal3")], [costume(join("signal", V("Sig")))]), gotoxy(mul(sub(Ai.INDEX["signal1"][2], V("CamX")), PS), mul(sub(Ai.INDEX["signal1"][3], V("CamY")), PS))],
     [setv("L", item("CLane", V("C"))), ifelse(eq(V("L"), 0), [hide()], [*place_car,
         ifelse(is_body(), [costume(join("car", item("CModel", V("C")))), call("light car")], [costume(join("beam", join(item("ModelBig", item("CModel", V("C"))), item("CBrake", V("C")))))]), show()])])],
     [setsize(ZM), ifelse(is_body(), [setv("C", sub(V("K"), CARS))], [setv("C", V("K"))]), if_(eq(V("K"), SIGNAL), [show()])])

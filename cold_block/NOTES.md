@@ -61,8 +61,11 @@ How it is put together, meant to be reused for later maps:
 - **Map.** Two layers of tiles cut from renders: the street, drawn at 80 percent and scrolling at 80 percent of the camera, and the deck above it with real holes. A tile is shown only while the camera sees it. The camera leans 8.5 degrees, so walls and the train show a sliver of their south side; `station.LEAN` and `PY` in `game_intro.py` must agree with the renders.
 - **Framing.** `station.ZOOM` shrinks the map and the cars together so the whole street shows below the platform. People are not shrunk (`PX` in `walkers.py`), so they stay readable. `lift` in `walkers.py` gives them a light rim and a dark outline.
 - **Light.** The lamps are baked into the tiles. A person is drawn once in neutral light, then again in black on top; how solid the black is comes from the lamps nearby (`light`), and so does the direction of the shadow. The failing lamp and the car that wakes up are overlays holding only the difference between two renders. Cars use the brightness effect, driven by the street lamps.
-- **Collision.** `SOLIDS` and `WALK` in `station.py`, tested one axis at a time so he slides along things.
-- **Traffic.** `LANES` in `station.py`, `LANE`, `MODELS` and `MIX` in `game_intro.py`. Cars keep their distance, stop at the light and brake. Models are built by `vehicles.build(kind, colour, snow)`.
+- **Collision.** `SOLIDS` and `WALK` in `station.py`, tested one axis at a time so he slides along things. Marcus and Walt are solid to each other: `BODY_X`, `BODY_Y` is how far apart two people must be before their pictures stop touching.
+- **Walt leaving.** `walk walt` steers him round Marcus on the side with room (`pick side`, `find way`). Where two people cannot pass (tool trolley, bench, top of the stairs) he stops, and after `PATIENCE` seconds Marcus steps over to the train by himself (`step aside`), which takes the controls for a second or two. That is what guarantees Walt always gets home.
+- **Traffic.** `LANES`, `STOP`, `CROSSWALKS`, `ISLAND` and `MAST` in `station.py` (the paint and the mast are rendered from them), `LANE`, `MODELS` and `MIX` in `game_intro.py`. Cars keep their distance, stop at the painted line and brake. Lanes start and end out of sight, headlights included.
+- **Signals.** `Sig` (1-6: avenue green, yellow, all red, cross street green, yellow, all red) is the only truth: `drive` obeys it and the mast's picture is chosen by it, with lit lamps and glow in the same picture. All red lasts until the crossing is empty, so cars of the two roads can never meet, at any frame rate. A car is never the same model as the one before it in its lane (`LnLast`) or any coming the other way (`LnGone`), so no model passes twice in a row.
+- **Cars.** Models are built by `vehicles.build(kind, colour, snow)`.
 - **People.** 16 headings, 8 walk frames; the sprite turns the last few degrees itself. Frames follow the distance walked, so feet do not slide, walking or running (`SPEED`, `RUN`). Walt only has the headings he uses.
 - **Loading.** The title card is a closed sheet. Behind it the camera crosses the map once, so every tile is on the graphics card before anything is seen.
 
@@ -96,7 +99,7 @@ The intro's pictures (numbers in `gen/station.py`):
 
 ```bash
 python render/gant_station.py              # deck, canopy, lamp head and the two light overlays; add preview for a quick look
-python render/gant_street.py               # the street below
+python render/gant_street.py street signals   # the street below, and the signal mast in its five states
 python render/export_map.py                # cuts both into gen/map/ and writes index.json
 python render/walkers.py marcus walt       # people; python render/vehicles.py for the cars; python render/junction_box.py for the box
 ```

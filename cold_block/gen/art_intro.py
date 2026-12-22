@@ -24,7 +24,6 @@ def soft(r, col, a, ry=None, core=.0):
 
 # ---------------- street ----------------
 PPS = St.PPM * St.FAR
-def signal(col): return soft(74, col, .55, 60, .03)
 
 # ---------------- people ----------------
 def shadow(k):
