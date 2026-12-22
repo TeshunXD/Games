@@ -60,7 +60,7 @@ end;
 procedure CurUninstallStepChanged(Step: TUninstallStep);
 begin
   if Step = usPostUninstall then begin
-    RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Jockstar Launcher');
+    RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Jockstar');
     { Silent uninstall always keeps player data. }
     if (not UninstallSilent) and DirExists(ExpandConstant('{localappdata}\Jockstar')) then
       if MsgBox('Do you also want to remove the games, saves, and settings in ' + ExpandConstant('{localappdata}\Jockstar') + '?' + #13#10#13#10 + 'Choose No to keep them.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then

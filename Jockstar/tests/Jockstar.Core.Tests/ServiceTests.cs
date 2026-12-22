@@ -368,7 +368,7 @@ public class ServiceTests
         using var server = new FakeServer(Writer.Build());
         using var core = await new Core(server).SignInAsync();
         var settings = core.Get<ISettingsService>();
-        Assert.Equal([core.Folder["data/Games"]], settings.Current.LibraryFolders);
+        Assert.Equal([Path.GetFullPath(core.Folder["data/Games"])], settings.Current.LibraryFolders);
         settings.Update(s => (s.Volume, s.AccentColor, s.WindowBounds, s.StartPage, s.NotificationCorner) = (7, "#112233", [1, 2, 3, 4], "games", "middle"));
         settings.SetGameOptions("test-game", new("borderless", 0.5, AutoUpdate: false));
         core.Library.SetFavorite("test-game", true);
