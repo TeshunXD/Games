@@ -1,0 +1,20 @@
+name: Jockstar
+on:
+  push:
+    branches: ["**"]
+    paths: ["Jockstar/**", ".github/workflows/jockstar.yml"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-2025
+    steps:
+      - run: |
+          dotnet --list-sdks
+          node -v
+          Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' | Select pv
+          (Get-Command iscc -ErrorAction SilentlyContinue).Source; Test-Path 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          Get-CimInstance Win32_VideoController | Select Name,CurrentHorizontalResolution,CurrentVerticalResolution
+          "hello" > probe.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: probe, path: probe.txt }
