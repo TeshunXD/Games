@@ -5,7 +5,10 @@ sys.path[:0] = [os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "
 from topdown import *
 from PIL import ImageDraw
 from scipy import ndimage as ndi
-import layout as L
+import layout as L, solids
+class Batch(Batch):
+    """the kit's batch, which also leaves footprints for the collision map"""
+    def _add(s, m, v, f): solids.part(v, f); super()._add(m, v, f)
 Q = 10                                       # raster cells per metre
 PAD = 12
 GW, GH = (L.W + 2 * PAD) * Q, (L.H + 2 * PAD) * Q
@@ -34,7 +37,9 @@ def fields():
     n1, n2, n3 = rnoise(5, 1), rnoise(1.3, 2), rnoise(14, 3)
     v = signed(raster(lambda d, f: d.polygon([f(p) for p in smooth(L.VALLEY + L.VALLEY[:1])], fill=255))); v = v + n1 * .55 + n2 * .16
     m = signed(raster(lambda d, f: d.polygon([f(p) for p in smooth(L.MESA + L.MESA[:1])], fill=255))) + n1 * .5 + n2 * .16
-    r = signed(raster(lambda d, f: line(d, f, L.RIVER, L.RIVER_W))) + n1 * .22 + n2 * .1
+    px, py, pa, pb = L.POND
+    def wet_(d, f): line(d, f, L.RIVER, L.RIVER_W); d.polygon([f((px + pa * math.cos(a / 9) * (1 + .13 * math.sin(3 * a / 9 + 1)), py + pb * math.sin(a / 9) * (1 + .10 * math.sin(2 * a / 9)))) for a in range(57)], fill=255)
+    r = signed(raster(wet_)) + n1 * .22 + n2 * .1
     def bricks_(d, f):
         for pts, w in L.BRICK: line(d, f, pts, w)
         x, y = f(L.PLAZA[:2]); k = L.PLAZA[2] * Q; d.ellipse((x - k, y - k, x + k, y + k), fill=255)
@@ -50,17 +55,17 @@ def fields():
 F = fields()
 def at(k, x, y): return float(F[k][min(GH - 1, max(0, int((y + PAD) * Q))), min(GW - 1, max(0, int((x + PAD) * Q)))])
 def ground_mat():
-    os.makedirs(CACHE, exist_ok=True); im = np.stack([step(-.02, .04, F["b"]), step(-.35, .5, F["t"]), (step(-.02, .03, F["b"]) * step(.30, .24, F["b"])), np.clip(F["n1"] * .18 + .5, 0, 1)], 2); p = os.path.join(CACHE, "mask.png"); Image.fromarray((im[::-1, :, :3] * 255).astype(np.uint8)).save(p); w = os.path.join(CACHE, "wet.png"); Image.fromarray((step(-1.3, .2, F["r"])[::-1] * 255).astype(np.uint8)).save(w)
+    os.makedirs(CACHE, exist_ok=True); im = np.stack([step(-.02, .04, F["b"]), np.clip((F["t"] + 1.2) / 3.2, 0, 1), (step(-.02, .03, F["b"]) * step(.30, .24, F["b"])), np.clip(F["n1"] * .18 + .5, 0, 1)], 2); p = os.path.join(CACHE, "mask.png"); Image.fromarray((im[::-1, :, :3] * 255).astype(np.uint8)).save(p); w = os.path.join(CACHE, "wet.png"); Image.fromarray((step(-1.3, .2, F["r"])[::-1] * 255).astype(np.uint8)).save(w)
     def f(n):
-        s = n("ShaderNodeSeparateColor", Color=image_tex(n, p, -PAD, -PAD, L.W + 2 * PAD, L.H + 2 * PAD).outputs[0]); brick_, dirt, curb = s.outputs[0], s.outputs[1], s.outputs[2]; wet = image_tex(n, w, -PAD, -PAD, L.W + 2 * PAD, L.H + 2 * PAD).outputs[0]
+        s = n("ShaderNodeSeparateColor", Color=image_tex(n, p, -PAD, -PAD, L.W + 2 * PAD, L.H + 2 * PAD).outputs[0]); brick_, curb = s.outputs[0], s.outputs[2]; edge = n.math("SUBTRACT", n.math("MULTIPLY", s.outputs[1], 3.2), 1.2); wob = n.math("ADD", n.math("MULTIPLY", n.math("SUBTRACT", n.noise(1.5, 4, .6), .5), .9), n.math("MULTIPLY", n.math("SUBTRACT", n.noise(7, 5, .7), .5), .75)); far = n.math("ADD", edge, wob); dirt = n.ramp(far, [(.02, 0.0), (.20, 1.0)]); rut = n.math("MULTIPLY", n.ramp(n.math("ABSOLUTE", n.math("SUBTRACT", n.math("ADD", edge, n.math("MULTIPLY", wob, .16)), 1.02)), [(.08, 1.0), (.26, 0.0)]), n.ramp(n.noise(.55, 4), [(.38, .25), (.55, 1.0)])); wet = image_tex(n, w, -PAD, -PAD, L.W + 2 * PAD, L.H + 2 * PAD).outputs[0]
         soil = n.mix(n.noise(.45, 5), "#5b6b35", "#43542a"); soil = n.mix(n.ramp(n.noise(1.7, 6), [(.5, 0.0), (.72, .7)]), soil, "#7c7445")
-        d = n.mix(n.ramp(n.noise(.9, 9, .72), [(.38, 0.0), (.62, 1.0)]), "#b3905f", "#7d5c3a"); peb = n("ShaderNodeTexVoronoi", Vector=n.pos(), Scale=9); d = n.mix(n.math("MULTIPLY", n.ramp(peb.outputs[0], [(.12, 1.0), (.2, 0.0)]), n.ramp(n.noise(1.2), [(.48, 0.0), (.6, .8)])), d, "#cbbda6")
+        d = n.mix(n.ramp(n.noise(.9, 9, .72), [(.38, 0.0), (.62, 1.0)]), "#b3905f", "#7d5c3a"); peb = n("ShaderNodeTexVoronoi", Vector=n.pos(), Scale=9); d = n.mix(n.math("MULTIPLY", n.ramp(peb.outputs[0], [(.10, 1.0), (.17, 0.0)]), n.ramp(n.noise(1.2), [(.54, 0.0), (.68, .55)])), d, "#cbbda6"); d = n.mix(n.math("MULTIPLY", rut, .62), d, "#6b4a2d"); d = n.mix(n.math("MULTIPLY", n.ramp(n.noise(3.4, 7, .7), [(.52, 0.0), (.68, 1.0)]), .5), d, "#c9a878")
         br = n("ShaderNodeTexBrick", {"offset": .5}, Vector=n.stretch(1, 1, 0), Color1="#a5583c", Color2="#7d4030", Mortar="#6d5a47", Scale=1, Mortar_Size=.012, Mortar_Smooth=.3, Brick_Width=.34, Row_Height=.17)
         bc = n.mix(n.ramp(n.noise(.8, 6), [(.4, 0.0), (.7, .45)]), br.outputs[0], "#b78d6b"); bc = n.mix(n.ramp(n.noise(2.6, 7), [(.6, 0.0), (.72, .6)]), bc, "#5f6a35")
         st = n("ShaderNodeTexVoronoi", {"feature": "DISTANCE_TO_EDGE"}, Vector=n.pos(), Scale=2.4); cc = n.mix(n.ramp(st.outputs[0], [(.0, 1.0), (.05, 0.0)]), n.mix(n.noise(6), "#c2bbab", "#918a7c"), "#4f4a40")
         z = n.pos_z(); q = n("ShaderNodeSeparateXYZ", Vector=n.pos()); band = n.noise(1, 6, .6, n.stretch(.18, .18, 2.6)); rock = n.ramp(band, [(.30, "#6e3f28"), (.45, "#a1623c"), (.55, "#c08152"), (.68, "#8b5233")]); rock = n.mix(n.ramp(n.noise(1, 8, .7, n.stretch(1.5, 1.5, .35)), [(.48, 0.0), (.72, .6)]), rock, "#4a2b1e")
         c = n.mix(dirt, soil, d); c = n.mix(brick_, c, bc); c = n.mix(curb, c, cc); c = n.mix(n.math("MULTIPLY", wet, .75), c, "#5e4a33"); slope = n.ramp(n.math("ADD", n.normal_z(), n.math("MULTIPLY", n.math("SUBTRACT", n.noise(3, 6), .5), .3)), [(.70, 1.0), (.86, 0.0)]); c = n.mix(slope, c, rock)
-        hh = n.math("ADD", n.math("MULTIPLY", n.math("MULTIPLY", br.outputs["Fac"], brick_), -.9), n.math("MULTIPLY", n.noise(26, 7), .5)); hh = n.math("ADD", hh, n.math("MULTIPLY", n.math("MULTIPLY", slope, n.noise(2.4, 9, .65)), 5))
+        hh = n.math("ADD", n.math("MULTIPLY", n.math("MULTIPLY", br.outputs["Fac"], brick_), -.9), n.math("MULTIPLY", n.noise(26, 7), .5)); hh = n.math("SUBTRACT", hh, n.math("MULTIPLY", n.math("MULTIPLY", rut, dirt), 1.6)); hh = n.math("ADD", hh, n.math("MULTIPLY", n.math("MULTIPLY", dirt, n.noise(4.5, 7, .7)), 1.5)); hh = n.math("ADD", hh, n.math("MULTIPLY", n.math("MULTIPLY", slope, n.noise(2.4, 9, .65)), 5))
         return n.bsdf(Base_Color=c, Roughness=.9, Specular_IOR_Level=.25, Normal=n.bump(hh, .8, .03))
     return mat("ground", f)
 def ground(x0, x1, y0, y1, k=1):
@@ -70,7 +75,7 @@ def ground(x0, x1, y0, y1, k=1):
 def water():
     def f(n):
         flow = n.noise(1, 5, .6, n.stretch(1.5, .5, 1), 1.0); c = n.mix(n.ramp(flow, [(.35, 0.0), (.7, 1.0)]), "#1b5a68", "#3f98a0"); foam = n.ramp(n.noise(1, 8, .7, n.stretch(2.4, .7, 1), 1.6), [(.60, 0.0), (.68, .75)]); return n.bsdf(Base_Color=n.mix(foam, c, "#e4f1f0"), Roughness=.12, Alpha=.86, Specular_IOR_Level=.6, Normal=n.bump(flow, .5, .08))
-    m = mat("water", f); link("water", _plane(72, 92, -PAD, 76.5, -.42), m)
+    m = mat("water", f); link("water", _plane(72, 92, -PAD, 76.5, -.42), m); px, py, pa, pb = L.POND; link("pond", _plane(px - pa * 1.4, px + pa * 1.4, py - pb * 1.4, py + pb * 1.4, -.42), m)
     def g(n): k = n.noise(1, 7, .65, n.stretch(5, .3, .3)); return n.bsdf(Base_Color=n.mix(n.ramp(k, [(.36, 0.0), (.6, 1.0)]), "#6fb3c0", "#f6fbfb"), Roughness=.35, Normal=n.bump(k, .6, .1))
     xs = frange(76.7, 83.1, 46); prof = [(84, 7.75), (77.2, 7.6), (76.2, 7.3), (75.75, 6.2), (75.45, 4.0), (75.25, 1.5), (75.1, -.4)]; v = [(x, y + .35 * fbm(x * 1.7, z, 0, 3), z + .12 * fbm(x * 2, y, 2, 3)) for y, z in prof for x in xs]; k = len(xs); me = bpy.data.meshes.new("fall"); me.from_pydata(v, [], [(j * k + i, j * k + i + 1, (j + 1) * k + i + 1, (j + 1) * k + i) for j in range(len(prof) - 1) for i in range(k - 1)]); me.shade_smooth(); link("fall", me, mat("fall", g))
     def foam(n):
@@ -85,7 +90,7 @@ def ball(x, y, z, r, m, sz=1, rough=0, seed=0):
         if rough:
             for v in bm.verts: v.co *= 1 + rough * fbm(*(v.co * 1.3 + Vector((seed % 5 * 7, 0, 0))), 3)
         me = bpy.data.meshes.new("ball"); bm.to_mesh(me); bm.free(); me.shade_smooth() if not rough else None; me.materials.append(m); _ico[k] = me
-    o = bpy.data.objects.new("ball", _ico[k]); bpy.context.scene.collection.objects.link(o); o.location = (x, y, z); o.scale = (r, r, r * sz); o.rotation_euler = (0, 0, seed * 1.7); return o
+    o = bpy.data.objects.new("ball", _ico[k]); bpy.context.scene.collection.objects.link(o); o.location = (x, y, z); o.scale = (r, r, r * sz); o.rotation_euler = (0, 0, seed * 1.7); solids.disc(x, y, r * .85) if z + r * sz > solids.LOW and z - r * sz < solids.HIGH and r > .16 else None; return o
 
 # ------------------------------------------------------------------ leaves: thousands of small quads in one mesh, shared by every copy
 def cards(name, c, d, up, ln, wd, m):
@@ -122,7 +127,12 @@ def leaves(kind, k):
         m = leafy("pine%d" % k, PINE[k], .15)
     me = cards(kind + str(k), *[np.concatenate(q) for q in (C, D, U, LN, WD)], m); w = b.done()[0]; wm = w.data; bpy.data.objects.remove(w); _tree[kind, k] = (me, wm); return me, wm
 def put(me, x, y, z, s=1, a=0): o = bpy.data.objects.new(me.name, me); bpy.context.scene.collection.objects.link(o); o.location = (x, y, z); o.scale = (s, s, s); o.rotation_euler = (0, 0, a); return o
-def tree_(kind, x, y, k, i=0): z = at("h", x, y); s = .88 + .26 * ((i * 37 % 11) / 10); [put(m, x, y, z, s, i * 1.3) for m in leaves(kind, k)]
+def tree_(kind, x, y, k, i=0): z = at("h", x, y); s = .88 + .26 * ((i * 37 % 11) / 10); [put(m, x, y, z, s, i * 1.3) for m in leaves(kind, k)]; solids.disc(x, y, .26)
+def scatter(me, p):
+    """thousands of copies of one mesh: p = rows of x, y, z, size, turn. Each copy hangs on a little square that carries its place, size and turn"""
+    if not len(p): return
+    p = np.array(p, np.float32); n = len(p); a = p[:, 4:5] + np.array([[0, 1, 2, 3]]) * math.pi / 2 + math.pi / 4; r = p[:, 3:4] * math.sqrt(.5); v = np.stack([p[:, 0:1] + r * np.cos(a), p[:, 1:2] + r * np.sin(a), np.repeat(p[:, 2:3], 4, 1)], 2).reshape(-1, 3).astype(np.float32); q = bpy.data.meshes.new("spots"); q.vertices.add(n * 4); q.vertices.foreach_set("co", v.ravel()); q.loops.add(n * 4); q.loops.foreach_set("vertex_index", np.arange(n * 4, dtype=np.int32)); q.polygons.add(n); q.polygons.foreach_set("loop_start", np.arange(0, n * 4, 4, dtype=np.int32)); q.update(calc_edges=True)
+    o = link("spots", q); o.instance_type = "FACES"; o.use_instance_faces_scale = True; o.instance_faces_scale = 1; o.show_instancer_for_render = False; c = link("copy", me); c.parent = o
 def grass(x0, x1, y0, y1, dense=1.0, seed=5):
     """tufts of real blades, thinner where people walk; flowers; and the tall grass Aethermon hide in"""
     r = np.random.default_rng(seed); m = blade(); mt = leafy("tall", [(0, "#2f6a35"), (.5, "#4b8f41"), (1, "#8cb857")], .3); T = []
@@ -130,26 +140,42 @@ def grass(x0, x1, y0, y1, dense=1.0, seed=5):
         n = 95; c = np.concatenate([r.uniform(-.24, .24, (n, 2)), np.zeros((n, 1)) - .02], 1); T.append(cards("tuft", c, r.normal(0, .42, (n, 3)) * [1, 1, 0] + [0, 0, 1], r.normal(0, 1, (n, 3)), r.uniform(.06, .15, n), r.uniform(.007, .013, n), m))
     G = []
     for v in range(4): n = 85; c = np.concatenate([r.normal(0, .10, (n, 2)), np.zeros((n, 1))], 1); G.append(cards("tall", c, c * [3.4, 3.4, 0] + r.normal(0, .12, (n, 3)) + [0, 0, 1], r.normal(0, 1, (n, 3)), r.uniform(.45, .95, n), r.uniform(.016, .030, n), mt))
-    N = int((x1 - x0) * (y1 - y0) * 11 * dense); gy, gx = np.gradient(F["h"], 1 / Q); steep = np.hypot(gx, gy)
-    for x, y in zip(r.uniform(x0, x1, N), r.uniform(y0, y1, N)):
-        i, j = min(GW - 1, max(0, int((x + PAD) * Q))), min(GH - 1, max(0, int((y + PAD) * Q)))
-        if F["b"][j, i] > -.08 or F["t"][j, i] > r.uniform(-.7, .05) or F["r"][j, i] > -.4 or steep[j, i] > .8 or L_solid(x, y): continue
-        put(T[r.integers(6)], x, y, F["h"][j, i], r.uniform(.7, 1.25) * (1 + .12 * F["n1"][j, i]), r.uniform(0, 6))
-    for gx_, gy_, a, b in L.TALL_GRASS:
+    A = 160 * 96; N = int(A * 11 * dense); gy, gx = np.gradient(F["h"], 1 / Q); steep = np.hypot(gx, gy); P = [[] for _ in T + G]; X, Y, edge, size, turn, kind = r.uniform(-5, 155, N), r.uniform(-5, 91, N), r.uniform(-.95, .10, N), r.uniform(.7, 1.25, N), r.uniform(0, 6, N), r.integers(0, 6, N); here = (X > x0) & (X < x1) & (Y > y0) & (Y < y1)
+    for q in np.flatnonzero(here):
+        x, y = X[q], Y[q]; i, j = int((x + PAD) * Q), int((y + PAD) * Q); t = F["t"][j, i]; mid = t > 1.42 and F["n2"][j, i] > .1 and q % 3 == 0       # the strip between the ruts stays green in places
+        if F["b"][j, i] > -.08 or (t > edge[q] * 1.3 + .1 and not mid) or F["r"][j, i] > -.4 or steep[j, i] > .8 or L_solid(x, y): continue
+        P[kind[q]].append((x, y, F["h"][j, i], size[q] * (1 + .12 * F["n1"][j, i]) * (1 if t < -.9 else .72), turn[q]))
+    for k, (gx_, gy_, a, b) in enumerate(L.TALL_GRASS):
         if gx_ + a < x0 or gx_ - a > x1 or gy_ + b < y0 or gy_ - b > y1: continue
-        for _ in range(int(a * b * 34)):
-            t = r.uniform(0, math.tau); q = math.sqrt(r.random()) * (1 + .20 * math.sin(3 * t + gx_) + .13 * math.sin(5 * t + gy_)); x, y = gx_ + a * q * math.cos(t), gy_ + b * q * math.sin(t)
-            if at("t", x, y) < -.3 and at("v", x, y) > .5 and at("m", x, y) < -.4: put(G[r.integers(4)], x, y, at("h", x, y), r.uniform(.75, 1.2), t * 9)
+        r = np.random.default_rng(90 + k)
+        for q in range(int(a * b * 34)):
+            t = r.uniform(0, math.tau); d = math.sqrt(r.random()); d *= 1 + .20 * math.sin(3 * t + gx_) + .13 * math.sin(5 * t + gy_); x, y = gx_ + a * d * math.cos(t), gy_ + b * d * math.sin(t); s, v = r.uniform(.75, 1.2), r.integers(4)
+            if tall_ok(x, y): P[6 + v].append((x, y, at("h", x, y), s, t * 9))
+    [scatter(m_, p_) for m_, p_ in zip(T + G, P)]
+def tall_ok(x, y): return at("t", x, y) < 1.25 and at("v", x, y) > .5 and at("m", x, y) < -.4 and at("r", x, y) < -.6 and at("b", x, y) < -.2
+def tall_mask(x, y):
+    """is this point of the map in the tall grass? The same wavy outline the blades are planted in"""
+    for gx_, gy_, a, b in L.TALL_GRASS:
+        u, v = (x - gx_) / a, (y - gy_) / b; t = math.atan2(v, u)
+        if math.hypot(u, v) < 1 + .20 * math.sin(3 * t + gx_) + .13 * math.sin(5 * t + gy_) and tall_ok(x, y): return True
+    return False
 def blade(): return leafy("blade", [(0, "#46632a"), (.5, "#66823a"), (1, "#98a058")], .3)
 def L_solid(x, y):
+    if abs(x - L.CAVE[0] - 4.6) < 1.9 and abs(y - L.CAVE[1] + 4.6) < 1.4: return True          # the open square of the dig
     for hx, fy, w, d, *_ in L.HOUSES.values():
         if abs(x - hx) < w / 2 and fy < y < fy + d: return True
-    return abs(x - L.LAB[0]) < L.LAB[2] / 2 and L.LAB[1] < y < L.LAB[1] + L.LAB[3] or -5.4 < x - L.LAB[0] < 1.4 and L.LAB[1] - 3.7 < y <= L.LAB[1]
+    return abs(x - L.LAB[0]) < L.LAB[2] / 2 and L.LAB[1] < y < L.LAB[1] + L.LAB[3] or abs(x - L.LAB[0]) < 2.95 and L.LAB[1] - 2.55 < y <= L.LAB[1]
 def rocks(x0, x1, y0, y1, seed=9):
     """fallen stones at the foot of the walls and along the river"""
     r = random.Random(seed); m = mat("boulder", lambda n: n.bsdf(Base_Color=n.mix(n.ramp(n.noise(1.5, 8, .65), [(.35, 0.0), (.7, 1.0)]), "#a9714a", "#6a4029"), Roughness=.92, Normal=n.bump(n.noise(5, 8), .6, .05))); g = mat("riverstone", lambda n: n.bsdf(Base_Color=n.mix(n.noise(2, 7), "#a39a8b", "#5c564e"), Roughness=.8, Normal=n.bump(n.noise(6, 7), .4, .03)))
-    for _ in range(int((x1 - x0) * (y1 - y0) * 5)):
-        x, y = r.uniform(x0, x1), r.uniform(y0, y1); v, k, w = at("v", x, y), at("m", x, y), at("r", x, y)
-        if at("b", x, y) > -.5 or at("t", x, y) > -.1: continue
+    for q in range(160 * 96 * 5):
+        r = random.Random(seed * 1000003 + q); x, y = r.uniform(-5, 155), r.uniform(-5, 91)
+        if not (x0 < x < x1 and y0 < y < y1): continue
+        t = at("t", x, y)
+        if t > -.25:
+            if r.random() < (.30 if t < .5 else .10): s = .025 + .10 * r.random() ** 3; ball(x, y, at("h", x, y) + s * .12, s, (g, m)[r.random() < .4], .6, .35, r.randrange(99))
+            continue
+        v, k, w = at("v", x, y), at("m", x, y), at("r", x, y)
+        if at("b", x, y) > -.5 or L.GATE[1] - 1 < y < L.GATE[1] + 1 and abs(x - L.GATE[0]) < 4.8: continue
         if (0 < v < 1.1 or -1.1 < k < 0) and r.random() < .55: s = .08 + .5 * r.random() ** 4; ball(x, y, at("h", x, y) + s * .2, s, m, .75, .45, r.randrange(99))
         elif -.7 < w < .35 and r.random() < .6: s = .07 + .3 * r.random() ** 3; ball(x, y, at("h", x, y) + s * .3, s, g, .65, .3, r.randrange(99))

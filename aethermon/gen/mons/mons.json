@@ -1,0 +1,279 @@
+{
+ "types": [
+  "nature",
+  "fire",
+  "water",
+  "plain"
+ ],
+ "chart": {
+  "nature": {
+   "water": 1.5,
+   "fire": 0.67,
+   "nature": 0.67
+  },
+  "fire": {
+   "nature": 1.5,
+   "water": 0.67,
+   "fire": 0.67
+  },
+  "water": {
+   "fire": 1.5,
+   "nature": 0.67,
+   "water": 0.67
+  }
+ },
+ "chart_note": "chart[type of the move][type of the target]; a pair that is not listed is 1",
+ "mons": {
+  "fiddlamb": {
+   "name": "Fiddlamb",
+   "type": "nature",
+   "line": "A stubborn lamb in a coat of moss. One of its fern horns has opened. It is still waiting for the other.",
+   "hp": 23,
+   "atk": 11,
+   "def": 11,
+   "spd": 7,
+   "moves": [
+    {
+     "name": "Butt In",
+     "type": "plain",
+     "power": 40,
+     "accuracy": 100,
+     "uses": 30,
+     "effect": null,
+     "fx": "bump",
+     "text": "Lowers its head and goes straight through."
+    },
+    {
+     "name": "Frond Lash",
+     "type": "nature",
+     "power": 45,
+     "accuracy": 95,
+     "uses": 20,
+     "effect": null,
+     "fx": "frond",
+     "text": "Whips its open horn at the foe."
+    },
+    {
+     "name": "Dig In",
+     "type": "plain",
+     "power": 0,
+     "accuracy": 100,
+     "uses": 20,
+     "effect": {
+      "who": "self",
+      "stat": "def",
+      "by": 1
+     },
+     "fx": "up",
+     "text": "Plants all four hooves. Its defence rises."
+    },
+    {
+     "name": "Root Trip",
+     "type": "nature",
+     "power": 25,
+     "accuracy": 100,
+     "uses": 15,
+     "effect": {
+      "who": "foe",
+      "stat": "spd",
+      "by": -1
+     },
+     "fx": "root",
+     "text": "A root at the ankle. The foe gets slower."
+    }
+   ]
+  },
+  "quindle": {
+   "name": "Quindle",
+   "type": "fire",
+   "line": "Its quills are matches. It always keeps one lit, and never says what happened to the burnt one.",
+   "hp": 21,
+   "atk": 12,
+   "def": 10,
+   "spd": 11,
+   "moves": [
+    {
+     "name": "Stick Jab",
+     "type": "plain",
+     "power": 40,
+     "accuracy": 100,
+     "uses": 30,
+     "effect": null,
+     "fx": "bump",
+     "text": "Pokes the foe with the blunt end."
+    },
+    {
+     "name": "Struck Match",
+     "type": "fire",
+     "power": 45,
+     "accuracy": 95,
+     "uses": 20,
+     "effect": null,
+     "fx": "match",
+     "text": "Draws a match across the foe."
+    },
+    {
+     "name": "Sly Look",
+     "type": "plain",
+     "power": 0,
+     "accuracy": 100,
+     "uses": 20,
+     "effect": {
+      "who": "foe",
+      "stat": "def",
+      "by": -1
+     },
+     "fx": "down",
+     "text": "A look that unsettles. The foe's defence falls."
+    },
+    {
+     "name": "Whole Box",
+     "type": "fire",
+     "power": 75,
+     "accuracy": 70,
+     "uses": 5,
+     "effect": null,
+     "fx": "blaze",
+     "text": "Every match at once. Strong, but it often misses."
+    }
+   ]
+  },
+  "skiffin": {
+   "name": "Skiffin",
+   "type": "water",
+   "line": "It hoists the sail on its back for every puddle, and gives orders to whoever is near.",
+   "hp": 23,
+   "atk": 11,
+   "def": 11,
+   "spd": 9,
+   "moves": [
+    {
+     "name": "Tail Slap",
+     "type": "plain",
+     "power": 40,
+     "accuracy": 100,
+     "uses": 30,
+     "effect": null,
+     "fx": "bump",
+     "text": "One wet slap."
+    },
+    {
+     "name": "Squall",
+     "type": "water",
+     "power": 45,
+     "accuracy": 95,
+     "uses": 20,
+     "effect": null,
+     "fx": "squall",
+     "text": "A short, hard shower from the side."
+    },
+    {
+     "name": "Full Sail",
+     "type": "plain",
+     "power": 0,
+     "accuracy": 100,
+     "uses": 20,
+     "effect": {
+      "who": "self",
+      "stat": "atk",
+      "by": 1
+     },
+     "fx": "up",
+     "text": "Hoists everything it has. Its attack rises."
+    },
+    {
+     "name": "Mudball",
+     "type": "water",
+     "power": 25,
+     "accuracy": 100,
+     "uses": 15,
+     "effect": {
+      "who": "foe",
+      "stat": "atk",
+      "by": -1
+     },
+     "fx": "mud",
+     "text": "Mud in the eyes. The foe's attack falls."
+    }
+   ]
+  },
+  "jerby": {
+   "name": "Jerby",
+   "type": "plain",
+   "line": "A jerboa that treats every meeting as a race, and waves its own flag at the finish.",
+   "hp": 22,
+   "atk": 10,
+   "def": 11,
+   "spd": 10,
+   "moves": [
+    {
+     "name": "Long Kick",
+     "type": "plain",
+     "power": 40,
+     "accuracy": 100,
+     "uses": 30,
+     "effect": null,
+     "fx": "bump",
+     "text": "Two long legs, one short kick."
+    },
+    {
+     "name": "Flying Start",
+     "type": "plain",
+     "power": 25,
+     "accuracy": 100,
+     "uses": 20,
+     "effect": {
+      "who": "self",
+      "stat": "spd",
+      "by": 1
+     },
+     "fx": "dash",
+     "text": "Off before the signal. Its speed rises."
+    },
+    {
+     "name": "Flag Down",
+     "type": "plain",
+     "power": 0,
+     "accuracy": 100,
+     "uses": 20,
+     "effect": {
+      "who": "foe",
+      "stat": "atk",
+      "by": -1
+     },
+     "fx": "down",
+     "text": "Waves its flag in the foe's face. The foe's attack falls."
+    },
+    {
+     "name": "Last Lap",
+     "type": "plain",
+     "power": 60,
+     "accuracy": 70,
+     "uses": 8,
+     "effect": null,
+     "fx": "dash",
+     "text": "Everything it has left. It can miss."
+    }
+   ]
+  }
+ },
+ "duel": {
+  "player": [
+   "fiddlamb",
+   "quindle",
+   "skiffin"
+  ],
+  "foe": "jerby",
+  "level": 5
+ },
+ "formula": {
+  "damage": "floor((floor((level * 2 / 5 + 2) * power * atk / def / 50) + 2) * chart * random(85..100) / 100 * own * lucky), at least 1",
+  "own": 1.25,
+  "own_note": "when the move's type is the attacker's type, otherwise 1",
+  "lucky": 1.5,
+  "lucky_chance": "1 in 16",
+  "stage": "atk, def and spd count (2 + n) / 2 when they went up n times, 2 / (2 - n) when n is below 0; n stays within -4 and 4 and starts at 0 in every battle",
+  "effect": "who changes (self / foe), which number, and by how many steps. On a move that also hits, only when it hits",
+  "order": "the higher spd first, a tie by chance; who has fainted does not act"
+ }
+}

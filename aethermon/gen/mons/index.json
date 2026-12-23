@@ -1,0 +1,990 @@
+{
+ "ball_0": {
+  "file": "ball_0.webp",
+  "w": 55.0,
+  "h": 89.0,
+  "ax": 27.5,
+  "ay": 51.0
+ },
+ "ball_1": {
+  "file": "ball_1.webp",
+  "w": 63.0,
+  "h": 90.0,
+  "ax": 31.5,
+  "ay": 51.0
+ },
+ "ball_2": {
+  "file": "ball_2.webp",
+  "w": 69.0,
+  "h": 91.0,
+  "ax": 34.5,
+  "ay": 51.0
+ },
+ "ball_3": {
+  "file": "ball_3.webp",
+  "w": 73.0,
+  "h": 91.5,
+  "ax": 36.5,
+  "ay": 51.0
+ },
+ "ball_4": {
+  "file": "ball_4.webp",
+  "w": 75.0,
+  "h": 91.5,
+  "ax": 37.5,
+  "ay": 51.0
+ },
+ "ball_5": {
+  "file": "ball_5.webp",
+  "w": 73.0,
+  "h": 91.5,
+  "ax": 36.5,
+  "ay": 51.0
+ },
+ "ball_6": {
+  "file": "ball_6.webp",
+  "w": 69.0,
+  "h": 91.0,
+  "ax": 34.5,
+  "ay": 51.0
+ },
+ "ball_7": {
+  "file": "ball_7.webp",
+  "w": 63.0,
+  "h": 90.0,
+  "ax": 31.5,
+  "ay": 51.0
+ },
+ "battle_lab": {
+  "file": "battle_lab.webp",
+  "w": 960,
+  "h": 540,
+  "ax": 480,
+  "ay": 270,
+  "own": [
+   232.0,
+   495.3
+  ],
+  "foe": [
+   695.6,
+   340.2
+  ]
+ },
+ "card_dex": {
+  "file": "card_dex.webp",
+  "w": 224.0,
+  "h": 155.0,
+  "ax": 112.0,
+  "ay": 72.0
+ },
+ "fiddlamb_back_0": {
+  "file": "fiddlamb_back_0.webp",
+  "w": 201.11,
+  "h": 252.2,
+  "ax": 95.06,
+  "ay": 226.61
+ },
+ "fiddlamb_back_1": {
+  "file": "fiddlamb_back_1.webp",
+  "w": 200.47,
+  "h": 254.14,
+  "ax": 95.06,
+  "ay": 228.55
+ },
+ "fiddlamb_back_2": {
+  "file": "fiddlamb_back_2.webp",
+  "w": 199.82,
+  "h": 255.43,
+  "ax": 95.06,
+  "ay": 229.84
+ },
+ "fiddlamb_back_3": {
+  "file": "fiddlamb_back_3.webp",
+  "w": 199.82,
+  "h": 254.79,
+  "ax": 95.06,
+  "ay": 229.2
+ },
+ "fiddlamb_back_4": {
+  "file": "fiddlamb_back_4.webp",
+  "w": 199.82,
+  "h": 252.2,
+  "ax": 95.06,
+  "ay": 226.61
+ },
+ "fiddlamb_back_5": {
+  "file": "fiddlamb_back_5.webp",
+  "w": 200.47,
+  "h": 249.61,
+  "ax": 95.06,
+  "ay": 224.02
+ },
+ "fiddlamb_back_6": {
+  "file": "fiddlamb_back_6.webp",
+  "w": 201.11,
+  "h": 248.32,
+  "ax": 95.06,
+  "ay": 222.73
+ },
+ "fiddlamb_back_7": {
+  "file": "fiddlamb_back_7.webp",
+  "w": 201.11,
+  "h": 249.61,
+  "ax": 95.06,
+  "ay": 224.02
+ },
+ "fiddlamb_front_0": {
+  "file": "fiddlamb_front_0.webp",
+  "w": 142.56,
+  "h": 178.56,
+  "ax": 72.48,
+  "ay": 159.91
+ },
+ "fiddlamb_front_1": {
+  "file": "fiddlamb_front_1.webp",
+  "w": 142.08,
+  "h": 180.48,
+  "ax": 72.0,
+  "ay": 161.83
+ },
+ "fiddlamb_front_2": {
+  "file": "fiddlamb_front_2.webp",
+  "w": 142.08,
+  "h": 181.92,
+  "ax": 72.0,
+  "ay": 163.27
+ },
+ "fiddlamb_front_3": {
+  "file": "fiddlamb_front_3.webp",
+  "w": 141.6,
+  "h": 181.92,
+  "ax": 71.52,
+  "ay": 163.27
+ },
+ "fiddlamb_front_4": {
+  "file": "fiddlamb_front_4.webp",
+  "w": 141.6,
+  "h": 180.48,
+  "ax": 71.52,
+  "ay": 161.83
+ },
+ "fiddlamb_front_5": {
+  "file": "fiddlamb_front_5.webp",
+  "w": 141.6,
+  "h": 178.56,
+  "ax": 71.52,
+  "ay": 159.91
+ },
+ "fiddlamb_front_6": {
+  "file": "fiddlamb_front_6.webp",
+  "w": 141.6,
+  "h": 177.12,
+  "ax": 71.52,
+  "ay": 158.47
+ },
+ "fiddlamb_front_7": {
+  "file": "fiddlamb_front_7.webp",
+  "w": 142.08,
+  "h": 177.12,
+  "ax": 72.0,
+  "ay": 158.47
+ },
+ "fiddlamb_pick": {
+  "file": "fiddlamb_pick.webp",
+  "w": 150.88,
+  "h": 195.04,
+  "ax": 74.98,
+  "ay": 174.39
+ },
+ "fx_blaze_0": {
+  "file": "fx_blaze_0.webp",
+  "w": 35.2,
+  "h": 40.8,
+  "ax": 20.0,
+  "ay": -10.4
+ },
+ "fx_blaze_1": {
+  "file": "fx_blaze_1.webp",
+  "w": 86.4,
+  "h": 104.0,
+  "ax": 41.6,
+  "ay": 48.0
+ },
+ "fx_blaze_2": {
+  "file": "fx_blaze_2.webp",
+  "w": 104.8,
+  "h": 108.8,
+  "ax": 50.4,
+  "ay": 52.8
+ },
+ "fx_blaze_3": {
+  "file": "fx_blaze_3.webp",
+  "w": 107.2,
+  "h": 108.8,
+  "ax": 49.6,
+  "ay": 52.8
+ },
+ "fx_blaze_4": {
+  "file": "fx_blaze_4.webp",
+  "w": 107.2,
+  "h": 108.8,
+  "ax": 49.6,
+  "ay": 52.8
+ },
+ "fx_blaze_5": {
+  "file": "fx_blaze_5.webp",
+  "w": 95.2,
+  "h": 59.2,
+  "ax": 44.8,
+  "ay": 6.4
+ },
+ "fx_bump_0": {
+  "file": "fx_bump_0.webp",
+  "w": 51.2,
+  "h": 55.2,
+  "ax": 25.6,
+  "ay": 28.8
+ },
+ "fx_bump_1": {
+  "file": "fx_bump_1.webp",
+  "w": 104.8,
+  "h": 108.8,
+  "ax": 51.2,
+  "ay": 57.6
+ },
+ "fx_bump_2": {
+  "file": "fx_bump_2.webp",
+  "w": 128.0,
+  "h": 133.6,
+  "ax": 63.2,
+  "ay": 70.4
+ },
+ "fx_bump_3": {
+  "file": "fx_bump_3.webp",
+  "w": 131.2,
+  "h": 136.0,
+  "ax": 64.0,
+  "ay": 72.0
+ },
+ "fx_bump_4": {
+  "file": "fx_bump_4.webp",
+  "w": 131.2,
+  "h": 136.0,
+  "ax": 64.0,
+  "ay": 72.0
+ },
+ "fx_bump_5": {
+  "file": "fx_bump_5.webp",
+  "w": 131.2,
+  "h": 136.0,
+  "ax": 64.0,
+  "ay": 72.0
+ },
+ "fx_dash_0": {
+  "file": "fx_dash_0.webp",
+  "w": 63.2,
+  "h": 68.8,
+  "ax": 55.2,
+  "ay": 36.0
+ },
+ "fx_dash_1": {
+  "file": "fx_dash_1.webp",
+  "w": 87.2,
+  "h": 68.8,
+  "ax": 55.2,
+  "ay": 36.0
+ },
+ "fx_dash_2": {
+  "file": "fx_dash_2.webp",
+  "w": 83.2,
+  "h": 68.8,
+  "ax": 35.2,
+  "ay": 36.0
+ },
+ "fx_dash_3": {
+  "file": "fx_dash_3.webp",
+  "w": 66.4,
+  "h": 68.8,
+  "ax": 9.6,
+  "ay": 36.0
+ },
+ "fx_dash_4": {
+  "file": "fx_dash_4.webp",
+  "w": 52.8,
+  "h": 68.8,
+  "ax": -5.6,
+  "ay": 36.0
+ },
+ "fx_dash_5": {
+  "file": "fx_dash_5.webp",
+  "w": 40.0,
+  "h": 68.8,
+  "ax": -17.6,
+  "ay": 36.0
+ },
+ "fx_down_0": {
+  "file": "fx_down_0.webp",
+  "w": 76.0,
+  "h": 43.2,
+  "ax": 31.2,
+  "ay": 48.0
+ },
+ "fx_down_1": {
+  "file": "fx_down_1.webp",
+  "w": 117.6,
+  "h": 57.6,
+  "ax": 56.0,
+  "ay": 43.2
+ },
+ "fx_down_2": {
+  "file": "fx_down_2.webp",
+  "w": 123.2,
+  "h": 51.2,
+  "ax": 61.6,
+  "ay": 24.8
+ },
+ "fx_down_3": {
+  "file": "fx_down_3.webp",
+  "w": 123.2,
+  "h": 43.2,
+  "ax": 61.6,
+  "ay": 10.4
+ },
+ "fx_down_4": {
+  "file": "fx_down_4.webp",
+  "w": 118.4,
+  "h": 36.0,
+  "ax": 61.6,
+  "ay": 1.6
+ },
+ "fx_down_5": {
+  "file": "fx_down_5.webp",
+  "w": 36.0,
+  "h": 28.0,
+  "ax": 48.0,
+  "ay": -7.2
+ },
+ "fx_frond_0": {
+  "file": "fx_frond_0.webp",
+  "w": 42.4,
+  "h": 46.4,
+  "ax": 47.2,
+  "ay": 57.6
+ },
+ "fx_frond_1": {
+  "file": "fx_frond_1.webp",
+  "w": 95.2,
+  "h": 42.4,
+  "ax": 44.8,
+  "ay": 53.6
+ },
+ "fx_frond_2": {
+  "file": "fx_frond_2.webp",
+  "w": 104.8,
+  "h": 59.2,
+  "ax": 35.2,
+  "ay": 48.8
+ },
+ "fx_frond_3": {
+  "file": "fx_frond_3.webp",
+  "w": 71.2,
+  "h": 75.2,
+  "ax": 5.6,
+  "ay": 43.2
+ },
+ "fx_frond_4": {
+  "file": "fx_frond_4.webp",
+  "w": 38.4,
+  "h": 65.6,
+  "ax": -23.2,
+  "ay": 24.8
+ },
+ "fx_frond_5": {
+  "file": "fx_frond_5.webp",
+  "w": 33.6,
+  "h": 31.2,
+  "ax": -20.0,
+  "ay": -9.6
+ },
+ "fx_match_0": {
+  "file": "fx_match_0.webp",
+  "w": 49.6,
+  "h": 37.6,
+  "ax": 57.6,
+  "ay": -1.6
+ },
+ "fx_match_1": {
+  "file": "fx_match_1.webp",
+  "w": 86.4,
+  "h": 80.8,
+  "ax": 54.4,
+  "ay": 21.6
+ },
+ "fx_match_2": {
+  "file": "fx_match_2.webp",
+  "w": 100.8,
+  "h": 96.8,
+  "ax": 52.8,
+  "ay": 30.4
+ },
+ "fx_match_3": {
+  "file": "fx_match_3.webp",
+  "w": 20.0,
+  "h": 40.8,
+  "ax": 9.6,
+  "ay": -7.2
+ },
+ "fx_match_4": {
+  "file": "fx_match_4.webp",
+  "w": 44.0,
+  "h": 97.6,
+  "ax": 19.2,
+  "ay": 44.8
+ },
+ "fx_match_5": {
+  "file": "fx_match_5.webp",
+  "w": 24.0,
+  "h": 50.4,
+  "ax": 12.0,
+  "ay": 1.6
+ },
+ "fx_mud_0": {
+  "file": "fx_mud_0.webp",
+  "w": 79.2,
+  "h": 79.2,
+  "ax": 40.8,
+  "ay": 40.0
+ },
+ "fx_mud_1": {
+  "file": "fx_mud_1.webp",
+  "w": 104.8,
+  "h": 105.6,
+  "ax": 53.6,
+  "ay": 51.2
+ },
+ "fx_mud_2": {
+  "file": "fx_mud_2.webp",
+  "w": 123.2,
+  "h": 123.2,
+  "ax": 63.2,
+  "ay": 55.2
+ },
+ "fx_mud_3": {
+  "file": "fx_mud_3.webp",
+  "w": 132.8,
+  "h": 128.0,
+  "ax": 68.0,
+  "ay": 53.6
+ },
+ "fx_mud_4": {
+  "file": "fx_mud_4.webp",
+  "w": 136.0,
+  "h": 101.6,
+  "ax": 69.6,
+  "ay": 46.4
+ },
+ "fx_mud_5": {
+  "file": "fx_mud_5.webp",
+  "w": 134.4,
+  "h": 96.0,
+  "ax": 69.6,
+  "ay": 35.2
+ },
+ "fx_root_0": {
+  "file": "fx_root_0.webp",
+  "w": 122.4,
+  "h": 68.0,
+  "ax": 60.8,
+  "ay": 16.0
+ },
+ "fx_root_1": {
+  "file": "fx_root_1.webp",
+  "w": 124.0,
+  "h": 103.2,
+  "ax": 61.6,
+  "ay": 51.2
+ },
+ "fx_root_2": {
+  "file": "fx_root_2.webp",
+  "w": 124.0,
+  "h": 104.0,
+  "ax": 61.6,
+  "ay": 52.0
+ },
+ "fx_root_3": {
+  "file": "fx_root_3.webp",
+  "w": 124.0,
+  "h": 104.0,
+  "ax": 61.6,
+  "ay": 52.0
+ },
+ "fx_root_4": {
+  "file": "fx_root_4.webp",
+  "w": 124.0,
+  "h": 101.6,
+  "ax": 61.6,
+  "ay": 49.6
+ },
+ "fx_root_5": {
+  "file": "fx_root_5.webp",
+  "w": 122.4,
+  "h": 46.4,
+  "ax": 60.8,
+  "ay": -5.6
+ },
+ "fx_squall_0": {
+  "file": "fx_squall_0.webp",
+  "w": 96.0,
+  "h": 32.8,
+  "ax": 21.6,
+  "ay": 74.4
+ },
+ "fx_squall_1": {
+  "file": "fx_squall_1.webp",
+  "w": 113.6,
+  "h": 121.6,
+  "ax": 40.8,
+  "ay": 74.4
+ },
+ "fx_squall_2": {
+  "file": "fx_squall_2.webp",
+  "w": 112.0,
+  "h": 121.6,
+  "ax": 46.4,
+  "ay": 74.4
+ },
+ "fx_squall_3": {
+  "file": "fx_squall_3.webp",
+  "w": 104.0,
+  "h": 100.0,
+  "ax": 52.0,
+  "ay": 52.8
+ },
+ "fx_squall_4": {
+  "file": "fx_squall_4.webp",
+  "w": 111.2,
+  "h": 64.0,
+  "ax": 58.4,
+  "ay": 17.6
+ },
+ "fx_squall_5": {
+  "file": "fx_squall_5.webp",
+  "w": 101.6,
+  "h": 29.6,
+  "ax": 42.4,
+  "ay": -16.0
+ },
+ "fx_up_0": {
+  "file": "fx_up_0.webp",
+  "w": 76.0,
+  "h": 43.2,
+  "ax": 31.2,
+  "ay": -4.8
+ },
+ "fx_up_1": {
+  "file": "fx_up_1.webp",
+  "w": 117.6,
+  "h": 56.8,
+  "ax": 56.0,
+  "ay": 13.6
+ },
+ "fx_up_2": {
+  "file": "fx_up_2.webp",
+  "w": 123.2,
+  "h": 51.2,
+  "ax": 61.6,
+  "ay": 26.4
+ },
+ "fx_up_3": {
+  "file": "fx_up_3.webp",
+  "w": 123.2,
+  "h": 43.2,
+  "ax": 61.6,
+  "ay": 32.8
+ },
+ "fx_up_4": {
+  "file": "fx_up_4.webp",
+  "w": 118.4,
+  "h": 36.0,
+  "ax": 61.6,
+  "ay": 34.4
+ },
+ "fx_up_5": {
+  "file": "fx_up_5.webp",
+  "w": 36.8,
+  "h": 28.0,
+  "ax": 48.8,
+  "ay": 35.2
+ },
+ "jerby_back_0": {
+  "file": "jerby_back_0.webp",
+  "w": 251.33,
+  "h": 244.67,
+  "ax": 160.0,
+  "ay": 222.37
+ },
+ "jerby_back_1": {
+  "file": "jerby_back_0.webp",
+  "w": 251.33,
+  "h": 244.67,
+  "ax": 160.0,
+  "ay": 222.37
+ },
+ "jerby_back_2": {
+  "file": "jerby_back_0.webp",
+  "w": 251.33,
+  "h": 244.67,
+  "ax": 160.0,
+  "ay": 222.37
+ },
+ "jerby_back_3": {
+  "file": "jerby_back_0.webp",
+  "w": 251.33,
+  "h": 244.67,
+  "ax": 160.0,
+  "ay": 222.37
+ },
+ "jerby_back_4": {
+  "file": "jerby_back_0.webp",
+  "w": 251.33,
+  "h": 244.67,
+  "ax": 160.0,
+  "ay": 222.37
+ },
+ "jerby_back_5": {
+  "file": "jerby_back_0.webp",
+  "w": 251.33,
+  "h": 244.67,
+  "ax": 160.0,
+  "ay": 222.37
+ },
+ "jerby_back_6": {
+  "file": "jerby_back_0.webp",
+  "w": 251.33,
+  "h": 244.67,
+  "ax": 160.0,
+  "ay": 222.37
+ },
+ "jerby_back_7": {
+  "file": "jerby_back_0.webp",
+  "w": 251.33,
+  "h": 244.67,
+  "ax": 160.0,
+  "ay": 222.37
+ },
+ "jerby_front_0": {
+  "file": "jerby_front_0.webp",
+  "w": 152.72,
+  "h": 183.08,
+  "ax": 59.8,
+  "ay": 167.1
+ },
+ "jerby_front_1": {
+  "file": "jerby_front_1.webp",
+  "w": 149.5,
+  "h": 183.08,
+  "ax": 59.8,
+  "ay": 167.1
+ },
+ "jerby_front_2": {
+  "file": "jerby_front_2.webp",
+  "w": 149.96,
+  "h": 182.62,
+  "ax": 59.8,
+  "ay": 166.64
+ },
+ "jerby_front_3": {
+  "file": "jerby_front_3.webp",
+  "w": 153.64,
+  "h": 181.7,
+  "ax": 59.8,
+  "ay": 165.72
+ },
+ "jerby_front_4": {
+  "file": "jerby_front_4.webp",
+  "w": 158.7,
+  "h": 181.24,
+  "ax": 59.8,
+  "ay": 165.26
+ },
+ "jerby_front_5": {
+  "file": "jerby_front_5.webp",
+  "w": 161.92,
+  "h": 181.24,
+  "ax": 59.8,
+  "ay": 165.26
+ },
+ "jerby_front_6": {
+  "file": "jerby_front_6.webp",
+  "w": 161.46,
+  "h": 181.7,
+  "ax": 59.8,
+  "ay": 165.72
+ },
+ "jerby_front_7": {
+  "file": "jerby_front_7.webp",
+  "w": 157.32,
+  "h": 182.62,
+  "ax": 59.8,
+  "ay": 166.64
+ },
+ "jerby_pick": {
+  "file": "jerby_pick.webp",
+  "w": 144.88,
+  "h": 212.8,
+  "ax": 72.67,
+  "ay": 193.49
+ },
+ "keepsake": {
+  "file": "keepsake.webp",
+  "w": 241.5,
+  "h": 210.0,
+  "ax": 118.0,
+  "ay": 113.0
+ },
+ "quindle_back_0": {
+  "file": "quindle_back_0.webp",
+  "w": 190.67,
+  "h": 262.83,
+  "ax": 109.12,
+  "ay": 239.67
+ },
+ "quindle_back_1": {
+  "file": "quindle_back_1.webp",
+  "w": 191.84,
+  "h": 266.35,
+  "ax": 110.29,
+  "ay": 243.19
+ },
+ "quindle_back_2": {
+  "file": "quindle_back_2.webp",
+  "w": 191.84,
+  "h": 264.59,
+  "ax": 110.29,
+  "ay": 241.43
+ },
+ "quindle_back_3": {
+  "file": "quindle_back_3.webp",
+  "w": 192.43,
+  "h": 261.65,
+  "ax": 110.88,
+  "ay": 238.5
+ },
+ "quindle_back_4": {
+  "file": "quindle_back_4.webp",
+  "w": 192.43,
+  "h": 263.41,
+  "ax": 110.88,
+  "ay": 240.26
+ },
+ "quindle_back_5": {
+  "file": "quindle_back_5.webp",
+  "w": 191.84,
+  "h": 265.17,
+  "ax": 110.29,
+  "ay": 242.02
+ },
+ "quindle_back_6": {
+  "file": "quindle_back_6.webp",
+  "w": 191.25,
+  "h": 261.65,
+  "ax": 109.71,
+  "ay": 238.5
+ },
+ "quindle_back_7": {
+  "file": "quindle_back_7.webp",
+  "w": 190.67,
+  "h": 259.31,
+  "ax": 109.12,
+  "ay": 236.15
+ },
+ "quindle_front_0": {
+  "file": "quindle_front_0.webp",
+  "w": 141.47,
+  "h": 192.21,
+  "ax": 61.06,
+  "ay": 176.97
+ },
+ "quindle_front_1": {
+  "file": "quindle_front_1.webp",
+  "w": 141.9,
+  "h": 195.22,
+  "ax": 61.06,
+  "ay": 179.98
+ },
+ "quindle_front_2": {
+  "file": "quindle_front_2.webp",
+  "w": 142.33,
+  "h": 194.36,
+  "ax": 61.06,
+  "ay": 179.12
+ },
+ "quindle_front_3": {
+  "file": "quindle_front_3.webp",
+  "w": 142.33,
+  "h": 192.64,
+  "ax": 61.06,
+  "ay": 177.4
+ },
+ "quindle_front_4": {
+  "file": "quindle_front_4.webp",
+  "w": 142.33,
+  "h": 193.93,
+  "ax": 61.06,
+  "ay": 178.69
+ },
+ "quindle_front_5": {
+  "file": "quindle_front_5.webp",
+  "w": 141.9,
+  "h": 194.79,
+  "ax": 61.06,
+  "ay": 179.55
+ },
+ "quindle_front_6": {
+  "file": "quindle_front_6.webp",
+  "w": 141.47,
+  "h": 192.21,
+  "ax": 61.06,
+  "ay": 176.97
+ },
+ "quindle_front_7": {
+  "file": "quindle_front_7.webp",
+  "w": 141.47,
+  "h": 190.06,
+  "ax": 61.06,
+  "ay": 174.82
+ },
+ "quindle_pick": {
+  "file": "quindle_pick.webp",
+  "w": 149.52,
+  "h": 210.84,
+  "ax": 66.36,
+  "ay": 193.34
+ },
+ "skiffin_back_0": {
+  "file": "skiffin_back_0.webp",
+  "w": 279.3,
+  "h": 203.3,
+  "ax": 152.64,
+  "ay": 183.46
+ },
+ "skiffin_back_1": {
+  "file": "skiffin_back_1.webp",
+  "w": 277.4,
+  "h": 204.56,
+  "ax": 150.74,
+  "ay": 184.1
+ },
+ "skiffin_back_2": {
+  "file": "skiffin_back_2.webp",
+  "w": 278.04,
+  "h": 205.84,
+  "ax": 151.36,
+  "ay": 185.36
+ },
+ "skiffin_back_3": {
+  "file": "skiffin_back_3.webp",
+  "w": 281.84,
+  "h": 204.56,
+  "ax": 155.16,
+  "ay": 184.1
+ },
+ "skiffin_back_4": {
+  "file": "skiffin_back_4.webp",
+  "w": 285.64,
+  "h": 203.3,
+  "ax": 158.96,
+  "ay": 183.46
+ },
+ "skiffin_back_5": {
+  "file": "skiffin_back_5.webp",
+  "w": 288.16,
+  "h": 202.66,
+  "ax": 161.5,
+  "ay": 182.84
+ },
+ "skiffin_back_6": {
+  "file": "skiffin_back_6.webp",
+  "w": 286.9,
+  "h": 202.04,
+  "ax": 160.24,
+  "ay": 182.2
+ },
+ "skiffin_back_7": {
+  "file": "skiffin_back_7.webp",
+  "w": 283.74,
+  "h": 202.66,
+  "ax": 157.06,
+  "ay": 182.84
+ },
+ "skiffin_front_0": {
+  "file": "skiffin_front_0.webp",
+  "w": 216.67,
+  "h": 165.91,
+  "ax": 101.52,
+  "ay": 144.77
+ },
+ "skiffin_front_1": {
+  "file": "skiffin_front_1.webp",
+  "w": 214.79,
+  "h": 166.85,
+  "ax": 101.52,
+  "ay": 145.71
+ },
+ "skiffin_front_2": {
+  "file": "skiffin_front_2.webp",
+  "w": 215.73,
+  "h": 167.32,
+  "ax": 101.52,
+  "ay": 146.18
+ },
+ "skiffin_front_3": {
+  "file": "skiffin_front_3.webp",
+  "w": 218.55,
+  "h": 166.85,
+  "ax": 101.52,
+  "ay": 145.71
+ },
+ "skiffin_front_4": {
+  "file": "skiffin_front_4.webp",
+  "w": 222.31,
+  "h": 165.91,
+  "ax": 101.52,
+  "ay": 144.77
+ },
+ "skiffin_front_5": {
+  "file": "skiffin_front_5.webp",
+  "w": 224.19,
+  "h": 165.44,
+  "ax": 101.52,
+  "ay": 144.3
+ },
+ "skiffin_front_6": {
+  "file": "skiffin_front_6.webp",
+  "w": 223.25,
+  "h": 164.97,
+  "ax": 101.52,
+  "ay": 143.83
+ },
+ "skiffin_front_7": {
+  "file": "skiffin_front_7.webp",
+  "w": 220.43,
+  "h": 165.44,
+  "ax": 101.52,
+  "ay": 144.3
+ },
+ "skiffin_pick": {
+  "file": "skiffin_pick.webp",
+  "w": 213.27,
+  "h": 179.07,
+  "ax": 107.35,
+  "ay": 158.0
+ },
+ "tonic": {
+  "file": "tonic.webp",
+  "w": 56.0,
+  "h": 111.0,
+  "ax": 28.0,
+  "ay": 65.0
+ }
+}

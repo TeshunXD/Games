@@ -1,5 +1,9 @@
 """What people built: houses with their own faces, the lab, the bridge, the dig, and the things that lie about."""
 from nature import *
+from nature import _tree, _ico
+import sites
+from sites import board_sign, fingerpost, lantern
+from solids import walkable, disc
 def rn(*k): return random.Random("|".join(map(str, k)))
 def boards_mat(name, col, dark=.45, axis="X", w=.24):
     """painted timber cladding: one tone per board, the paint thin near the ground"""
@@ -61,46 +65,34 @@ def house(b, key):
     b.box(x0 - .1, y - k - .02, h - .34, x1 + .1, y, h - .1, t)
     if floors > 1: b.box(x0 - .1, y - k - .02, 3.05, x1 + .1, y, 3.27, t)
     roof(b, x0, x1, y, y1, h, rise, rf, seed); [b.beam((a, y - .5, h - rise * .5 / (d / 2) - .02), (a, mid, h + rise - .02), .07, .22, t) for a in (x0 - .5, x1 + .5)]; b.box(x0 - .5, y - .62, h - rise * .5 / (d / 2) - .16, x1 + .5, y - .48, h - rise * .5 / (d / 2) - .03, plain("gutter", "#b9b4a6", .4, .6)); b.rod((x1 + .2, y - .1, h - .5), (x1 + .2, y - .1, .1), .05, plain("gutter", "#b9b4a6", .4, .6))
-    dx = x if key != "jake" else x; door = {"home": "#e07a5f", "jake": "#e9b44c", "south": "#2f6f73", "east": "#b5452f", "north": "#7a4632"}[key]; b.box(dx - .55, y - .07, .3, dx + .55, y, 2.5, mat("door" + key, lambda n: n.bsdf(Base_Color=door, Roughness=.45))); b.box(dx - .28, y - .09, 1.5, dx + .28, y, 2.2, glass_day()); b.rod((dx + .4, y - .15, 1.25), (dx + .4, y - .07, 1.25), .05, plain("brass", "#c79a3f", .3, .9)); [b.box(dx + a, y - .13, .3, dx + a + .14, y, 2.64, t) for a in (-.7, .56)]; b.box(dx - .8, y - .16, 2.5, dx + .8, y, 2.68, t)
-    b.box(dx - 1.0, y - 1.5, -.1, dx + 1.0, y, .24, stonework()); b.box(dx - .55, y - .95, .24, dx + .55, y - .25, .27, plain("mat" + key, "#6e4a35", 1))
-    hood = {"home": ("#ef8d78", "#f4e4d2"), "jake": None, "south": ("#2f6f73", "#ecdfc4"), "east": None, "north": None}[key]; boxes = {"home": ["#f2c14e", "#f7f3ea"], "jake": ["#d9543f", "#f7f3ea"], "south": ["#d9543f", "#f2c14e"], "east": ["#b57edc", "#f7f3ea"], "north": ["#e86a92", "#f2c14e"]}[key]
+    dx = x if key != "jake" else x; door = {"home": "#2f7d78", "jake": "#e9b44c", "south": "#2f6f73", "east": "#b5452f", "north": "#7a4632"}[key]; b.box(dx - .55, y - .07, .10, dx + .55, y, 2.5, mat("door" + key, lambda n: n.bsdf(Base_Color=door, Roughness=.45))); b.box(dx - .28, y - .09, 1.5, dx + .28, y, 2.2, glass_day()); b.rod((dx + .4, y - .15, 1.25), (dx + .4, y - .07, 1.25), .05, plain("brass", "#c79a3f", .3, .9)); [b.box(dx + a, y - .13, .10, dx + a + .14, y, 2.64, t) for a in (-.7, .56)]; b.box(dx - .8, y - .16, 2.5, dx + .8, y, 2.68, t)
+    b.box(dx - 1.0, y - 1.5, -.1, dx + 1.0, y, .10, stonework()); b.box(dx - .55, y - .95, .10, dx + .55, y - .25, .13, plain("mat" + key, "#6e4a35", 1))
+    hood = {"home": None, "jake": None, "south": ("#2f6f73", "#ecdfc4"), "east": None, "north": None}[key]; boxes = {"home": ["#f2c14e", "#f7f3ea"], "jake": ["#d9543f", "#f7f3ea"], "south": ["#d9543f", "#f2c14e"], "east": ["#b57edc", "#f7f3ea"], "north": ["#e86a92", "#f2c14e"]}[key]
     cols = [x0 + w * q for q in ((.12, .32, .72, .9) if key == "home" else (.17, .83, .33) if w < 9 else (.14, .34, .7, .88))]
     for i, wx in enumerate(cols):
         if abs(wx - dx) > 1.2: win(b, wx, y, 1.15, 1.15, 1.25, t, hood, boxes if i % 2 == 0 else None, seed * 9 + i)
-        if floors > 1: win(b, wx, y, 4.0, 1.1, 1.3, t, hood if key == "home" else None, boxes if key == "jake" and i in (1, 2) else None, seed * 9 + 5 + i)
+        if floors > 1: win(b, wx, y, 4.0, 1.1, 1.3, t, None, boxes if key == "jake" and i in (1, 2) else None, seed * 9 + 5 + i)
     if floors > 1 and key == "home": win(b, x, y, 4.0, .8, 1.1, t)
+    if key == "home":                        # butter yellow shutters, one of them loose
+        sh = paint_("#e3b94f")
+        for i, wx in enumerate(cols):
+            for z0, z1, ww in ((1.05, 2.5, 1.15), (3.92, 5.38, 1.1)):
+                for q in (-1, 1): a = wx + q * (ww / 2 + .34); drop = .06 if (i, q, z0) == (2, 1, 1.05) else 0; b.box(a - .20, y - .10, z0 - drop, a + .20, y - .05, z1 - drop, sh); [b.box(a - .15, y - .125, z0 - drop + .12 + k_ * .21, a + .15, y - .10, z0 - drop + .23 + k_ * .21, sh) for k_ in range(6)]
     # what sits on the roof
     cx = x1 - w * .2 if seed % 2 else x0 + w * .22; b.box(cx - .45, mid + .6, h, cx + .45, mid + 1.45, h + rise + .75, brick("chim", "#8f4a36", "#6d3527", "#9a8a78", .3)); b.box(cx - .55, mid + .5, h + rise + .75, cx + .55, mid + 1.55, h + rise + .9, stonework()); b.rod((cx, mid + 1.02, h + rise + .85), (cx, mid + 1.02, h + rise + 1.25), .15, plain("pot", "#a5583c", .8), 12)
     sz = lambda yy: h + rise * (yy - y) / (d / 2)
-    if key == "jake": yy = y + 1.2; b.quad([(x0 + 1.4, yy, sz(yy) + .16), (x0 + 3.6, yy, sz(yy) + .16), (x0 + 3.6, yy + 1.4, sz(yy + 1.4) + .16), (x0 + 1.4, yy + 1.4, sz(yy + 1.4) + .16)], mat("solar", lambda n: (lambda s: n.bsdf(Base_Color=n.mix(s.outputs["Fac"], "#152d52", "#b9c4cc"), Roughness=.15))(n("ShaderNodeTexBrick", {"offset": 0}, Vector=n.stretch(1, 1, 0), Mortar_Size=.02, Brick_Width=.37, Row_Height=.33))))
+    if key == "jake": yy = y + 1.2; b.quad([(x0 + 1.4, yy, sz(yy) + .16), (x0 + 3.6, yy, sz(yy) + .16), (x0 + 3.6, yy + 1.4, sz(yy + 1.4) + .16), (x0 + 1.4, yy + 1.4, sz(yy + 1.4) + .16)], mat("solar", lambda n: (lambda s: n.bsdf(Base_Color=n.mix(s.outputs["Fac"], "#152d52", "#b9c4cc"), Roughness=.15))(n("ShaderNodeTexBrick", {"offset": 0}, Vector=n.stretch(1, 1, 0), Scale=1, Mortar_Size=.022, Brick_Width=.68, Row_Height=.50))))
     if key in ("home", "north"):
         gx = x - w * .22; gw = 2.7; gy = y + .5; gz = sz(gy); b.box(gx - gw / 2, gy, gz - .2, gx + gw / 2, mid, gz + 1.25, W); b._add(W, [(gx - gw / 2, gy, gz + 1.25), (gx + gw / 2, gy, gz + 1.25), (gx, gy, gz + 2.0)], [(0, 1, 2)]); win(b, gx, gy, gz + .25, 1.0, .85, t); roof(b, gx - gw / 2, gx + gw / 2, gy, mid + .7, gz + 1.25, .85, rf, seed + 20, .25, "y")
-def lab(b):
-    x, y, w, d = L.LAB; x0, x1 = x - w / 2, x + w / 2; c = mat("labwall", lambda n: n.bsdf(Base_Color=n.mix(n.ramp(n.noise(1, 6, .65, n.stretch(2, 2, .25)), [(.5, 0.0), (.75, .5)]), "#dcdcd4", "#9a9a90"), Roughness=.7)); s = plain("steelframe", "#4a5358", .4, .7); red = paint_("#b8392c"); g = glass_day()
-    for i in range(4): b.box(x - 5.2 + i * .4, y - 3.6 + i * .42, -.1, x + 1.2 - i * .4, y, .15 * (i + 1), stonework() if i % 2 else c)
-    b.box(x0, y, -.2, x1, y + d, 4.4, c); b.box(x0 - .15, y - .15, 4.4, x1 + .15, y + d + .15, 4.7, c); b.box(x0 + .2, y + .2, 4.7, x1 - .2, y + d - .2, 4.72, mat("gravel", lambda n: n.bsdf(Base_Color=n.mix(n.noise(14, 5), "#8b8a84", "#5f5e5a"), Roughness=1)))
-    for i in range(6): a = x0 + 9.6 + i * 1.15; b.box(a, y - .06, .7, a + 1.05, y, 3.9, g); b.box(a + 1.05, y - .12, .6, a + 1.15, y, 4.0, s)
-    b.box(x - 2.9, y - .08, .6, x - .9, y, 3.1, g); b.box(x - 1.94, y - .12, .6, x - 1.86, y, 3.1, s); b.box(x - 3.4, y - 1.6, 3.2, x - .4, y, 3.42, red)
-    [b.box(x0 + .7 + i * .5, y - .1, .3, x0 + .9 + i * .5, y, 4.4, red) for i in range(3)]
-    b.rod((x0 + 3.4, y + 4.2, 4.6), (x0 + 3.4, y + 4.2, 6.5), 2.2, c, 40); b.rod((x0 + 3.4, y + 4.2, 5.2), (x0 + 3.4, y + 4.2, 6.2), 2.23, g, 40); b.rod((x0 + 3.4, y + 4.2, 6.5), (x0 + 3.4, y + 4.2, 6.7), 2.4, s, 40); dish(b, x0 + 3.4, y + 4.2, 6.7, 1.7, c)
-    for i in range(3): yy = y + 1.4 + i * 1.9; b.quad([(x + 1, yy, 4.95), (x + 7.4, yy, 4.95), (x + 7.4, yy + 1.4, 5.6), (x + 1, yy + 1.4, 5.6)], mat("solar", None))
-    b.box(x - 2.6, y + 3.4, 4.7, x - .6, y + 5, 5.6, plain("unit", "#9aa2a4", .5, .4)); [b.rod((x - 2.1 + i, y + 4.2, 5.6), (x - 2.1 + i, y + 4.2, 5.66), .4, s, 20) for i in (0, 1)]
 def bridge(b):
-    x0, x1, y, w = L.BRIDGE; m = [wood(c) for c in ("#8a6440", "#7a5636", "#9a7350", "#6d4d32")]; rr = rn("bridge"); arch = lambda x: .16 + .42 * (1 - ((x - (x0 + x1) / 2) / ((x1 - x0) / 2)) ** 2); q = x0
-    while q < x1: a = rr.uniform(-.09, .09); b.beam((q, y - w / 2 + a - .1, arch(q)), (q + rr.uniform(-.02, .02), y + w / 2 + a + .1, arch(q)), .25, .09, rr.choice(m), up=(0, 0, 1)); q += .275
+    x0, x1, y, w = L.BRIDGE; m = [wood(c) for c in ("#8a6440", "#7a5636", "#9a7350", "#6d4d32")]; rr = rn("bridge"); arch = lambda x: .08 + .16 * (1 - ((x - (x0 + x1) / 2) / ((x1 - x0) / 2)) ** 2); q = x0
+    with walkable():
+      while q < x1: a = rr.uniform(-.09, .09); b.beam((q, y - w / 2 + a - .1, arch(q)), (q + rr.uniform(-.02, .02), y + w / 2 + a + .1, arch(q)), .25, .09, rr.choice(m), up=(0, 0, 1)); q += .275
     for yy in (y - w / 2, y + w / 2):
         n = 8
         for i in range(n + 1): x = x0 + (x1 - x0) * i / n; b.beam((x, yy, -1.6), (x, yy, arch(x) + 1.12), .17, .17, m[1], up=(1, 0, 0)); b.box(x - .12, yy - .12, arch(x) + 1.12, x + .12, yy + .12, arch(x) + 1.18, m[2])
         for i in range(n):
             a, c = x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n; [b.beam((a, yy, arch(a) + z), (c, yy, arch(c) + z), .09, .13, m[0]) for z in (.55, 1.0)]
-def dig(b):
-    x, y = L.CAVE; st = stonework(); b.box(x - 1.9, y - .35, -.2, x + 1.9, y - .1, 3.5, plain("void", "#050404", 1))
-    for i in range(11): a = math.pi * i / 10; px, pz = x + math.cos(a) * 2.15, 1.9 + math.sin(a) * 2.0; ball(px, y - .4, pz, .52, st, .95, .25, i)
-    for s in (-1, 1): [ball(x + s * 2.15, y - .4, .3 + i * .55, .5, st, .8, .25, i + 20) for i in range(4)]
-    Y, K = plain("hazard", "#e8b21e", .6), plain("hazardk", "#1d1b19", .7)
-    for bx, by in ((x - 1.6, y - 2.6), (x + 1.7, y - 2.4), (x + 5, y - 4.5)):
-        for z in (.45, .85): [b.box(bx - .9 + i * .3, by - .03, z, bx - .6 + i * .3, by + .03, z + .24, Y if i % 2 else K) for i in range(6)]
-        [b.beam((bx + s * .8, by - .3 * q, -.05), (bx + s * .8, by, 1.15), .07, .07, wood()) for s in (-1, 1) for q in (-1, 1)]
 def pole_(b, x, y): m = wood("#6b4d35"); b.rod((x, y, -.3), (x, y, 7.4), .13, m, 12); b.beam((x - .9, y, 6.8), (x + .9, y, 6.8), .12, .12, m); [b.rod((x + a, y, 6.85), (x + a, y, 7.08), .05, plain("insul", "#4f8f8a", .2)) for a in (-.8, -.35, .35, .8)]; b.beam((x, y, 5.6), (x + 1.2, y - .3, 5.9), .07, .07, m); b.rod((x + 1.2, y - .3, 5.65), (x + 1.2, y - .3, 5.85), .24, plain("lampshade", "#3d5a52", .5), 16)
 def bench(b, x, y, a=0): m = wood("#94683f"); [b.box(x - .85, y + i * .16, .44, x + .85, y + i * .16 + .13, .49, m) for i in range(3)]; [b.box(x - .85, y + .48, .62 + i * .17, x + .85, y + .52, .75 + i * .17, m) for i in range(2)]; [b.box(x + s - .04, y, 0, x + s + .04, y + .52, .95, plain("iron_", "#2b2f31", .5, .7)) for s in (-.7, .7)]
 def props(b):
@@ -117,22 +109,28 @@ def props(b):
         for j in range(5 - i): b.rod((107.5 + rr.uniform(-.05, .05), 41 + j * .27 + i * .13, .14 + i * .23), (108.5 + rr.uniform(-.05, .05), 41 + j * .27 + i * .13, .14 + i * .23), .13, wood("#a07a50"), 9)
     fence(b, [(130, 35.6), (126.4, 35.6), (126.4, 39)], "#5b4336", .8, seed=3); fence(b, [(132, 35.6), (135.6, 35.6), (135.6, 39)], "#5b4336", .8, seed=4)
     # route: stepping stones of a broken fence, sign by the bridge
-    fence(b, [(73.4, 38.6), (69.5, 37.4), (65.8, 35.4)], "#9a7a55", .8, seed=5); m = wood("#8a6440")
-    for sx, sy in ((90.2, 38.6), (74.4, 32.0), (68.8, 73)): b.box(sx - .06, sy - .05, -.2, sx + .06, sy + .05, 1.4, m); b.box(sx - .75, sy - .1, .95, sx + .75, sy - .03, 1.5, wood("#a87d50"))
+    fence(b, [(73.4, 38.6), (69.5, 37.4), (65.8, 35.4)], "#9a7a55", .8, seed=5)
+    [board_sign(b, x, y, l, a) for k, x, y, l, a in L.SIGNS if k != "lane"]; x, y = L.SIGNS[-1][1:3]; fingerpost(b, x, y, [("DIG", -1, 2.3), ("LAB", 1, 1.8), ("MESA TRACK", -1, 1.35)])
 def wildflowers():
     for x, y, r, c in ((106, 30, 1.6, ["#f7f3ea", "#f2c14e"]), (91.5, 42.5, 1.4, ["#b57edc", "#f7f3ea"]), (123, 32, 1.2, ["#f2c14e"]), (71, 28.5, 1.4, ["#f7f3ea", "#e86a92"]), (31, 20, 1.6, ["#f2c14e", "#f7f3ea"]), (20, 63, 1.4, ["#b57edc"]), (109, 45, 1.0, ["#f7f3ea"])): flowers(x - r, x + r, y - r * .8, y + r * .8, .02, int(45 * r), c, x, 1.1)
 def daylight():
     world("#5f93cf", "#a9c9e2", "#d9d2bd", .62); d = bpy.data.lights.new("sun", "SUN"); d.energy = 4.6; d.color = kelvin(4700)[:3]; d.angle = math.radians(1.1); o = link("sun", d); o.rotation_euler = Vector((.62, .55, -.80)).to_track_quat("-Z", "Y").to_euler()
-def build(x0, x1, y0, y1, dense=1.0):
-    """only what this view can see, or what throws a shadow into it"""
-    reset(5); daylight(); m = 7; ground(x0 - m, x1 + m, y0 - m, y1 + m + 3); water(); b = Batch("town"); hit = lambda x, y, r: x0 - r < x < x1 + r and y0 - r < y < y1 + r
+def solar(): return mat("solar", lambda n: (lambda q: n.bsdf(Base_Color=n.mix(q.outputs["Fac"], "#152d52", "#b9c4cc"), Roughness=.15))(n("ShaderNodeTexBrick", {"offset": 0}, Vector=n.stretch(1, 1, 0), Scale=1, Mortar_Size=.022, Brick_Width=.68, Row_Height=.50)))
+sites._w.update(wood=wood, stonework=stonework, paint_=paint_, flowers=flowers, glass_day=glass_day, solar=solar)
+def build(x0=-5, x1=155, y0=-5, y1=91, dense=1.0):
+    """the valley. The whole of it by default, so every picture is cut from one scene; a smaller piece only for a look at it"""
+    reset(5); solids.REC.clear(); _tree.clear(); _ico.clear(); _fl.clear(); daylight(); m = 7; ground(x0 - m, x1 + m, y0 - m, y1 + m + 3); water(); b = Batch("town"); hit = lambda x, y, r: x0 - r < x < x1 + r and y0 - r < y < y1 + r
     [house(b, k) for k, v in L.HOUSES.items() if hit(v[0], v[1] + 3, 11)]
-    if hit(L.LAB[0], L.LAB[1], 14): mat("solar", lambda n: (lambda s: n.bsdf(Base_Color=n.mix(s.outputs["Fac"], "#152d52", "#b9c4cc"), Roughness=.15))(n("ShaderNodeTexBrick", {"offset": 0}, Vector=n.stretch(1, 1, 0), Mortar_Size=.02, Brick_Width=.37, Row_Height=.33))); lab(b)
-    bridge(b); dig(b); props(b); wildflowers(); b.done(); [tree_(k, x, y, v, i) for i, (k, x, y, v) in enumerate(L.TREES) if hit(x, y, 8)]
+    for part, (x, y), r in ((sites.lab, L.LAB[:2], 14), (sites.dig, L.CAVE, 14), (sites.gate, L.GATE[:2], 9), (sites.ruins, L.RUINS, 6), (sites.camp, L.CAMP, 8), (sites.cart, L.CART, 6), (sites.lookout, L.LOOKOUT, 8)):
+        if hit(x, y, r): part(b)
+    bridge(b); props(b); sites.cairns(b); wildflowers(); sites.pond() if hit(*L.POND[:2], 7) else None; b.done(); [tree_(k, x, y, v, i) for i, (k, x, y, v) in enumerate(L.TREES) if hit(x, y, 8)]
     if dense: grass(x0 - .5, x1 + .5, y0 - 1.5, y1 + .5, dense)
     rocks(x0 - 1, x1 + 1, y0 - 1, y1 + 1)
-from blocks import dish
+    for q in bpy.data.materials: q.cycles.emission_sampling = "NONE"          # the lanterns only glow by day; aiming light at them would cost time for nothing
+def peek(name, x0, x1, y0, y1, ppm, samples=10):
+    """a look at one piece of the scene that is already built"""
+    import export; w, h = round((x1 - x0) * ppm), round((y1 - y0) * ppm * export.C); a = export.frame(os.path.join(CACHE, name + ".exr"), x0, x1, y0, y1, w, h, samples, False, 4); g = grade(np.ascontiguousarray(a), 1.0, 1.06, .03, ppm / 40, 0, 0); Image.fromarray(g[..., :3]).save(os.path.join(CACHE, name + ".png"))
 if __name__ == "__main__":
-    # python town.py NAME x0 x1 y0 y1 pixels-per-metre samples grass
-    name = sys.argv[1]; x0, x1, y0, y1, ppm, smp, dense = map(float, sys.argv[2:9]); build(x0, x1, y0, y1, dense); bpy.context.scene.render.threads_mode = "AUTO"
-    a = shoot(name, x0, x1, y0, y1, ppm, int(smp), L.LEAN, clear=False, bounces=4, top=60, thr=.04); g = grade(a, 1.0, 1.06, .03, ppm / 40, .004, 0); Image.fromarray(g[..., :3]).save(os.path.join(CACHE, name + ".png")); print(name, g.shape)
+    # python town.py NAME x0 x1 y0 y1 pixels-per-metre samples [NAME x0 ...]: pictures of places, from one build
+    build()
+    for i in range(1, len(sys.argv), 7): peek(sys.argv[i], *map(float, sys.argv[i + 1:i + 6]), int(sys.argv[i + 6]))
