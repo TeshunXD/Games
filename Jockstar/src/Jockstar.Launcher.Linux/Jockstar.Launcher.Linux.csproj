@@ -1,0 +1,36 @@
+<Project Sdk="Uno.Sdk">
+  <!-- The Linux launcher: the WinUI sources of Jockstar.Launcher on Uno Platform. Only the files in this folder differ. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-desktop</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UnoSingleProject>true</UnoSingleProject>
+    <RootNamespace>Jockstar.Launcher</RootNamespace>
+    <AssemblyName>JockstarLauncher</AssemblyName>
+    <ApplicationTitle>Jockstar Launcher</ApplicationTitle>
+    <ApplicationId>com.jockstar.launcher</ApplicationId>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN;LINUX</DefineConstants>
+    <NoWarn>$(NoWarn);MVVMTK0045;CS8618;Uno0001</NoWarn>
+    <TokensFile>$(MSBuildProjectDirectory)/obj/Tokens.xaml</TokensFile>
+    <Shared>../Jockstar.Launcher/</Shared>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Shared)**/*.cs" Exclude="$(Shared)obj/**;$(Shared)bin/**;$(Shared)Fixtures/**;$(Shared)Program.cs;$(Shared)Services/Native.cs;$(Shared)Services/Tray.cs;$(Shared)Services/Picker.cs" Link="%(RecursiveDir)%(Filename)%(Extension)"/>
+    <Page Include="$(Shared)**/*.xaml" Exclude="$(Shared)obj/**;$(Shared)bin/**;$(Shared)App.xaml;$(Shared)Themes/Tokens.xaml" Link="%(RecursiveDir)%(Filename)%(Extension)"/>
+    <Page Include="$(TokensFile)" Link="Themes/Tokens.xaml"/>
+    <ApplicationDefinition Include="$(Shared)App.xaml" Link="App.xaml"/>
+    <Content Include="../../assets/jockstar.ico;../../assets/mark-256.png" Link="Assets/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <Content Include="../../config/*.json" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2"/>
+    <ProjectReference Include="../Jockstar.Core/Jockstar.Core.csproj"/>
+  </ItemGroup>
+  <!-- Linux has no Segoe fonts. The fonts that Uno ships take their place. -->
+  <Target Name="LinuxTokens" BeforeTargets="BeforeBuild;PrepareForBuild;ResolveReferences" Inputs="$(Shared)Themes/Tokens.xaml;$(MSBuildProjectFullPath)" Outputs="$(TokensFile)">
+    <PropertyGroup>
+      <Tokens>$([System.IO.File]::ReadAllText('$(Shared)Themes/Tokens.xaml'))</Tokens>
+      <Tokens>$(Tokens.Replace('Segoe Fluent Icons, Segoe MDL2 Assets', 'ms-appx:///Uno.Fonts.Fluent/Fonts/uno-fluentui-assets.ttf').Replace('Segoe UI Variable Text, Segoe UI', 'ms-appx:///Uno.Fonts.OpenSans/Fonts/OpenSans.ttf').Replace('Segoe UI Variable Display, Segoe UI', 'ms-appx:///Uno.Fonts.OpenSans/Fonts/OpenSans.ttf'))</Tokens>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(TokensFile)" Lines="$([MSBuild]::Escape($(Tokens)))" Overwrite="true"/>
+  </Target>
+</Project>

@@ -41,6 +41,11 @@ public sealed partial class MainWindow : Window
         _taskbar = new(_hwnd);
         Toasts.Host = ToastHost;
 
+#if LINUX
+        // The desktop draws the title bar and the window buttons.
+        Title = "Jockstar Launcher";
+        CaptionColumn.Width = new GridLength(8);
+#else
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(TitleBar);
         var bar = AppWindow.TitleBar;
@@ -51,6 +56,7 @@ public sealed partial class MainWindow : Window
         bar.ButtonHoverBackgroundColor = Theme.Hex("#343D49");
         bar.ButtonHoverForegroundColor = Theme.Hex("#F2F4F7");
         bar.ButtonPressedBackgroundColor = Theme.Hex("#39424D");
+#endif
         var icon = Path.Combine(AppContext.BaseDirectory, "Assets", "jockstar.ico");
         if (File.Exists(icon)) AppWindow.SetIcon(icon);
 
@@ -58,7 +64,7 @@ public sealed partial class MainWindow : Window
         Body.SizeChanged += (_, _) => PlaceFriends();
         TitleBar.SizeChanged += (_, _) => UpdateDragRegions();
         AccountTools.SizeChanged += (_, _) => UpdateDragRegions();
-        Activated += (_, e) => _foreground = e.WindowActivationState != WindowActivationState.Deactivated;
+        Activated += (_, e) => _foreground = (int)e.WindowActivationState != (int)WindowActivationState.Deactivated;
         AppWindow.Closing += OnClosing;
         AppWindow.Changed += OnWindowChanged;
         Closed += (_, _) => Tray?.Dispose();
@@ -294,7 +300,9 @@ public sealed partial class MainWindow : Window
         void FillMain()
         {
             JockstarMenu.Items.Clear();
+#if !LINUX
             Fill(JockstarMenu, ("Check for launcher updates", "CheckLauncherUpdate", () => _ = CheckUpdate()));
+#endif
             if (_entered) Fill(JockstarMenu, ("Settings", "MenuSettings", () => Nav.To("settings")), ("Sign out", "MenuSignOut", () => _ = SignOut()));
             Fill(JockstarMenu, null, ("Exit", "MenuExit", Exit));
         }
@@ -336,10 +344,12 @@ public sealed partial class MainWindow : Window
         Toasts.Info(n == 0 ? "No other installed games were found." : Fmt.Count(n, "game") + " found and added.");
     });
 
+#if !LINUX
     static async Task CheckUpdate() => await Ui.Try(async () =>
     {
         if (await Svc.Updates.CheckAsync() == null) Toasts.Info("Jockstar Launcher is up to date.");
     });
+#endif
 
     static Task About() => Dialog.Open(new ContentDialog
     {
@@ -538,10 +548,17 @@ public sealed partial class MainWindow : Window
         var p = (OverlappedPresenter)AppWindow.Presenter;
         p.PreferredMinimumWidth = (int)(1000 * Scale);
         p.PreferredMinimumHeight = (int)(650 * Scale);
+#if LINUX
+        // The window manager picks the position.
+        var screen = Native.ScreenSize();
+        AppWindow.Resize(s.WindowBounds is [_, _, var sw, var sh]
+            ? new() { Width = Math.Min(sw, screen.Width), Height = Math.Min(sh, screen.Height) }
+            : new() { Width = Math.Min(1440, screen.Width), Height = Math.Min(900, screen.Height) });
+#else
         RectInt32 rect;
         if (s.WindowBounds is [var x, var y, var w, var h])
         {
-            rect = new(x, y, w, h);
+            rect = new() { X = x, Y = y, Width = w, Height = h };
             var area = DisplayArea.GetFromRect(rect, DisplayAreaFallback.Nearest).WorkArea;
             rect.Width = Math.Min(rect.Width, area.Width);
             rect.Height = Math.Min(rect.Height, area.Height);
@@ -552,9 +569,10 @@ public sealed partial class MainWindow : Window
         {
             var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
             int w0 = Math.Min((int)(1440 * Scale), area.Width), h0 = Math.Min((int)(900 * Scale), area.Height);
-            rect = new(area.X + (area.Width - w0) / 2, area.Y + (area.Height - h0) / 2, w0, h0);
+            rect = new() { X = area.X + (area.Width - w0) / 2, Y = area.Y + (area.Height - h0) / 2, Width = w0, Height = h0 };
         }
         AppWindow.MoveAndResize(rect);
+#endif
         if (s.WindowMaximized) p.Maximize();
     }
 
@@ -573,7 +591,9 @@ public sealed partial class MainWindow : Window
     {
         if (e.DidPresenterChange || e.DidSizeChange)
         {
+#if !LINUX
             if (w.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } && w.IsVisible && Svc.Settings.Current.MinimizeToTray) w.Hide();
+#endif
             UpdateDragRegions();
         }
     }
@@ -581,9 +601,13 @@ public sealed partial class MainWindow : Window
     void OnClosing(AppWindow w, AppWindowClosingEventArgs e)
     {
         SaveBounds();
+#if LINUX
+        _exiting = true;
+#else
         if (_exiting || !Svc.Settings.Current.CloseToTray) { _exiting = true; return; }
         e.Cancel = true;
         w.Hide();
+#endif
     }
 
     public void ShowWindow()
@@ -604,6 +628,7 @@ public sealed partial class MainWindow : Window
     /// <summary>The whole bar drags the window, except for the controls on it.</summary>
     void UpdateDragRegions()
     {
+#if !LINUX
         if (Root.XamlRoot == null) return;
         var scale = Root.XamlRoot.RasterizationScale;
         CaptionColumn.Width = new GridLength(Math.Max(0, AppWindow.TitleBar.RightInset / scale));
@@ -615,5 +640,6 @@ public sealed partial class MainWindow : Window
             rects.Add(new((int)(b.X * scale), (int)(b.Y * scale), (int)Math.Ceiling(b.Width * scale), (int)Math.Ceiling(b.Height * scale)));
         }
         InputNonClientPointerSource.GetForWindowId(AppWindow.Id).SetRegionRects(NonClientRegionKind.Passthrough, [.. rects]);
+#endif
     }
 }

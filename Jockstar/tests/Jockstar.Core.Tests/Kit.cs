@@ -132,7 +132,7 @@ sealed class Core : IDisposable
         File.WriteAllText(Folder["app/trust.json"], trust ?? Keys.TrustJson);
         tuning = new()
         {
-            RetryBase = TimeSpan.FromMilliseconds(10), RetryMax = TimeSpan.FromMilliseconds(100), MaxRetries = 4, Background = background, PasswordIterations = 1000,
+            RetryBase = TimeSpan.FromMilliseconds(10), RetryMax = TimeSpan.FromMilliseconds(100), MaxRetries = 4, Background = background, PasswordIterations = 1000, WindowsOnlyUpdates = false,
             OfflineProbe = TimeSpan.FromMilliseconds(100), FreeSpace = freeSpace ?? (_ => long.MaxValue), StartPlayer = Player.Start, StartUpdater = startUpdater ?? ((_, _) => { }),
             PlayerConnect = TimeSpan.FromSeconds(10), PlayerStop = TimeSpan.FromSeconds(1), Version = "1.0.0"
         };

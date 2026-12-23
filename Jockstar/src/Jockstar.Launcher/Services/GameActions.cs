@@ -83,7 +83,7 @@ public static class GameActions
     public static Task Shortcut(GameVm g) => Ui.Try(() =>
     {
         var name = string.Concat(g.Title.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? ' ' : c)).Trim();
-        var file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), name + ".lnk");
+        var file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), name + Native.ShortcutExtension);
         Native.CreateShortcut(file, Environment.ProcessPath!, "--play " + g.Id, "Play " + g.Title, null);
         Toasts.Info($"A shortcut to {g.Title} is on your desktop.");
         return Task.CompletedTask;

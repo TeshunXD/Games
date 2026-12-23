@@ -64,7 +64,7 @@ public static class Ui
         return e switch
         {
             HttpRequestException => "Jockstar servers cannot be reached right now.",
-            UnauthorizedAccessException => "Windows refused access to that file or folder.",
+            UnauthorizedAccessException => "The system refused access to that file or folder.",
             IOException => e.Message,
             _ => "Something went wrong. Details are in the launcher log."
         };
@@ -107,7 +107,7 @@ static class StartWithWindows
 {
     public static void Sync()
     {
-        if (!Svc.Settings.Current.StartWithWindows) return;
+        if (!OperatingSystem.IsWindows() || !Svc.Settings.Current.StartWithWindows) return;
         using var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
         key.SetValue("Jockstar", $"\"{Environment.ProcessPath}\" --startup");
     }

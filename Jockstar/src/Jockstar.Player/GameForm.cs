@@ -109,7 +109,7 @@ sealed class GameForm : Form
         if (closing) return;
         Configure(web.CoreWebView2);
         loading.SetProgress(0.15);
-        await web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(HostScript(content.Release.Runtime.MouseLock));
+        await web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(PageScript.Host(start.Volume, content.Release.Runtime.MouseLock));
         web.CoreWebView2.Navigate(GameContent.Origin + "/index.html");
     }
 
@@ -159,49 +159,6 @@ sealed class GameForm : Form
                 Fail("game_crashed", "The game stopped unexpectedly. Your saved progress is safe.");
         };
     }
-
-    /// <summary>
-    /// Runs before the page: applies the volume, because WebView2 only offers mute, and reports loading progress from the
-    /// elements that the TurboWarp packager puts into every page (#loading, #loading-inner, #error, #error-message).
-    /// </summary>
-    string HostScript(bool mouseLock) => $$"""
-        (() => {
-          if (window.top !== window) return;
-          const volume = {{Math.Clamp(start.Volume, 0, 1).ToString(CultureInfo.InvariantCulture)}};
-          if (volume < 1) {
-            const connect = AudioNode.prototype.connect, masters = new WeakMap();
-            AudioNode.prototype.connect = function (target, ...rest) {
-              if (!(target instanceof AudioDestinationNode)) return connect.call(this, target, ...rest);
-              let master = masters.get(target);
-              if (!master) {
-                master = target.context.createGain();
-                master.gain.value = volume;
-                connect.call(master, target);
-                masters.set(target, master);
-              }
-              connect.call(this, master, ...rest);
-              return target;
-            };
-          }
-          if (!{{(mouseLock ? "true" : "false")}}) Element.prototype.requestPointerLock = () => Promise.reject(new DOMException('Not allowed', 'NotAllowedError'));
-          const post = m => window.chrome.webview.postMessage({ host: 1, ...m });
-          let last = -1, misses = 0;
-          const timer = setInterval(() => {
-            if (document.readyState === 'loading') return;
-            const get = id => document.getElementById(id), error = get('error'), loading = get('loading');
-            if (error && !error.hidden) {
-              clearInterval(timer);
-              post({ error: String((get('error-message') || error).textContent).slice(0, 500) });
-            } else if (loading ? loading.hidden : ++misses > 10) {
-              clearInterval(timer);
-              requestAnimationFrame(() => post({ running: true }));
-            } else {
-              const inner = get('loading-inner'), value = inner ? parseFloat(inner.style.width) || 0 : 0;
-              if (value !== last) post({ progress: last = value });
-            }
-          }, 100);
-        })();
-        """;
 
     void OnMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {

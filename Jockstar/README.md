@@ -1,12 +1,13 @@
 # Jockstar Launcher
 
-A native Windows launcher for my own Scratch and TurboWarp games. Players install one program, make an account, download a game, and press Play. They do not need Scratch, TurboWarp, or Node.js.
+A native Windows and Linux launcher for my own Scratch and TurboWarp games. Players install one program, make an account, download a game, and press Play. They do not need Scratch, TurboWarp, or Node.js.
 
 | Part | Folder |
 |---|---|
 | Launcher (WinUI 3) | `src/Jockstar.Launcher` |
 | Core: packages, downloads, licenses, sync | `src/Jockstar.Core` |
 | Player: the game window | `src/Jockstar.Player` |
+| Linux parts of the launcher and the player | `src/Jockstar.Launcher.Linux`, `src/Jockstar.Player.Linux` |
 | Updater | `src/Jockstar.Updater` |
 | Jockstar Studio, packager, command line | `studio` |
 | TurboWarp extension for games | `sdk` |
@@ -15,16 +16,29 @@ A native Windows launcher for my own Scratch and TurboWarp games. Players instal
 
 `docs/CONTRACTS.md` holds the architecture, the package format, and the API. `SECURITY.md` holds the threat model. `PROJECT_STATE.md` says what works.
 
-## Get the installer
+## Linux
+
+```
+sudo apt install git curl xz-utils libwebkit2gtk-4.1-0
+git clone --depth 1 -b claude/practical-ramanujan-n521fh https://github.com/TeshunXD/Games
+cd Games/Jockstar
+./jockstar
+```
+
+The first start gets Node.js and .NET into `.tools/` when your PC does not have them, builds the launcher, and starts the local server with the games. Later, `./jockstar` starts it again. To update, run `git pull` and `./jockstar`. For Fedora and Arch, the script prints the package name of WebKitGTK.
+
+The Linux launcher uses the same interface code as Windows, through Uno Platform. It has no tray icon, no start at sign-in, and no updater. The game window uses WebKitGTK.
+
+## Get the Windows installer
 
 GitHub, Actions, **Jockstar**, newest run, artifact **JockstarSetup**. It holds `JockstarSetup.exe`, checksums, and version information. Builds are unsigned until a code signing certificate is added, so Windows SmartScreen warns about them.
 
-## Try it on your PC
+## Try it on your Windows PC
 
 Until a server is deployed, the launcher needs the local one. You need [Node.js 22](https://nodejs.org).
 
 ```
-git clone https://github.com/TeshunXD/Games
+git clone -b claude/practical-ramanujan-n521fh https://github.com/TeshunXD/Games
 cd Games/Jockstar
 npm ci --prefix backend
 npm ci --prefix studio

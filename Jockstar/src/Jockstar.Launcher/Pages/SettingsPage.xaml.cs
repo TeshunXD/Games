@@ -46,12 +46,16 @@ public sealed partial class SettingsPage : UserControl, IPage
 
     static IEnumerable<UIElement> General() =>
     [
+#if !LINUX
         Form.Toggle("SetStartup", "Start with Windows", "Opens Jockstar when you sign in to this computer.", S.StartWithWindows, v => Set(s => s.StartWithWindows = v)),
         Form.Toggle("SetStartMinimized", "Start in the tray", "When Windows starts Jockstar, no window opens.", S.StartMinimized, v => Set(s => s.StartMinimized = v)),
         Form.Toggle("SetMinimizeTray", "Minimize to the tray", null, S.MinimizeToTray, v => Set(s => s.MinimizeToTray = v)),
         Form.Toggle("SetCloseTray", "Close to the tray", "The close button hides the window. Exit from the tray menu.", S.CloseToTray, v => Set(s => s.CloseToTray = v)),
+#endif
         Form.Choice("SetStartPage", "First page", null, [("library", "Library"), ("games", "Games"), ("profile", "Profile")], S.StartPage, v => Set(s => s.StartPage = v)),
+#if !LINUX
         Form.Row("Launcher version", "Version " + MainWindow.Version, Make.AsyncButton("Check for updates", "SetCheckUpdate", () => Ui.Try(async () => { if (await Svc.Updates.CheckAsync() == null) Toasts.Info("Jockstar Launcher is up to date."); })))
+#endif
     ];
 
     IEnumerable<UIElement> Library()

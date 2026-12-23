@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 
@@ -96,8 +98,8 @@ public sealed class PlayerProcess : IPlayerProcess
 
     public static IPlayerProcess Start(string appDir, string pipe)
     {
-        var exe = Path.Combine(appDir, "JockstarPlayer.exe");
-        if (!File.Exists(exe)) throw new JockstarException("player_missing", "JockstarPlayer.exe is missing. Install the launcher again.");
+        var exe = Path.Combine(appDir, OperatingSystem.IsWindows() ? "JockstarPlayer.exe" : "JockstarPlayer");
+        if (!File.Exists(exe)) throw new JockstarException("player_missing", $"{Path.GetFileName(exe)} is missing. Install the launcher again.");
         return new PlayerProcess(Process.Start(new ProcessStartInfo(exe) { ArgumentList = { "--pipe", pipe }, UseShellExecute = false, WorkingDirectory = appDir })
             ?? throw new JockstarException("player_start", "The game player could not start."));
     }
@@ -114,7 +116,19 @@ public sealed class PlayerProcess : IPlayerProcess
         return null;
     }
 
-    public void Close() { try { process.CloseMainWindow(); } catch (InvalidOperationException) { } }
+    public void Close()
+    {
+        try
+        {
+            if (OperatingSystem.IsWindows()) process.CloseMainWindow();
+            else if (!process.HasExited) SendSignal(Id, 15); // SIGTERM
+        }
+        catch (InvalidOperationException) { }
+    }
+
+    [DllImport("libc", EntryPoint = "kill")]
+    static extern int SendSignal(int pid, int signal);
+
     public void Kill() { try { process.Kill(entireProcessTree: true); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { } }
     public void Dispose() => process.Dispose();
 }
@@ -303,6 +317,52 @@ public sealed class PlayerBridge(PlayerStart start, ReleasePayload release, Prog
         if (changed) Achievement?.Invoke(def, row.Progress, unlockedNow);
         return new { progress = row.Progress, unlocked = row.UnlockedAt != null };
     }
+}
+
+public static class PageScript
+{
+    /// <summary>
+    /// Runs before the page: applies the volume, because the browser controls only offer mute, and reports loading progress from the
+    /// elements that the TurboWarp packager puts into every page (#loading, #loading-inner, #error, #error-message).
+    /// </summary>
+    public static string Host(double volume, bool mouseLock) => $$"""
+        (() => {
+          if (window.top !== window) return;
+          const volume = {{Math.Clamp(volume, 0, 1).ToString(CultureInfo.InvariantCulture)}};
+          if (volume < 1) {
+            const connect = AudioNode.prototype.connect, masters = new WeakMap();
+            AudioNode.prototype.connect = function (target, ...rest) {
+              if (!(target instanceof AudioDestinationNode)) return connect.call(this, target, ...rest);
+              let master = masters.get(target);
+              if (!master) {
+                master = target.context.createGain();
+                master.gain.value = volume;
+                connect.call(master, target);
+                masters.set(target, master);
+              }
+              connect.call(this, master, ...rest);
+              return target;
+            };
+          }
+          if (!{{(mouseLock ? "true" : "false")}}) Element.prototype.requestPointerLock = () => Promise.reject(new DOMException('Not allowed', 'NotAllowedError'));
+          const post = m => window.chrome.webview.postMessage({ host: 1, ...m });
+          let last = -1, misses = 0;
+          const timer = setInterval(() => {
+            if (document.readyState === 'loading') return;
+            const get = id => document.getElementById(id), error = get('error'), loading = get('loading');
+            if (error && !error.hidden) {
+              clearInterval(timer);
+              post({ error: String((get('error-message') || error).textContent).slice(0, 500) });
+            } else if (loading ? loading.hidden : ++misses > 10) {
+              clearInterval(timer);
+              requestAnimationFrame(() => post({ running: true }));
+            } else {
+              const inner = get('loading-inner'), value = inner ? parseFloat(inner.style.width) || 0 : 0;
+              if (value !== last) post({ progress: last = value });
+            }
+          }, 100);
+        })();
+        """;
 }
 
 public static class WindowSizing

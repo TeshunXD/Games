@@ -19,6 +19,7 @@ public sealed class LauncherUpdateService(ApiClient api, TrustStore trust, Jocks
 
     public async Task<LauncherUpdate?> CheckAsync(CancellationToken ct = default)
     {
+        if (tuning.WindowsOnlyUpdates && !OperatingSystem.IsWindows()) return null; // the signed update is a Windows installer
         var envelope = await api.GetPublicAsync<Envelope>($"launcher/update?channel={Uri.EscapeDataString(api.Channel)}&version={Uri.EscapeDataString(tuning.Version)}", ct);
         (Envelope, LauncherUpdatePayload)? next = null;
         if (envelope != null)

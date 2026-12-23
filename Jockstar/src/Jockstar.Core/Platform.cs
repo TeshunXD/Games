@@ -73,6 +73,7 @@ public sealed class CoreTuning
     public TimeSpan PlayerConnect { get; init; } = TimeSpan.FromSeconds(30);
     public TimeSpan PlayerStop { get; init; } = TimeSpan.FromSeconds(10);
     public bool Background { get; init; } = true;
+    public bool WindowsOnlyUpdates { get; init; } = true;
     public int PasswordIterations { get; init; } = 600_000;
     public Func<string, long> FreeSpace { get; init; } = Disk.FreeSpace;
     public Func<string, string, IPlayerProcess> StartPlayer { get; init; } = PlayerProcess.Start;

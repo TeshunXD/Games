@@ -68,6 +68,8 @@ static partial class Native
         void SetPath([MarshalAs(UnmanagedType.LPWStr)] string file);
     }
 
+    public const string ShortcutExtension = ".lnk";
+
     /// <summary>Writes a .lnk file.</summary>
     public static void CreateShortcut(string path, string target, string arguments, string description, string? icon)
     {

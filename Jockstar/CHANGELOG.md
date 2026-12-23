@@ -11,4 +11,5 @@ First end-to-end milestone.
 - Jockstar Studio and command line tools to build, sign, and publish SB3 projects.
 - Game SDK extension for TurboWarp: achievements, saves, player name, rich presence.
 - Backend: accounts, entitlements, cloud saves, friends, presence, news, release channels.
+- Linux version: the same interface through Uno Platform, a WebKitGTK game window, and one start script (`./jockstar`).
 - Games: Star Courier (sample) and Grand Seas.

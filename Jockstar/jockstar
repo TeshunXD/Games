@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Starts Jockstar on Linux: ./jockstar
+# The first start gets the tools it needs into .tools/, builds the launcher, and publishes the games on a server on this PC.
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")"
+say() { printf '\033[33m[jockstar]\033[0m %s\n' "$1"; }
+need() { command -v "$1" >/dev/null || { say "Please install $1 first."; exit 1; }; }
+need curl; need tar; need xz
+
+if ! PATH="$PATH:/sbin:/usr/sbin" ldconfig -p | grep libwebkit2gtk-4.1.so.0 >/dev/null; then
+  say "The game window needs WebKitGTK. Install it with one of these, then run ./jockstar again:"
+  echo "  Debian, Ubuntu, Mint, Chromebook:  sudo apt install libwebkit2gtk-4.1-0"
+  echo "  Fedora:                            sudo dnf install webkit2gtk4.1"
+  echo "  Arch, Manjaro, SteamOS:            sudo pacman -S webkit2gtk-4.1"
+  exit 1
+fi
+
+case "$(uname -m)" in x86_64) arch=x64 ;; aarch64) arch=arm64 ;; *) say "This processor is not supported."; exit 1 ;; esac
+export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 JOCKSTAR_START="$PWD/jockstar"
+
+if ! { command -v node && [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 22 ]; } >/dev/null 2>&1; then
+  if [ ! -x .tools/node/bin/node ]; then
+    say "Getting Node.js"
+    rm -rf .tools/node.part; mkdir -p .tools/node.part
+    base=https://nodejs.org/dist/latest-v22.x
+    sums=$(curl -fsSL "$base/SHASUMS256.txt")
+    read -r sum file < <(grep "linux-$arch.tar.xz" <<<"$sums")
+    curl -fL# "$base/$file" -o .tools/node.tar.xz
+    echo "$sum  .tools/node.tar.xz" | sha256sum -c --quiet
+    tar -xJf .tools/node.tar.xz -C .tools/node.part --strip-components=1
+    rm .tools/node.tar.xz; mv .tools/node.part .tools/node
+  fi
+  export PATH="$PWD/.tools/node/bin:$PATH"
+fi
+
+version=$(git rev-parse HEAD 2>/dev/null || echo local)
+if [ "$(cat dist/linux/version 2>/dev/null)" != "$version" ]; then
+  if ! dotnet --list-sdks 2>/dev/null | grep "^10\\." >/dev/null; then
+    if [ ! -x .tools/dotnet/dotnet ]; then
+      say "Getting the .NET tools"
+      mkdir -p .tools
+      curl -fsSL https://dot.net/v1/dotnet-install.sh -o .tools/dotnet-install.sh
+      bash .tools/dotnet-install.sh --channel 10.0 --install-dir .tools/dotnet
+    fi
+    export DOTNET_ROOT="$PWD/.tools/dotnet" PATH="$PWD/.tools/dotnet:$PATH"
+  fi
+  say "Building the launcher. This takes a few minutes the first time."
+  rm -rf dist/linux
+  for p in Launcher Player; do
+    (cd "src/Jockstar.$p.Linux" && dotnet publish -c Release -r "linux-$arch" --self-contained -o ../../dist/linux/app -v q -clp:ErrorsOnly)
+  done
+  echo "$version" > dist/linux/version
+fi
+[ "${1:-}" = --build ] && exit 0
+
+if ! curl -fs -m 3 http://127.0.0.1:8787/v1/health >/dev/null; then
+  say "Starting the server on this PC"
+  mkdir -p .dev
+  node scripts/dev.mjs --once > .dev/server.log 2>&1 &
+  server=$!
+  trap 'kill $server 2>/dev/null || true' EXIT
+  until grep -q '^READY' .dev/server.log; do
+    kill -0 $server 2>/dev/null || { cat .dev/server.log; exit 1; }
+    sleep 0.3
+  done
+fi
+say "Have fun!"
+dist/linux/app/JockstarLauncher "$@"
