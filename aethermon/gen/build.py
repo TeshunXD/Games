@@ -1,9 +1,9 @@
 """Aethermon project generator.   usage: python3 build.py [--draft] [out.sb3]   (default ../builds/Aethermon.sb3)
 
-timeline.py holds the times, art_ui.py draws the text and the menu, game.py is the game. The other pictures and the sounds come from gen/art and
-gen/audio through their index.json. --draft puts a labelled stand-in where one of them is missing; without it the build stops and names them.
+timeline.py holds the times, art_ui.py draws the text and the menu, words.py holds everything that is said, the game_*.py files are the game. The other pictures and the sounds come from gen/art,
+gen/world, gen/people, gen/mons and gen/audio through their index.json. --draft puts a labelled stand-in where one of them is missing; without it the build stops and names them.
 The block DSL is the repo's own (grand_seas/gen/lib.py, cold_block/gen/pyblocks.py)."""
-import array, base64, hashlib, io, json, os, struct, sys, wave, zipfile
+import array, base64, hashlib, io, json, math, os, re, struct, sys, wave, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, "..", "..")
 sys.dont_write_bytecode = True                           # no __pycache__ in the repo
 sys.path[:0] = [HERE]; sys.path += [os.path.join(ROOT, "grand_seas", "gen"), os.path.join(ROOT, "cold_block", "gen")]
@@ -29,10 +29,10 @@ def draw_pic(name, pic): s, w, h, ax, ay = pic; add_pic(name, s.encode(), w, h, 
 def stand_in(name, w, h):
     return Ui.svg(w, h, '<rect x="1" y="1" width="%d" height="%d" fill="none" stroke="#777" stroke-width="2"/>' % (w - 2, h - 2) + Ui.text(name.replace("logo", "AETHERMON"), w / 2, h / 2 + 8, 24, "#999", 1)), w, h, w / 2, h / 2
 def png_size(data): return struct.unpack(">II", data[16:24])
-def art(folder, name, w, h):
+def art(folder, name, w=0, h=0, base="art"):
     """a finished picture. It sits inside an SVG because TurboWarp scales plain bitmap costumes with hard pixels"""
-    e = index("art/" + folder).get(name); path = e and os.path.join(HERE, "art", folder, e["file"])
-    if not e or not os.path.exists(path): missing.append("gen/art/%s: %s" % (folder, name)); return draw_pic(name, stand_in(name, w, h))
+    where = os.path.join(base, folder); e = index(where).get(name); path = e and os.path.join(HERE, where, e["file"])
+    if not e or not os.path.exists(path): missing.append("gen/%s: %s" % (where, name)); return draw_pic(name, stand_in(name, w, h))
     data = open(path, "rb").read(); ext = path.rsplit(".", 1)[1].lower(); w, h = e["w"], e["h"]
     if ext == "svg": return add_pic(name, kit.css_transforms(data.decode()).encode(), w, h, e["ax"], e["ay"])
     W, H = math.ceil(w), math.ceil(h)
@@ -60,7 +60,8 @@ def add_sound(t, name, seconds=None, gain=1):
     t.sounds.append((name, data, rate, n or round(seconds * rate), path.rsplit(".", 1)[1]))
 
 gm = Target("Game"); gm.visible = False; gm.sounds = []; gm.rotate = True
-exec(compile(open(os.path.join(HERE, "game.py"), encoding="utf-8").read(), "game.py", "exec"))
+PARTS_OF_GAME = ["core", "opening", "menu", "world", "battle", "scenes", "panels", "run"]      # in this order: a name must be there before it is used
+for f in PARTS_OF_GAME: exec(compile(open(os.path.join(HERE, "game_%s.py" % f), encoding="utf-8").read(), "game_%s.py" % f, "exec"))
 
 if missing and not DRAFT: sys.exit("The build stops: %d things are missing (use --draft for stand-ins)\n  " % len(missing) + "\n  ".join(missing))
 
@@ -84,11 +85,11 @@ def target_json(t, layer):
     if t.stage: j.update({"tempo": 60, "videoTransparency": 50, "videoState": "off", "textToSpeechLanguage": None})
     else: j.update({"visible": t.visible, "x": 0, "y": 0, "size": 100, "direction": 90, "draggable": False, "rotationStyle": "all around"})
     return j
-proj = {"targets": [target_json(st, 0), target_json(gm, 1)], "monitors": [], "extensions": ["pen", "localstorage"], "extensionURLs": {"localstorage": LS_URL}, "meta": {"semver": "3.0.0", "vm": "0.2.0", "agent": "Aethermon generator"}}
+proj = {"targets": [target_json(t, i) for i, t in enumerate([st, gm, *airs])], "monitors": [], "extensions": ["pen", "localstorage"], "extensionURLs": {"localstorage": LS_URL}, "meta": {"semver": "3.0.0", "vm": "0.2.0", "agent": "Aethermon generator"}}
 os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
 with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED) as z:
     z.writestr("project.json", json.dumps(proj))
     for k, v in assets.items(): z.writestr(k, v)
 decoded = sum(png_size(c["data"])[0] * png_size(c["data"])[1] * 4 if c.get("fmt") == "png" else SIZES[c["name"]][0] * SIZES[c["name"]][1] * 4 for c in gm.costumes) / 1e6
-print("ok", len(assets), "assets", len(st.blocks) + len(gm.blocks), "blocks", "%.0f KB" % (os.path.getsize(OUT) / 1024), "pictures decoded at 960x540: %.1f MB" % decoded)
+print("ok", len(assets), "assets", sum(len(t.blocks) for t in [st, gm, *airs]), "blocks", "%.0f KB" % (os.path.getsize(OUT) / 1024), "pictures decoded at 960x540: %.1f MB" % decoded)
 if missing: print("DRAFT, stand-ins for:", ", ".join(missing))

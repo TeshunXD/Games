@@ -9,6 +9,36 @@
   "seconds": 177.276,
   "loop": true
  },
+ "air_house": {
+  "file": "air_house.mp3",
+  "seconds": 57.252,
+  "loop_at": 55.6522,
+  "loop": true
+ },
+ "air_town": {
+  "file": "air_town.mp3",
+  "seconds": 61.6,
+  "loop_at": 60.0,
+  "loop": true
+ },
+ "air_route": {
+  "file": "air_route.mp3",
+  "seconds": 53.964,
+  "loop_at": 52.3636,
+  "loop": true
+ },
+ "air_lab": {
+  "file": "air_lab.mp3",
+  "seconds": 43.339,
+  "loop_at": 41.7391,
+  "loop": true
+ },
+ "air_duel": {
+  "file": "air_duel.mp3",
+  "seconds": 43.953,
+  "loop_at": 42.3529,
+  "loop": true
+ },
  "ui_move": {
   "file": "ui_move.wav",
   "seconds": 0.11,
@@ -32,6 +62,156 @@
  "whoosh": {
   "file": "whoosh.wav",
   "seconds": 0.8,
+  "loop": false
+ },
+ "step_grass1": {
+  "file": "step_grass1.wav",
+  "seconds": 0.16,
+  "loop": false
+ },
+ "step_grass2": {
+  "file": "step_grass2.wav",
+  "seconds": 0.16,
+  "loop": false
+ },
+ "step_earth1": {
+  "file": "step_earth1.wav",
+  "seconds": 0.14,
+  "loop": false
+ },
+ "step_earth2": {
+  "file": "step_earth2.wav",
+  "seconds": 0.14,
+  "loop": false
+ },
+ "step_brick1": {
+  "file": "step_brick1.wav",
+  "seconds": 0.13,
+  "loop": false
+ },
+ "step_brick2": {
+  "file": "step_brick2.wav",
+  "seconds": 0.13,
+  "loop": false
+ },
+ "step_stone1": {
+  "file": "step_stone1.wav",
+  "seconds": 0.13,
+  "loop": false
+ },
+ "step_stone2": {
+  "file": "step_stone2.wav",
+  "seconds": 0.13,
+  "loop": false
+ },
+ "step_wood1": {
+  "file": "step_wood1.wav",
+  "seconds": 0.16,
+  "loop": false
+ },
+ "step_wood2": {
+  "file": "step_wood2.wav",
+  "seconds": 0.16,
+  "loop": false
+ },
+ "step_tall1": {
+  "file": "step_tall1.wav",
+  "seconds": 0.24,
+  "loop": false
+ },
+ "step_tall2": {
+  "file": "step_tall2.wav",
+  "seconds": 0.24,
+  "loop": false
+ },
+ "talk": {
+  "file": "talk.wav",
+  "seconds": 0.05,
+  "loop": false
+ },
+ "alarm": {
+  "file": "alarm.wav",
+  "seconds": 1.45,
+  "loop": false
+ },
+ "tap": {
+  "file": "tap.wav",
+  "seconds": 0.16,
+  "loop": false
+ },
+ "door_open": {
+  "file": "door_open.wav",
+  "seconds": 0.42,
+  "loop": false
+ },
+ "door_shut": {
+  "file": "door_shut.wav",
+  "seconds": 0.36,
+  "loop": false
+ },
+ "gift": {
+  "file": "gift.wav",
+  "seconds": 1.275,
+  "loop": false
+ },
+ "level": {
+  "file": "level.wav",
+  "seconds": 1.125,
+  "loop": false
+ },
+ "heal": {
+  "file": "heal.wav",
+  "seconds": 0.8,
+  "loop": false
+ },
+ "hit": {
+  "file": "hit.wav",
+  "seconds": 0.26,
+  "loop": false
+ },
+ "hit_hard": {
+  "file": "hit_hard.wav",
+  "seconds": 0.42,
+  "loop": false
+ },
+ "hit_weak": {
+  "file": "hit_weak.wav",
+  "seconds": 0.18,
+  "loop": false
+ },
+ "miss": {
+  "file": "miss.wav",
+  "seconds": 0.32,
+  "loop": false
+ },
+ "stat_up": {
+  "file": "stat_up.wav",
+  "seconds": 0.5,
+  "loop": false
+ },
+ "stat_down": {
+  "file": "stat_down.wav",
+  "seconds": 0.5,
+  "loop": false
+ },
+ "faint": {
+  "file": "faint.wav",
+  "seconds": 0.75,
+  "loop": false
+ },
+ "exp": {
+  "file": "exp.wav",
+  "seconds": 0.55,
+  "loop": false
+ },
+ "ball": {
+  "file": "ball.wav",
+  "seconds": 0.5,
+  "loop": false
+ },
+ "out": {
+  "file": "out.wav",
+  "seconds": 0.42,
   "loop": false
  }
 }

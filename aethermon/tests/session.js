@@ -31,24 +31,30 @@ function control(vm) {
         async until(e, s) { const f = new Function('get', 'return ' + e); for (let i = 0; i < s * 1000 / v.frame; i++) { if (f(g.get)) return true; g.step(1); if (i % 30 === 0) await new Promise(r => setTimeout(r)); } return !!f(g.get); },
         flag() { v.sounds.length = 0; vm.greenFlag(); }, key: (key, isDown) => vm.postIOData('keyboard', { key, isDown }),
         mouse: (x, y, isDown) => vm.postIOData('mouse', { x, y, canvasWidth: 960, canvasHeight: 540, isDown }),
-        shown() { const l = ['DC', 'DX', 'DY', 'DS', 'DG', 'DB', 'DR'].map(n => find(n).value), c = game.getCostumes(); return Array.from({ length: g.get('DN') }, (_, i) => ({ pic: c[l[0][i] - 1].name, x: +l[1][i], y: +l[2][i], size: +l[3][i], ghost: +l[4][i], bright: +l[5][i], turn: +l[6][i] })); },
+        shown() { const l = ['DC', 'DX', 'DY', 'DS', 'DG', 'DB', 'DR'].map(n => find(n).value), c = game.getCostumes(); return Array.from({ length: g.get('DN') }, (_, i) => ({ pic: l[0][i] == 0 ? 'bar' : c[l[0][i] - 1].name, x: +l[1][i], y: +l[2][i], size: +l[3][i], ghost: +l[4][i], bright: +l[5][i], turn: +l[6][i] })); },
         clones: () => rt._cloneCounter, threads: () => rt.threads.length,
     };
 }
 
-async function open({ sb3 = BUILD, scale = 1, store = null } = {}) {
+// fast: nothing is drawn, for tests that only look at what the game does
+async function open({ sb3 = process.env.SB3 || BUILD, scale = 1, store = null, fast = false, init = null } = {}) {
     const browser = await need('playwright').chromium.launch({ args: FLAGS }), context = await browser.newContext({ viewport: { width: W * scale, height: H * scale } }), page = await context.newPage(), pageErrors = [];
     page.on('pageerror', e => pageErrors.push(e.message)); page.on('console', m => { if (m.type() === 'error') pageErrors.push(m.text()); });
-    await page.addInitScript(clock);
-    await page.route('**/*', r => r.request().url() === HOME ? r.fulfill({ contentType: 'text/html', body: '<!doctype html><link rel="icon" href="data:,"><body style="margin:0;background:#000"><div id="p" style="width:' + W * scale + 'px;height:' + H * scale + 'px"></div>' })
+    await page.addInitScript(clock); if (init) await page.addInitScript(init);
+    if (!process.env.HTML) await page.route('**/*', r => r.request().url() === HOME ? r.fulfill({ contentType: 'text/html', body: '<!doctype html><link rel="icon" href="data:,"><body style="margin:0;background:#000"><div id="p" style="width:' + W * scale + 'px;height:' + H * scale + 'px"></div>' })
         : r.request().url().endsWith('/local-storage.js') ? r.fulfill({ contentType: 'text/javascript', path: STORAGE }) : r.abort());
     const g = { page, pageErrors };
     g.load = async () => {
+        if (process.env.HTML) {       // the packaged page itself, stepped by the same clock
+            await page.goto('file://' + path.resolve(process.env.HTML)); await page.waitForFunction(() => window.vm && !document.getElementById('launch').hidden, null, { timeout: 120000 }); await page.evaluate(() => { document.getElementById('launch').click(); vm.runtime.frameLoop.stop(); });
+            if (fast) await page.evaluate(() => { for (const f of ['draw', 'penStamp', 'penLine', 'penPoint', 'penClear']) vm.renderer[f] = () => { }; }); return page.evaluate('(' + control + ')(vm)');
+        }
         await page.goto(HOME); await page.addScriptTag({ path: find('@turbowarp/packager/dist/scaffolding/scaffolding-min.js') });
         await page.evaluate(async ([b64, W, H]) => {
             const s = new Scaffolding.Scaffolding(); s.width = W; s.height = H; s.resizeMode = 'stretch'; s.setup(); s.setExtensionSecurityManager({ getSandboxMode: () => 'unsandboxed', canLoadExtensionFromProject: () => true });
             s.appendTo(document.getElementById('p')); await s.loadProject(Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer); window.vm = s.vm;
         }, [fs.readFileSync(sb3).toString('base64'), W, H]);
+        if (fast) await page.evaluate(() => { for (const f of ['draw', 'penStamp', 'penLine', 'penPoint', 'penClear']) vm.renderer[f] = () => { }; });
         await page.evaluate('(' + control + ')(vm)');
     };
     const call = m => (...a) => page.evaluate(([m, a]) => window.G[m](...a), [m, a]);
@@ -69,13 +75,16 @@ async function open({ sb3 = BUILD, scale = 1, store = null } = {}) {
     g.menu = async () => { await g.boot(); await g.to(1.3); await g.press('Escape', 10); await g.press('Enter', 60); return g.scr(); };
     g.shot = async file => { fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true }); await page.evaluate(() => vm.renderer.draw()); await page.screenshot({ path: file }); };
     g.close = () => browser.close();
-    await page.goto(HOME).catch(() => {}); if (store) await g.store(store);
+    await page.goto(process.env.HTML ? 'file://' + path.resolve(process.env.HTML) : HOME).catch(() => {}); if (store) await g.store(store);
     await g.load(); return g;
 }
-// a save the way the game writes it
-function save(name, secs = 0, y = 2026, m = 1, d = 11, badges = 0, dex = 0) {
-    const chars = "abcdefghijklmnopqrstuvwxyz0123456789 -_.'", s = ['AE1', name, secs, y, m, d, badges, dex, ''].join('|'); let sum = 7, bars = 0;
-    for (const c of s) { if (c === '|') bars++; if (bars < 8) sum = (sum * 31 + chars.indexOf(c.toLowerCase()) + 2) % 999983; }
+// saves the way the game writes them: AE1 as the menu knew it, AE2 with the adventure in it
+function sealed(parts) {
+    const chars = "abcdefghijklmnopqrstuvwxyz0123456789 -_.'", s = [...parts, ''].join('|'); let sum = 7, bars = 0;
+    for (const c of s) { if (c === '|') bars++; if (bars < parts.length) sum = (sum * 31 + chars.indexOf(c.toLowerCase()) + 2) % 999983; }
     return s + sum;
 }
-module.exports = { open, save, need, find, ROOT, BUILD, STORAGE, FLAGS, HOME };
+const save = (name, secs = 0, y = 2026, m = 1, d = 11, badges = 0, dex = 0) => sealed(['AE1', name, secs, y, m, d, badges, dex]);
+const save2 = (name, o = {}) => { const v = { secs: 60, y: 2026, m: 3, d: 2, badges: 0, dex: 1, step: 4, place: 4, x: 11, y_: 8.3, h: 12, mon: 1, level: 5, exp: 125, health: 20, uses: [30, 20, 20, 15], tonics: 2, balls: 0, shard: 0, money: 300, seen: 7, duel: 0, ...o };
+    return sealed(['AE2', name, v.secs, v.y, v.m, v.d, v.badges, v.dex, v.step, v.place, Math.round(v.x * 100), Math.round(v.y_ * 100), v.h, v.mon, v.level, v.exp, v.health, ...v.uses, v.tonics, v.balls, v.shard, v.money, v.seen, v.duel]); };
+module.exports = { open, save, save2, need, find, ROOT, BUILD, STORAGE, FLAGS, HOME };

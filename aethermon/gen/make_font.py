@@ -1,13 +1,13 @@
 """Turns a font file into gen/art/ui/font.json: outlines, advance widths and kerning of the characters the game draws.
 
-Only needed to change the typeface.   pip install fonttools brotli uharfbuzz; python3 make_font.py NunitoSans.woff2"""
+Only needed to change the typeface.   pip install fonttools brotli uharfbuzz; python3 make_font.py nunito-sans-800.ttf"""
 import io, json, os, sys
 import uharfbuzz as hb
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.ttLib import TTFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 -_.':,?"
+CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 -_.':,?!/%+()\u201c\u201d\u2026"
 font = TTFont(sys.argv[1]); font.flavor = None
 raw = io.BytesIO(); font.save(raw)
 shaper = hb.Font(hb.Face(raw.getvalue())); glyphs = font.getGlyphSet(); cmap = font.getBestCmap()

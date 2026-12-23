@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Plays the game in the TurboWarp player and checks what it does.   node check.js            every part, a few at a time
 //                                                                    node check.js skip save  only these
-const { open, save } = require('./session'), { spawn } = require('child_process');
+// The parts here are about the opening, the menu and the saves; those in check_game.js play the adventure.
+const { open, save, save2 } = require('./session'), { spawn } = require('child_process');
 const T = { skip: [899, 507], card: [400, 200], more: [392, 446], add: [796, 457], alone: [480, 270], second: [516, 457], slot: i => [300, 146 + 108 * (i - 1)] };
 let fails = 0, n = 0;
 const ok = (name, got, want) => { n++; const a = JSON.stringify(got), b = JSON.stringify(want); if (a !== b) { fails++; console.log('FAIL', name, '\n   got ', a, '\n   want', b); } };
@@ -60,29 +61,24 @@ const parts = {
         const g = await open({ store: THREE }); await g.boot(); await g.to(2);
         await g.down('Enter'); await g.steps(200); ok('held through SKIP: the title waits', [await g.scr(), await g.get('T') > 26], ['o', true]);
         await g.up('Enter'); await g.step(3); await g.down('Enter'); await g.steps(120); ok('held into the menu', [await g.scr(), await g.get('Sel')], ['m', 1]); await g.up('Enter');
-        await g.press('ArrowRight', 5); await g.down(' '); await g.steps(120); ok('held Space types nothing', [await g.scr(), await g.raw('Name')], ['n', '']); await g.up(' ');
-        await g.down('a'); await g.steps(60); ok('a held letter counts once', await g.raw('Name'), 'A'); await g.press('b', 5); ok('two at a time', await g.raw('Name'), 'Ab'); await g.up('a');
-        await g.down('Backspace'); await g.steps(60); ok('Backspace repeats', await g.raw('Name'), ''); await g.steps(60); ok('and stays here', await g.scr(), 'n'); await g.up('Backspace');
-        await g.press('x', 5); await g.down('Enter'); await g.steps(120); ok('held Enter stops at the question', await g.scr(), 'r'); await g.up('Enter'); await g.down('Escape'); await g.steps(90); ok('held Escape goes back one screen', await g.scr(), 'n'); await g.up('Escape'); await g.step(3); await g.press('Escape');
-        await g.page.evaluate(() => G.mouse(400, 200, true)); await g.steps(120); ok('held button: Continue', await g.scr(), 'g'); await g.page.evaluate(() => G.mouse(400, 200, false)); await g.steps(3); await g.click(100, 100, 60); ok('and a new click comes back', await g.scr(), 'm');
+        await g.press('ArrowRight', 5); await g.down('Enter'); await g.steps(120); ok('held Enter stops at the question', await g.scr(), 'r'); await g.up('Enter'); await g.down('Escape'); await g.steps(90); ok('held Escape goes back one screen', await g.scr(), 'm'); await g.up('Escape'); await g.step(3);
+        await g.page.evaluate(() => G.mouse(400, 200, true)); await g.steps(120); ok('held button: Continue', [await g.scr(), await g.get('Md')], ['w', 's']); await g.page.evaluate(() => G.mouse(400, 200, false)); await g.steps(3);
         // taps shorter than a frame: down and up with no frame in between
         const tap = k => g.page.evaluate(k => { G.key(k, true); G.key(k, false); }, k), poke = async (x, y) => { await g.move(x, y); await g.page.evaluate(([x, y]) => { G.mouse(x, y, true); G.mouse(x, y, false); }, [x, y]); await g.steps(90); };
         await g.flag(); await g.steps(150); await poke(905, 510); ok('a tap on SKIP', [await g.scr(), await g.get('T') > 20], ['o', true]); await poke(480, 300); ok('a tap on the title', await g.scr(), 'm');
-        await g.press('ArrowRight', 5); await tap('Enter'); await g.steps(90); for (const k of 'mira') { await tap(k); await g.steps(3); } ok('tapped letters', [await g.scr(), await g.raw('Name')], ['n', 'Mira']);
-        await tap('Backspace'); await g.steps(60); ok('a tapped Backspace takes one letter', await g.raw('Name'), 'Mir'); await tap('Escape'); await g.steps(90); ok('a tapped Escape', await g.scr(), 'm');
+        await g.press('ArrowRight', 5); await tap('Enter'); await g.steps(90); ok('a tapped Enter', await g.scr(), 'r'); await tap('Escape'); await g.steps(90); ok('a tapped Escape', await g.scr(), 'm');
         await g.down('Enter'); await g.step(1); await g.flag(); await g.steps(240); ok('held over the green flag', [await g.scr(), await g.get('T') < 5], ['o', true]); await g.up('Enter'); return g;
     },
     async keys() {
         const g = await open({ store: { nothing: 1 } }); ok('without a save there is only New Game', [await g.menu(), await g.pics()], ['e', ['new1', 'version']]);
         for (const k of ['ArrowUp', 'ArrowLeft', 's', 'Escape']) await g.press(k); ok('nothing else to reach', [await g.scr(), await g.get('Sel')], ['e', 3]);
-        await g.press('Enter'); await g.press('Enter'); ok('a name is needed', await g.scr(), 'n'); await g.press(' ', 2); await g.type("te-sh_un o'b9x"); ok('typing', await g.raw('Name'), "Te-sh_un O'b"); await g.press('Backspace', 2); await g.press('Backspace', 2); await g.press('Backspace', 2); ok('Backspace', await g.raw('Name'), 'Te-sh_un ');
-        await g.press('ArrowLeft', 3); ok('arrows reach Back', await g.get('Sel'), 1); await g.press('ArrowRight', 3); await g.press('Enter', 60); ok('starts, the last space gone', [await g.scr(), await g.words()], ['g', ['Welcome,Te-sh_un.']]);
-        await g.steps(60 * 12); await g.press('q', 60); const w = await g.words(); ok('the card', [await g.scr(), w[0], /^1[234]s$/.test(w[1]), w[3], w[4]], ['m', 'Te-sh_un', true, '0', '0']);
-        ok('one save: no More Adventures', (await g.pics()).filter(p => !p.startsWith('g_')), ['card', 'new0', 'version']);
-        await g.press('s', 3); ok('down skips to New Game', await g.get('Sel'), 3); await g.press('Enter'); await g.type('Bo'); await g.press('Enter', 60); await g.press('Enter', 60); ok('the newest is on the card', [(await g.words())[0], (await g.pics()).includes('more0')], ['Bo', true]);
+        await g.press('Enter', 60); ok('New Game goes straight into the adventure', [await g.scr(), await g.get('Md'), await g.get('Step')], ['w', 's', 0]);
+        await g.store({ save1: save2('Te-sh_un', { step: 6, secs: 13 }) }); await g.load(); await g.menu(); const w = await g.words(); ok('the card', w, ['Te-sh_un', '13s', 'March2,2026', '0', '1']);
+        ok('one save: no More Adventures', (await g.pics()).filter(p => !p.startsWith('g_')), ['card', 'new0', 'version']); await g.press('s', 3); ok('down skips to New Game', await g.get('Sel'), 3);
+        await g.store({ save1: save2('Te-sh_un', { step: 6 }), save2: save('Bo'), last: 2 }); await g.load(); await g.menu(); ok('the last one played is on the card', [(await g.words())[0], (await g.pics()).includes('more0')], ['Bo', true]);
         const nav = []; for (const k of ['ArrowDown', 'd', 'a', 'w', 'ArrowRight', 'ArrowUp']) { await g.press(k, 3); nav.push(await g.get('Sel')); } ok('arrows and WASD', nav, [2, 3, 2, 1, 3, 1]);
         await g.press('s', 3); await g.press('Enter'); ok('the list opens on the one shown', [await g.scr(), await g.get('Sel')], ['l', 2]); await g.press('ArrowDown', 3); ok('the empty place is passed over', await g.get('Sel'), 4); await g.press('ArrowUp', 3); await g.press('ArrowUp', 3); await g.press('Enter'); ok('chosen', [await g.scr(), (await g.words())[0]], ['m', 'Te-sh_un']);
-        await g.press(' ', 60); ok('Continue', await g.words(), ['Welcomeback,Te-sh_un.']); await g.press('Escape', 60); ok('back', await g.scr(), 'm'); return g;
+        await g.press(' ', 90); ok('Continue', [await g.scr(), await g.get('Md'), await g.raw('Name'), await g.get('Step')], ['w', 'f', 'Te-sh_un', 6]); return g;
     },
     async mouse() {
         const g = await open({ store: THREE }); await g.menu(); ok('opens on the last one played', (await g.words())[0], 'Mika');
@@ -90,22 +86,18 @@ const parts = {
         await g.move(...T.add); await g.press('ArrowLeft', 20); ok('a resting pointer leaves the keys alone', await g.get('Sel'), 2);
         await g.click(...T.more); await g.click(...T.slot(1)); ok('choosing', [await g.scr(), await g.words()], ['m', ['Teshun', '2d:2h:21m:39s', 'January11,2026', '8', '132']]);
         await g.click(...T.more); await g.click(...T.add); ok('Back', await g.scr(), 'm');
-        await g.click(...T.add); await g.click(...T.add); ok('Start needs a name', await g.scr(), 'n'); await g.type('Rin'); await g.click(...T.second); ok('Back from the name', await g.scr(), 'm');
-        await g.click(...T.add); ok('the box is empty again', await g.raw('Name'), ''); await g.type('Rin'); await g.click(...T.add); ok('all three are full', await g.scr(), 'r'); const before = await g.storage();
+        await g.click(...T.add); ok('all three are full: which one?', await g.scr(), 'r'); const before = await g.storage(); await g.click(...T.add); ok('Back from there', await g.scr(), 'm'); await g.click(...T.add);
         await g.click(...T.slot(3)); ok('asks first', [await g.scr(), await g.words()], ['c', ['ReplaceWWWWWWWWWWWW?']]); await g.click(...T.add); ok('Keep it', [await g.scr(), await g.storage() === before], ['r', true]);
-        await g.click(...T.slot(2)); await g.click(...T.second, 60); ok('Replace', await g.words(), ['Welcome,Rin.']); await g.click(480, 270, 60); ok('and back', [(await g.words())[0], await g.raw('SvN')], ['Rin', ['Teshun', 'Rin', 'WWWWWWWWWWWW']]);
-        // the widest name stays clear of its label and inside every panel
-        await g.click(...T.more); await g.click(...T.slot(3)); const row = (await g.shown()).filter(s => s.pic === 'g_W'); ok('widest name on the card', row[0].x > -480 + 124 + 130 && row[11].x < 180, true); await g.click(...T.card, 60); const hi = (await g.shown()).filter(s => s.pic.startsWith('g_')); ok('and in the greeting', hi[0].x > -440 && hi[hi.length - 1].x < 440, true); await g.click(480, 270, 60); return g;
+        await g.click(...T.slot(2)); await g.click(...T.second, 90); ok('Replace starts a new adventure', [await g.scr(), await g.get('Slot'), await g.get('Step')], ['w', 2, 0]); ok('nothing is lost before it has a name', await g.storage() === before, true);
+        await g.menu(); await g.click(...T.more); await g.click(...T.slot(3)); const row = (await g.shown()).filter(s => s.pic === 'g_W'); ok('the widest name stays clear of its label', row[0].x > -480 + 124 + 130 && row[11].x < 180, true); return g;
     },
     // saves outlive the page; what is not a save is left alone
     async save() {
-        const g = await open({ store: THREE }); await g.menu(); await g.press('Enter', 0); await g.steps(60 * 70); await g.press('Enter', 60); const t = (await g.words())[1]; ok('a minute more ' + t, /^1h:7m:(4[89]|5[0-2])s$/.test(t), true);
-        await g.steps(60 * 30); await g.load(); await g.menu(); ok('after a reload; the menu does not count', await g.words(), ['Mika', t, 'March2,2026', '0', '0']);
-        await g.press('Enter', 0); await g.steps(60 * 25); await g.load(); await g.menu(); ok('closing the page loses ten seconds at most', /^1h:8m:(0\d|1[0-7])s$|^1h:8m:\ds$/.test((await g.words())[1]), true);
-        const good = save('Ann', 5, 2026, 2, 28), one = async s => { await g.store({ save2: s, last: 2 }); await g.load(); await g.boot(); return (await g.raw('SvN'))[1]; };
-        ok('a good one', await one(good), 'Ann');
-        for (const [why, s] of [['empty', ''], ['a number', 12], ['true', true], ['noise', 'x'.repeat(50)], ['bars only', '|'.repeat(30)], ['cut short', good.slice(0, -1)], ['changed time', good.replace('|5|', '|9|')], ['newer kind', good.replace('AE1', 'AE2')], ['long', 'AE1|' + 'a'.repeat(5000)],
-            ['no name', save('')], ['13 letters', save('aaaaaaaaaaaaa')], ['strange letters', save('Ann<b>')], ['month 13', save('Ann', 5, 2026, 13, 1)], ['February 30', save('Ann', 5, 2026, 2, 30)], ['time -5', save('Ann', -5)], ['time 1.5', save('Ann', 1.5)], ['time NaN', save('Ann', 'NaN')], ['9 badges', save('Ann', 1, 2026, 1, 1, 9)]]) ok('ignored: ' + why, await one(s), '');
+        const g = await open({ store: {} }), good = save('Ann', 5, 2026, 2, 28), good2 = save2('Ann'), one = async s => { await g.store({ save2: s, last: 2 }); await g.load(); await g.boot(); return (await g.raw('SvN'))[1]; };
+        ok('a good one', [await one(good), await one(good2)], ['Ann', 'Ann']);
+        for (const [why, s] of [['empty', ''], ['a number', 12], ['true', true], ['noise', 'x'.repeat(50)], ['bars only', '|'.repeat(30)], ['cut short', good.slice(0, -1)], ['changed time', good.replace('|5|', '|9|')], ['newer kind', good.replace('AE1', 'AE3')], ['old text, new kind', good.replace('AE1', 'AE2')], ['long', 'AE1|' + 'a'.repeat(5000)],
+            ['no name', save('')], ['13 letters', save('aaaaaaaaaaaaa')], ['strange letters', save('Ann<b>')], ['month 13', save('Ann', 5, 2026, 13, 1)], ['February 30', save('Ann', 5, 2026, 2, 30)], ['time -5', save('Ann', -5)], ['time 1.5', save('Ann', 1.5)], ['time NaN', save('Ann', 'NaN')], ['9 badges', save('Ann', 1, 2026, 1, 1, 9)],
+            ['step 8', save2('Ann', { step: 8 })], ['place 0', save2('Ann', { place: 0 })], ['place 5', save2('Ann', { place: 5 })], ['level 0', save2('Ann', { level: 0 })], ['Aethermon 4', save2('Ann', { mon: 4 })], ['a changed level', good2.replace('|5|125|', '|9|125|')], ['two marks short', good2.split('|').slice(0, -3).join('|')]]) ok('ignored: ' + why, await one(s), '');
         for (const raw of ['not json', '{"data":5}', '[]']) { await g.store(raw); await g.load(); ok('storage holding ' + raw, await g.menu(), 'e'); }
         await g.store({ save1: 'broken', save3: good, last: 'nonsense' }); await g.load(); await g.menu(); ok('one good among bad', [(await g.words())[0], await g.get('Count')], ['Ann', 1]);
         g.pageErrors.splice(0, 9, ...g.pageErrors.filter(e => !/Error reading from local storage/.test(e))); return g;       // the extension says so when its own text is not JSON
@@ -117,10 +109,11 @@ const parts = {
             await g.fps(fps); await g.boot(); const at = {}; let teshun = 0, both = 0; while (await g.get('T') < 24.3) { const t = await g.get('T'), l = await g.shown(); for (const s of l) if (!(s.pic in at)) at[s.pic] = t; if (t > 3.8 && t < 6.5) teshun = Math.max(teshun, letters(l.filter(s => s.y === 103)).length); if (t > 14.1 && l.some(s => s.pic === 'white')) both++; await g.step(1); }
             const f = 1.5 / fps; near(fps + ' fps: title', at.logo, 14.05, f); near('  subtitle', at.subtitle, 20.2, f); near('  prompt', at.prompt, 23.9, f); ok('  words whole', [teshun, both], [6, 0]);
             const s = (await g.sounds()).filter(x => x.seconds > 15); near('  second part of the song', s[1].at - s[0].at, 20.375, .6 / fps);
-            await g.press('Enter', 15); ok('  menu', [await g.scr(), (await g.words())[0], await g.get('Blk')], ['m', 'Mika', 0]); await g.press('ArrowRight', 2); await g.press('Enter', 8); await g.type('Zo'); ok('  typing', await g.raw('Name'), 'Zo'); await g.press('Enter', 10); ok('  the question', await g.scr(), 'r');
+            await g.press('Enter', 15); ok('  menu', [await g.scr(), (await g.words())[0], await g.get('Blk')], ['m', 'Mika', 0]); await g.press('ArrowRight', 2); await g.press('Enter', 8); ok('  the question', await g.scr(), 'r');
         } return g;
     },
 };
+Object.assign(parts, require('./check_game')(ok, near));
 
 (async () => {
     const names = process.argv.slice(2);
