@@ -1,5 +1,7 @@
 # Cold Block: notes
 
+The story, the script and the plan for the next part are in `STORY.md`.
+
 A new TurboWarp game (960x540, 30 FPS): the main menu, the intro at the station and the drive home. COLD BLOCK is a working title. The game stops at the end card after the warrant.
 
 ## Build and test
